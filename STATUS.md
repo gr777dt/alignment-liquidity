@@ -15,11 +15,11 @@ the current public root so the deleted `Statius` commit is not reintroduced.
 
 ## Current working commit
 
-The committed account-state refresh base is
-`9b28ae03466b02a74a446f3cc8b94219e6fd1640` on local branch
-`agent/meteora-production-closure-v2`; its parent is Phase 2 evidence commit
-`7aaa9fdc859f6714d1f3ebbeee5298c35b1a6822`. Production source still matches
-public baseline tree `bd98f44…`; current Rust changes remain limited to fixture
+The committed deterministic-fixture result is
+`044f3c80e545e6c7b8aaaecdf1e21f8176247e93` on local branch
+`agent/meteora-production-closure-v2`; its parent is account-state refresh
+commit `9b28ae03466b02a74a446f3cc8b94219e6fd1640`. Production source still matches
+public baseline tree `bd98f44…`; Phase 2 Rust changes remain limited to fixture
 and support-test code.
 
 ## Phase
@@ -88,10 +88,10 @@ canonical CI, independent final review, and canary-package requirements.
   `getMultipleAccounts` response at slot `435141711`, preserved the exact
   request and response, and decoded all 474 mint bytes with pinned
   `spl-token-2022` 10.0.0.
-- Refreshed the same two accounts at finalized slot `435151738`. The mint
-  supply changed, but the owner, authorities, decimals, extension list,
-  extension payloads, and badge state did not. The canonical badge remained
-  absent, so the compatibility result was unchanged.
+- Refreshed the same two accounts at finalized slots `435151738` and
+  `435155349`. The mint supply changed, but the owner, authorities, decimals,
+  extension list, extension payloads, and badge state did not. The canonical
+  badge remained absent, so the compatibility result was unchanged.
 - Independently derived canonical PUMP badge
   `J6ZTErt5Lg9wT5P9o7GDnSN9eQnbQ52gAbGqTJmMMey`, bump `255`, with pinned Rust
   libraries and Agave 3.1.10. The address is absent in the same finalized
@@ -207,7 +207,7 @@ v2 pool at the captured finalized state:
    permissionlessly only when both fields are `None`.
 3. Therefore the canonical PUMP TokenBadge is required.
 4. The canonical badge `J6ZTErt…` is absent at finalized slot `435141711` and
-   remained absent at finalized refresh slot `435151738`.
+   remained absent at finalized refresh slots `435151738` and `435155349`.
 5. The wrapper validation path returns `MissingTokenBadge` (`6020`), and the
    local fixture compatibility check returns `AccountOwnedByWrongProgram`
    (`3007`) before pool initialization.
@@ -260,6 +260,30 @@ After recording this result, `scripts/verify_phase2_evidence.sh` was rerun in
 the `alignment-liquidity-v2` tmux session. It exited `0`, printed
 `PHASE2_EVIDENCE_OK`, and preserved its output at
 `.codex-logs/phase2-state-refresh-20260725/verifier.log`.
+
+After fixture commit `044f3c8`, the same finalized two-address request was run
+again:
+
+```text
+curl --fail-with-body --silent --show-error --max-time 30 --request POST https://api.mainnet-beta.solana.com --header 'Content-Type: application/json' --data-binary @/Users/statius/Desktop/meteora_init_contract/tests/fixtures/snapshots/pump-mainnet-finalized-435141711.request.json --dump-header .codex-logs/phase2-state-refresh-after-044f3c8.IuUaz7/response-headers.txt --output .codex-logs/phase2-state-refresh-after-044f3c8.IuUaz7/response.json
+cargo +1.93.0 run --quiet --locked --manifest-path .codex-logs/pump-capture/Cargo.toml -- .codex-logs/phase2-state-refresh-after-044f3c8.IuUaz7/response.json > .codex-logs/phase2-state-refresh-after-044f3c8.IuUaz7/decoded.json
+```
+
+Both commands exited `0`. The response had no JSON-RPC error, API version
+`4.1.0`, finalized slot `435155349`, and HTTP date
+`Sat, 25 Jul 2026 15:48:30 GMT`. Request, response, decoded-output, and current
+mint-data SHA-256 values are respectively
+`416e7f947d41567f4fffc968e3af04aae89eafeda80966a528b4459695b540b0`,
+`6a2b9f2727c617279be632e8ceb00cdefa9a6d02e68ca56904f3e4a155bda5d0`,
+`db4d36c2b46c01c3fa21cf154879f11eca807200c53cc394820aebfea9b90bc5`,
+and `20cab43810d01038baa41e5bfb6bbddf6296b08ffab9cc134b8f94e236a6d1b0`.
+Raw supply is `846681231917488145`, a decrease of `7555136000214` from the
+prior refresh and `21987874736633` from the pinned snapshot. Raw-byte
+differences remain limited to one-based bytes `37` through `42`. A normalized
+comparison excluding capture metadata, raw-data hash, and the two supply
+representations exited `0`: every other decoded field matched the pinned
+snapshot. The badge remained absent and the compatibility result was
+unchanged.
 
 ## Local fixture compatibility command
 
@@ -386,10 +410,11 @@ The exact nonzero setup results and their corrections were:
 Relevant local logs remain under `.codex-logs/phase0-*`,
 `.codex-logs/source-fixture-audit/`, `.codex-logs/pump-blocker-repro/`, and
 `.codex-logs/live-gate-repro/`. The current refresh is preserved under
-`.codex-logs/phase2-state-refresh-20260725/`; fixture-generation and verification
-outputs are preserved in `.codex-logs/pump-ata-fixture-test*.log` and
-`.codex-logs/phase2-fixture-final-sequence-20260725.log`. None of these setup
-corrections affected captured bytes or production source.
+`.codex-logs/phase2-state-refresh-after-044f3c8.IuUaz7/`; fixture-generation and
+verification outputs are preserved in `.codex-logs/pump-ata-fixture-test*.log`,
+`.codex-logs/phase2-fixture-final-sequence-20260725.log`, and
+`.codex-logs/phase2-post-commit-044f3c8.log`. None of these setup corrections
+affected captured bytes or production source.
 
 ## Current repository state
 
@@ -397,7 +422,8 @@ corrections affected captured bytes or production source.
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`.
 - The five canonical v2.0 documents were frozen in `77d475f`; Phase 2 evidence
   updates to `UPSTREAM.md`, `ACCEPTANCE.md`, and `STATUS.md` are committed in
-  `7aaa9fd`; the finalized account-state refresh is committed in `9b28ae0`.
+  `7aaa9fd`; the first finalized account-state refresh is committed in
+  `9b28ae0`; deterministic PUMP account fixtures are committed in `044f3c8`.
 - No production source has been changed. Phase 2 adds immutable evidence,
   deterministic fixture material, focused fixture tests, a narrow support test,
   a local fixture compatibility binary, and an evidence verifier.
@@ -443,9 +469,9 @@ authority. Its complete extensions are:
 The canonical badge is `J6ZTErt…`, bump `255`, and is absent. Raw response
 SHA-256 is
 `0fa0f5eb8b7727e931de1c5e99b3d772278e79a79eb3b10206f1b618be341628`.
-At finalized refresh slot `435151738`, only the mutable supply field differed:
-raw supply was `846688787053488359`, current mint SHA-256 was
-`901c0ed24dd6487f893874715ec2049eddf24101d0819c464d6604060075c036`,
+At the latest finalized refresh slot `435155349`, only the mutable supply field
+differed: raw supply was `846681231917488145`, current mint SHA-256 was
+`20cab43810d01038baa41e5bfb6bbddf6296b08ffab9cc134b8f94e236a6d1b0`,
 and the badge remained absent. The pinned profile and compatibility result were
 unchanged.
 
@@ -515,6 +541,6 @@ Wait for and re-capture one of the two compatible external states—PUMP hook
 authority cleared to `None`, or canonical Meteora badge `J6ZTErt…` created by
 an authorized Meteora operator—or obtain explicit authorization to revise the
 frozen PUMP/Meteora requirement. The latest finalized refresh at slot
-`435151738` shows neither change. Re-run
+`435155349` shows neither change. Re-run
 `scripts/verify_phase2_evidence.sh` after any new finalized capture before
 beginning production code changes.
