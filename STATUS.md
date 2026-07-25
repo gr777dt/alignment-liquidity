@@ -15,11 +15,12 @@ the current public root so the deleted `Statius` commit is not reintroduced.
 
 ## Current working commit
 
-The parent of this Phase 2 evidence tree is the committed v2.0 document freeze
-`77d475fd4591fec2215f54b99b6d88e023d20f97` on local branch
-`agent/meteora-production-closure-v2`. Production source still matches public
-baseline tree `bd98f44…`; Rust changes are limited to a narrow support test and
-a local fixture compatibility binary.
+The committed Phase 2 evidence base is
+`7aaa9fdc859f6714d1f3ebbeee5298c35b1a6822` on local branch
+`agent/meteora-production-closure-v2`; its parent is the v2.0 document freeze
+`77d475fd4591fec2215f54b99b6d88e023d20f97`. Production source still matches
+public baseline tree `bd98f44…`; Rust changes are limited to a narrow support
+test and a local fixture compatibility binary.
 
 ## Phase
 
@@ -87,6 +88,10 @@ canonical CI, independent final review, and canary-package requirements.
   `getMultipleAccounts` response at slot `435141711`, preserved the exact
   request and response, and decoded all 474 mint bytes with pinned
   `spl-token-2022` 10.0.0.
+- Refreshed the same two accounts at finalized slot `435151738`. The mint
+  supply changed, but the owner, authorities, decimals, extension list,
+  extension payloads, and badge state did not. The canonical badge remained
+  absent, so the compatibility result was unchanged.
 - Independently derived canonical PUMP badge
   `J6ZTErt5Lg9wT5P9o7GDnSN9eQnbQ52gAbGqTJmMMey`, bump `255`, with pinned Rust
   libraries and Agave 3.1.10. The address is absent in the same finalized
@@ -167,8 +172,8 @@ at SHA-256
 
 ## In progress
 
-- Recording the Phase 2 external-state compatibility result. No Phase 3
-  production implementation has started.
+- Recording the refreshed Phase 2 account-state result. No Phase 3 production
+  implementation has started.
 
 ## Remaining
 
@@ -187,7 +192,8 @@ v2 pool at the captured finalized state:
 2. Exact Meteora source commit `bdd8a1e…` accepts that extension
    permissionlessly only when both fields are `None`.
 3. Therefore the canonical PUMP TokenBadge is required.
-4. The canonical badge `J6ZTErt…` is absent at finalized slot `435141711`.
+4. The canonical badge `J6ZTErt…` is absent at finalized slot `435141711` and
+   remained absent at finalized refresh slot `435151738`.
 5. The wrapper validation path returns `MissingTokenBadge` (`6020`), and the
    local fixture compatibility check returns `AccountOwnedByWrongProgram`
    (`3007`) before pool initialization.
@@ -198,6 +204,48 @@ production requirements can proceed only after an external state change—PUMP's
 hook authority clearing itself or an authorized Meteora operator creating the
 canonical badge—or after explicit authorization to change the frozen product
 or dependency requirements.
+
+## Finalized account-state refresh record
+
+The exact read-only refresh command was:
+
+```text
+curl --fail-with-body --silent --show-error --max-time 30 --request POST 'https://api.mainnet-beta.solana.com' --header 'Content-Type: application/json' --data-binary @.codex-logs/pump-blocker-repro/getMultipleAccounts.request.json --dump-header .codex-logs/phase2-state-refresh-20260725/response-headers.txt --output .codex-logs/phase2-state-refresh-20260725/response.json
+```
+
+It exited `0`. The response had no JSON-RPC error, API version `4.1.0`, and
+finalized context slot `435151738`. HTTP date was
+`Sat, 25 Jul 2026 15:23:09 GMT`. The request SHA-256 remained
+`416e7f947d41567f4fffc968e3af04aae89eafeda80966a528b4459695b540b0`;
+the response SHA-256 is
+`4d54dcaffbb92794fc519b134e77f5bbcfdd72ffd47227e15d4f06efe001fed3`.
+
+The pinned decoder command was:
+
+```text
+cargo +1.93.0 run --quiet --locked --manifest-path .codex-logs/pump-capture/Cargo.toml -- .codex-logs/phase2-state-refresh-20260725/response.json > .codex-logs/phase2-state-refresh-20260725/decoded.json
+```
+
+It exited `0`. The decoded output SHA-256 is
+`08ee634149911f6d6b9b25df578586a1a1eb4567afaa64edc2f0737116d4507f`.
+The current 474-byte mint SHA-256 is
+`901c0ed24dd6487f893874715ec2049eddf24101d0819c464d6604060075c036`
+and raw supply is `846688787053488359`. Compared with the committed
+slot-`435141711` mint, only one base-mint field changed: raw supply decreased by
+`14432738736419`. Byte comparison reported differences only at one-based bytes
+`37` through `42`.
+
+The token program, six decimals, null mint and freeze authorities, extension
+flags `802816`, extension order, and all three extension payload hashes remain
+unchanged. TransferHook authority remains `DMdBa812…`, its program ID remains
+`None`, and the canonical badge result remains JSON `null`. The immutable
+slot-`435141711` fixture is therefore retained; the refresh changes neither its
+historical integrity nor the recorded compatibility result.
+
+After recording this result, `scripts/verify_phase2_evidence.sh` was rerun in
+the `alignment-liquidity-v2` tmux session. It exited `0`, printed
+`PHASE2_EVIDENCE_OK`, and preserved its output at
+`.codex-logs/phase2-state-refresh-20260725/verifier.log`.
 
 ## Local fixture compatibility command
 
@@ -292,17 +340,28 @@ The exact nonzero setup results and their corrections were:
    exit `0`. The final check was moved to
    `tests/src/bin/verify_local_fixture_compatibility.rs`; its recorded run
    exited `0`.
+10. `cmp .codex-logs/phase2-state-refresh-20260725/pump_mint.bin tests/fixtures/pump_mint.bin`
+    exited `1`. Classification: PUMP fixture.
+    The finalized mint supply changed between slots `435141711` and
+    `435151738`, so full account-byte equality was not expected after decoding.
+    The comparison was narrowed to the compatibility-relevant decoded fields
+    while the complete byte difference was preserved. The pinned decoder
+    exited `0`; `cmp -l` located differences only at bytes `37`–`42`; all
+    extension payload hashes matched; and the badge remained absent.
 
 Relevant local logs remain under `.codex-logs/phase0-*`,
 `.codex-logs/source-fixture-audit/`, `.codex-logs/pump-blocker-repro/`, and
-`.codex-logs/live-gate-repro/`. None of these setup corrections affected
-captured bytes or production source.
+`.codex-logs/live-gate-repro/`. The current refresh is preserved under
+`.codex-logs/phase2-state-refresh-20260725/`. None of these setup corrections
+affected captured bytes or production source.
 
 ## Current repository state
 
 - Branch: `agent/meteora-production-closure-v2`, created from `origin/main`.
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`.
-- The five canonical v2.0 Markdown documents are committed in `77d475f`.
+- The five canonical v2.0 documents were frozen in `77d475f`; Phase 2 evidence
+  updates to `UPSTREAM.md`, `ACCEPTANCE.md`, and `STATUS.md` are committed in
+  `7aaa9fd`.
 - No production source has been changed. Phase 2 adds immutable evidence,
   fixture material, a narrow support test, a local fixture compatibility
   binary, and an evidence verifier.
@@ -341,6 +400,11 @@ authority. Its complete extensions are:
 The canonical badge is `J6ZTErt…`, bump `255`, and is absent. Raw response
 SHA-256 is
 `0fa0f5eb8b7727e931de1c5e99b3d772278e79a79eb3b10206f1b618be341628`.
+At finalized refresh slot `435151738`, only the mutable supply field differed:
+raw supply was `846688787053488359`, current mint SHA-256 was
+`901c0ed24dd6487f893874715ec2049eddf24101d0819c464d6604060075c036`,
+and the badge remained absent. The pinned profile and compatibility result were
+unchanged.
 
 ## Meteora source fixture
 
@@ -393,5 +457,7 @@ No v2.0 final adversarial review has occurred. The isolated review is Phase 9.
 Wait for and re-capture one of the two compatible external states—PUMP hook
 authority cleared to `None`, or canonical Meteora badge `J6ZTErt…` created by
 an authorized Meteora operator—or obtain explicit authorization to revise the
-frozen PUMP/Meteora requirement. Re-run `scripts/verify_phase2_evidence.sh`
-after any new finalized capture before beginning production code changes.
+frozen PUMP/Meteora requirement. The latest finalized refresh at slot
+`435151738` shows neither change. Re-run
+`scripts/verify_phase2_evidence.sh` after any new finalized capture before
+beginning production code changes.
