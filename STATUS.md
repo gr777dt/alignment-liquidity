@@ -15,14 +15,17 @@ the current public root so the deleted `Statius` commit is not reintroduced.
 
 ## Current working commit
 
-`4121271b4ba86f4e915a90da885f06494288a905` on local branch
-`agent/meteora-production-closure-v2`, before the first v2.0 implementation
-commit.
+The parent of this Phase 2 evidence tree is the committed v2.0 document freeze
+`77d475fd4591fec2215f54b99b6d88e023d20f97` on local branch
+`agent/meteora-production-closure-v2`. Production source still matches public
+baseline tree `bd98f44…`; Rust changes are limited to a narrow support test and
+a local fixture compatibility binary.
 
 ## Phase
 
-Phase 2 — capture finalized official PUMP and live Meteora production
-dependencies and build deterministic fixtures.
+Phase 2 — production-dependency evidence is captured, but the phase cannot
+exit because finalized PUMP state is incompatible with the pinned Meteora
+badge requirement.
 
 ## Frozen product definition
 
@@ -33,7 +36,7 @@ protocol-owned position, and atomically permanently lock all initial and later
 liquidity. The final release must also satisfy secure Config bootstrap,
 prefunded-account and vault-surplus liveness, dual Meteora fixture
 compatibility, measured transaction headroom, clean-clone verification,
-canonical CI, adversarial review, and canary-package requirements.
+canonical CI, independent final review, and canary-package requirements.
 
 ## Completed
 
@@ -67,78 +70,300 @@ canonical CI, adversarial review, and canary-package requirements.
   memory. `SPEC.md` preserves the complete 2,037-line goal content plus the
   corrected public-root equivalence.
 - Created and mechanically counted the fixed 192-item v2.0 acceptance
-  checklist. Eight repository/durable-memory criteria currently have complete
-  implementation, deterministic validation, and this status record; 184 remain
-  unchecked.
+  checklist. At the Phase 1 document freeze, eight repository/durable-memory
+  criteria had complete implementation, deterministic validation, and a
+  status record; 184 remained unchecked.
 - Verified the required `STATUS.md` structure, source hierarchy, official PUMP
   constant text, exactly-seven test requirement, checklist counts, and
   whitespace validity.
+- Committed the document freeze as
+  `77d475fd4591fec2215f54b99b6d88e023d20f97`, authored and committed as GitHub
+  user `gr777dt`.
+- Rebuilt the source Meteora fixture from clean detached upstream commit
+  `bdd8a1e355f484b3cff131578a662c560b97b72f` with the frozen tools. The
+  1,523,720-byte ELF and 153,207-byte IDL are byte-identical to the committed
+  fixture and IDL; the locked CPI-only check also exits zero.
+- Fetched official PUMP and its canonical badge PDA in one finalized
+  `getMultipleAccounts` response at slot `435141711`, preserved the exact
+  request and response, and decoded all 474 mint bytes with pinned
+  `spl-token-2022` 10.0.0.
+- Independently derived canonical PUMP badge
+  `J6ZTErt5Lg9wT5P9o7GDnSN9eQnbQ52gAbGqTJmMMey`, bump `255`, with pinned Rust
+  libraries and Agave 3.1.10. The address is absent in the same finalized
+  response.
+- Proved the PUMP extensions are exactly `TransferHook`, `MetadataPointer`,
+  and `TokenMetadata`; flags `802816`. Hook program ID is `None`, but hook
+  authority is
+  `DMdBa812dBW1CHVhmTyUyVcrBnSbZbfoFC7U14k4riH1`, so the hook is not fully
+  disabled under the exact pinned Meteora rule and a badge is required.
+- Added the exact captured mint bytes and validator-form account, plus the raw
+  request/response, complete decode, and explicit badge-absence snapshot.
+- Fetched the live Meteora program and ProgramData in one finalized response
+  at slot `435141378`; decoded the canonical ProgramData, deployment slot
+  `428936648`, and current upgrade authority
+  `JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd`.
+- Extracted the live 2,174,352-byte ELF with SHA-256
+  `16eeb0c2f116a0b43849f8de2422c915fea2e35d47fbe3bf705cb95570f1ebfb`.
+  An independent Agave 3.1.10 finalized dump is byte-identical. The live ELF
+  does not match the reproducible source fixture.
+- Added and ran the tracked local fixture compatibility check
+  `verify_local_fixture_compatibility`. Agave 3.1.10 loaded the captured
+  program fixture and exact PUMP mint fixture on a fresh ledger with the
+  canonical PUMP badge account absent. Both the simulation and recorded
+  transaction status returned `InstructionError(1, Custom(3007))`; the program
+  log identified `AccountOwnedByWrongProgram`, with System Program ownership
+  observed where `cp_amm` ownership was required. The pool account remained
+  absent, the check exited `0`, and the validator was stopped after the output
+  was captured. The 4,082-byte output is preserved at
+  `tests/fixtures/snapshots/meteora-local-fixture-pump-compatibility.log`,
+  SHA-256
+  `bc8796a65574fbe7e17c0feb20a3c10a8962b1517acaeeb74607e1a86d4fee2b`.
+- Added `scripts/verify_phase2_evidence.sh`, which verifies every committed
+  capture/fixture hash and decoded invariant, re-extracts the live ELF from the
+  raw ProgramData response, validates the recorded local fixture result, and
+  runs the exact wrapper mint/badge result path.
+- Added and passed the narrow deterministic reproduction
+  `finalized_pump_snapshot_requires_the_absent_canonical_badge`. The existing
+  `inspect_mint` returns `requires_badge = true`; validation of the canonical
+  absent account returns `MissingTokenBadge` (`6020`).
+- Advanced the fixed checklist to 30/192 complete evidence-backed criteria;
+  162 remain unchecked.
+
+## Toolchain and source verification record
+
+The exact version commands were:
+
+```text
+rustc +1.93.0 --version
+cargo +1.93.0 --version
+PATH="/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin:/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin:$PATH" anchor --version
+PATH="/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin:/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin:$PATH" solana --version
+cargo +1.93.0 metadata --locked --format-version 1 --no-deps
+```
+
+All exited `0`. The outputs were Rust `1.93.0`, Cargo `1.93.0`,
+`anchor-cli 1.0.2`, and `solana-cli 3.1.10`. Locked metadata reported edition
+`2021`, `anchor-lang =1.0.2`, `anchor-spl =1.0.2`, the exact Meteora Git
+revision, and the committed workspace `Cargo.lock`.
+
+The source revision and clean source-build commands were:
+
+```text
+git -C .codex-logs/source-fixture-audit/damm-v2 rev-parse HEAD HEAD^{tree}
+cd .codex-logs/source-fixture-audit/damm-v2
+CARGO_NET_OFFLINE=true anchor build --ignore-keys
+CARGO_NET_OFFLINE=true cargo +1.93.0 check --locked -p cp-amm --no-default-features --features cpi
+cmp -s target/deploy/cp_amm.so /Users/statius/Desktop/meteora_init_contract/tests/fixtures/cp_amm.so
+cmp -s target/idl/cp_amm.json /Users/statius/Desktop/meteora_init_contract/idls/cp_amm.json
+```
+
+Every command exited `0`. `rev-parse` returned commit
+`bdd8a1e355f484b3cff131578a662c560b97b72f` and tree
+`7102a49d2324e84ac7c339b7f55e7d156b2dea72`. The clean offline build completed
+in 84 seconds, the CPI check completed in 44.73 seconds, both byte comparisons
+matched, and the source checkout remained clean with its `Cargo.lock` unchanged
+at SHA-256
+`e330ff3ed081aa894cc2b16030d39f6e8bda969ba7459c63aa3b06226be92673`.
 
 ## In progress
 
-- Capturing official PUMP mint and canonical badge through a finalized
-  mainnet RPC response.
-- Capturing the live Meteora program and ProgramData at finalized commitment.
+- Recording the Phase 2 external-state compatibility result. No Phase 3
+  production implementation has started.
 
 ## Remaining
 
-- Phases 1 through 10 from the frozen v2.0 work sequence.
+- The funded protocol PUMP source/donor fixtures and every Phase 3–10
+  production change, broad PUMP test, metric, CI run, review, and canary proof
+  remain conditional on a compatible finalized PUMP/Meteora state or an
+  explicit product/dependency scope change.
 
 ## Current blocker
 
-None.
+The official PUMP mint cannot initialize the required canonical Meteora DAMM
+v2 pool at the captured finalized state:
+
+1. Exact PUMP data has a `TransferHook` with program ID `None` but non-null
+   authority `DMdBa812…`.
+2. Exact Meteora source commit `bdd8a1e…` accepts that extension
+   permissionlessly only when both fields are `None`.
+3. Therefore the canonical PUMP TokenBadge is required.
+4. The canonical badge `J6ZTErt…` is absent at finalized slot `435141711`.
+5. The wrapper validation path returns `MissingTokenBadge` (`6020`), and the
+   local fixture compatibility check returns `AccountOwnedByWrongProgram`
+   (`3007`) before pool initialization.
+
+No wrapper-only code change can supply the required program-owned Meteora
+account while preserving the frozen canonical and atomic guarantees. The
+production requirements can proceed only after an external state change—PUMP's
+hook authority clearing itself or an authorized Meteora operator creating the
+canonical badge—or after explicit authorization to change the frozen product
+or dependency requirements.
+
+## Local fixture compatibility command
+
+The validator was started on a fresh isolated ledger with Agave 3.1.10:
+
+```text
+/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin/solana-test-validator --reset --ledger /Users/statius/Desktop/meteora_init_contract/.codex-logs/live-gate-repro/ledger --bind-address 127.0.0.1 --rpc-port 8899 --faucet-port 9900 --gossip-port 9901 --dynamic-port-range 9902-9950 --limit-ledger-size 50000 --upgradeable-program cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG /Users/statius/Desktop/meteora_init_contract/tests/fixtures/cp_amm_live_deploy-428936648_capture-435141378.so /Users/statius/.config/solana/id.json --account pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn /Users/statius/Desktop/meteora_init_contract/tests/fixtures/pump_mint.json
+```
+
+The tracked check command was:
+
+```text
+ANCHOR_WALLET=/Users/statius/.config/solana/id.json LOCAL_VALIDATOR_RPC_URL=http://127.0.0.1:8899 cargo +1.93.0 run --locked --offline --quiet -p alignment-liquidity-tests --bin verify_local_fixture_compatibility
+```
 
 ## Last verified command
 
 ```text
-test "$(rg -c '^- \[[ x]\]' ACCEPTANCE.md)" -eq 192
-test "$(rg -c '^- \[x\]' ACCEPTANCE.md)" -eq 8
-test "$(rg -c '^- \[ \]' ACCEPTANCE.md)" -eq 184
-test "$(rg -c '^\s*#\[test\]' tests/src/meteora_integration.rs)" -eq 7
-git diff --check
+cargo +1.93.0 fmt --all -- --check
+cargo +1.93.0 check --locked --workspace --all-targets --quiet
+cargo +1.93.0 clippy --locked --workspace --all-targets --quiet -- -D warnings
+cargo +1.93.0 test --locked -p alignment-liquidity --lib --quiet
+scripts/verify_phase2_evidence.sh
 ```
 
 ## Last verified result
 
-All commands exited zero. The v2.0 checklist has exactly 192 criteria: 8 checked
-and 184 unchecked. The existing integration source still has exactly seven
-broad test functions. All five documents contain the frozen target and pass
-`git diff --check`.
+The verifier exits zero and prints `PHASE2_EVIDENCE_OK`. It proves all PUMP and
+Meteora request/response, decoded snapshot, captured mint, source ELF, live
+ELF, program-show, local fixture result, tracked check source, and IDL hashes;
+confirms both accounts in each RPC request share the recorded finalized
+context; re-extracts the committed live ELF byte-for-byte; proves source/live
+are different; validates the exact local result `3007`, pool absence, and exit
+`0`; runs the deterministic badge-state test 1/1; confirms exactly 192
+checklist items (30 checked, 162 unchecked); confirms exactly seven broad test
+functions; and passes `git diff --check`.
+Formatting, locked all-target checks, strict Clippy, and the wrapper's 17/17
+unit tests also exit zero.
+
+The exact nonzero setup results and their corrections were:
+
+1. `CARGO_NET_OFFLINE=true anchor build` exited `1`. Classification:
+   repository implementation. A newly generated local keypair contained
+   `BAzPUb…`, while the source declares `EqEyjz…`. The build command was changed
+   to `CARGO_NET_OFFLINE=true anchor build --ignore-keys`; rerunning
+   `bash .codex-logs/run-phase0-validator.sh` exited `0` and the validator suite
+   passed 9/9 in 37.94 seconds.
+2. `shasum -a 256 Cargo.lock | awk "{print \\$1}"` exited `2`.
+   Classification: source Meteora fixture. Shell expansion produced an invalid
+   awk expression, leaving four report fields blank even though the source
+   build itself exited `0`. The reporting commands were changed to direct
+   `shasum -a 256`, `stat`, and `cmp -s` calls. The smallest rerun recorded the
+   lock, ELF, and IDL hashes, both comparison statuses as `0`, and the complete
+   values in `.codex-logs/source-fixture-audit/post-build-facts.txt`.
+3. `cargo +1.93.0 test --locked -p alignment-liquidity-tests support::fixtures::tests::finalized_pump_snapshot_requires_the_absent_canonical_badge -- --exact`
+   initially exited `101`. Classification: test assumption. The assertion
+   compared an Anchor error value containing source-location metadata. It was
+   changed to compare the stable error name, number, and message. The same
+   command then exited `0` with 1/1 test passing.
+4. `zsh .codex-logs/run-phase2-evidence.sh` exited `127`. Classification:
+   repository implementation. A function-local variable named `path` changed
+   zsh's command lookup path. Renaming it to `artifact_path`, then moving the
+   verifier to the tracked Bash script, corrected the command lookup.
+   `scripts/verify_phase2_evidence.sh` now exits `0` and prints
+   `PHASE2_EVIDENCE_OK`.
+5. `cargo +1.93.0 fmt --all -- --check` exited `1`. Classification: repository
+   implementation. The new support-test imports required rustfmt layout.
+   `cargo +1.93.0 fmt --all` exited `0`, and the same check then exited `0`.
+6. `cargo +1.93.0 test --workspace --lib` reached the seven tests that require
+   a local validator and was manually stopped with status `130`.
+   Classification: test assumption. The bounded host command was corrected to
+   `cargo +1.93.0 test --locked -p alignment-liquidity --lib --quiet`; it exited
+   `0` with 17/17 unit tests passing. Validator suites remain separate.
+7. `bash .codex-logs/pump-blocker-repro/run-decode.sh` exited `101`.
+   Classification: PUMP fixture. The first temporary lock selected
+   `spl-token-group-interface 0.7.2`, which did not compile with the pinned
+   `spl-token-2022 10.0.0` types. Pinning
+   `spl-token-group-interface =0.7.1`, regenerating the temporary lock offline,
+   and rerunning the same command produced exit `0` and the recorded complete
+   mint decode.
+8. `bash .codex-logs/pump-blocker-repro/run-exact-path.sh` exited `101`.
+   Classification: frozen dependency graph. Its standalone graph did not
+   reproduce the workspace's feature-unified Anchor context, and `cp-amm`
+   stopped at the `CpiReturnData` type. The check was moved into
+   `tests/src/support/fixtures.rs` under the repository lockfile. The targeted
+   command in item 3 then exited `0`.
+9. `cargo +1.93.0 check --manifest-path .codex-logs/live-gate-repro/Cargo.toml`
+   initially exited `101`. Classification: frozen dependency graph. The
+   temporary manifest and lock differed from the repository test package.
+   Aligning them with `tests/Cargo.toml` and the repository lockfile made
+   `cargo +1.93.0 check --locked --offline --manifest-path .codex-logs/live-gate-repro/Cargo.toml`
+   exit `0`. The final check was moved to
+   `tests/src/bin/verify_local_fixture_compatibility.rs`; its recorded run
+   exited `0`.
+
+Relevant local logs remain under `.codex-logs/phase0-*`,
+`.codex-logs/source-fixture-audit/`, `.codex-logs/pump-blocker-repro/`, and
+`.codex-logs/live-gate-repro/`. None of these setup corrections affected
+captured bytes or production source.
 
 ## Current repository state
 
 - Branch: `agent/meteora-production-closure-v2`, created from `origin/main`.
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`.
-- Imported canonical Markdown documents are currently uncommitted.
-- No production source has been changed.
+- The five canonical v2.0 Markdown documents are committed in `77d475f`.
+- No production source has been changed. Phase 2 adds immutable evidence,
+  fixture material, a narrow support test, a local fixture compatibility
+  binary, and an evidence verifier.
 - The pre-existing `shared_chat_transcript.txt` remains local-only and is
   excluded through `.git/info/exclude`; it is not a project dependency.
 
 ## Files changed
 
-- `AGENTS.md` — v2.0 working agreement and completion discipline.
-- `SPEC.md` — complete frozen v2.0 specification and fixed phase sequence.
-- `UPSTREAM.md` — v2.0 evidence record with source facts and explicit pending
-  PUMP/live-capture fields.
-- `ACCEPTANCE.md` — fixed counted 192-item v2.0 checklist.
-- `STATUS.md` — current Phase 2 evidence and next action.
+- `UPSTREAM.md` — exact finalized PUMP/live Meteora evidence, complete PUMP
+  profile, source rebuild, and compatibility conclusion.
+- `ACCEPTANCE.md` — still exactly 192 items; now 30 checked and 162 unchecked.
+- `STATUS.md` — this evidence and blocker record.
+- `scripts/verify_phase2_evidence.sh` — deterministic committed Phase 2 proof.
+- `tests/src/bin/verify_local_fixture_compatibility.rs` — tracked local fixture
+  compatibility check.
+- `tests/src/support/fixtures.rs` — exact captured-state failure regression.
+- `tests/fixtures/pump_mint.{json,bin}` — immutable captured PUMP account.
+- `tests/fixtures/cp_amm_live_deploy-428936648_capture-435141378.so` — exact
+  finalized live Meteora ELF.
+- `tests/fixtures/snapshots/` — exact requests/responses, independent decodes,
+  program-show evidence, badge-absence record, and local fixture output.
 
 ## PUMP snapshot
 
-Pending finalized capture and independent decoding in Phase 2.
+Finalized slot `435141711`, API `4.1.0`. The mint is a 474-byte initialized
+Token-2022 mint, SHA-256
+`6fc17c1fae0fe33bcb2cf0c9e56efea6b080c625108a18bdd130fd9eb62c800b`,
+with 6 decimals, raw supply `846703219792224778`, and no mint or freeze
+authority. Its complete extensions are:
+
+- `TransferHook`: authority `DMdBa812…`, program ID `None`;
+- `MetadataPointer`: authority `None`, address is PUMP itself; and
+- `TokenMetadata`: update authority `None`, name `Pump`, symbol `PUMP`,
+  self-mint, frozen URI, no additional fields.
+
+The canonical badge is `J6ZTErt…`, bump `255`, and is absent. Raw response
+SHA-256 is
+`0fa0f5eb8b7727e931de1c5e99b3d772278e79a79eb3b10206f1b618be341628`.
 
 ## Meteora source fixture
 
-Historical fixture present at `tests/fixtures/cp_amm.so`; its reported
-1,523,720-byte size and SHA-256 were reverified as
+The fixture at `tests/fixtures/cp_amm.so` was freshly rebuilt from clean exact
+commit `bdd8a1e…`. Its 1,523,720-byte size and SHA-256 are
 `b25ffdcbd984891d937500cddbcb8f1a7c29d13d92d4e40f1acdbb86c0ff2d63`
-from this workspace. The matching 153,207-byte IDL hash is
+and it compares byte-for-byte equal. The matching freshly generated and exact
+SDK-commit 153,207-byte IDL hash is
 `77dbfc4eb160873fc0e3a6d793765bdd4d8a41abd025907ed0defc0dd09db4c7`.
 
 ## Meteora deployed fixture
 
-Pending fresh finalized capture in Phase 2. The historical observed dump is
-orientation only and is not final evidence.
+Finalized capture slot `435141378`, API `4.1.0`. ProgramData
+`AUh8bm2XsMfex3KjYGcM3G4uBqUNSDw6HEhWaWMYnyPH` was independently derived,
+linked by the program account, and captured in the same response. Deployment
+slot is `428936648`; current upgrade authority is `JADaUV8…`. The exact live
+ELF is 2,174,352 bytes, SHA-256 `16eeb0…bfb`, and is byte-identical to an
+independent finalized CLI dump. It differs from the source fixture by 650,632
+bytes, first differing at one-based byte 41. The local fixture compatibility
+check used this ELF and the exact PUMP fixture on a fresh ledger. It returned
+custom error `3007`, recorded the expected `cp_amm` owner and observed System
+Program owner for the absent badge account, confirmed the pool remained
+absent, and exited `0`.
 
 ## Compute and transaction metrics
 
@@ -150,17 +375,23 @@ No v2.0 final adversarial review has occurred. The isolated review is Phase 9.
 
 ## Open implementation risks
 
+- Finalized official PUMP does not satisfy the pinned Meteora badge
+  requirement because the canonical badge account is absent. This is the
+  current external-state dependency.
 - Secure ProgramData/upgrade-authority bootstrap is not implemented.
 - Official PUMP is not yet hard-enforced as token B.
 - Prefunded downstream-account liveness is not yet implemented or verified.
 - Existing vault coherence rejects harmless positive surplus.
-- Live-deployed Meteora fixture compatibility is not yet tested.
+- The required seven-test fixture compatibility suite remains pending Phase 6;
+  the completed Phase 2 check covers only the current PUMP badge state during
+  pool initialization.
 - Required compute/size/account metrics, canonical verification script, CI,
   clean-clone proof, final review, and canary package do not yet exist.
 
 ## Exact next action
 
-Fetch official PUMP and its canonical badge in one finalized
-`getMultipleAccounts` response, preserve the raw response, derive and decode
-the profile with pinned libraries, then capture the live Meteora
-program/ProgramData and deployed ELF at finalized commitment.
+Wait for and re-capture one of the two compatible external states—PUMP hook
+authority cleared to `None`, or canonical Meteora badge `J6ZTErt…` created by
+an authorized Meteora operator—or obtain explicit authorization to revise the
+frozen PUMP/Meteora requirement. Re-run `scripts/verify_phase2_evidence.sh`
+after any new finalized capture before beginning production code changes.

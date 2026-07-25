@@ -25,37 +25,44 @@ Frozen mint:
 pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn
 ```
 
-Phase 2 must fill every field below from one finalized mainnet capture. The
-mint and canonical TokenBadge should be fetched through one
-`getMultipleAccounts` request where possible so they share a context slot.
+The mint and canonical TokenBadge were fetched through one finalized
+`getMultipleAccounts` request, so both results share one context slot. The raw
+response, exact request, complete pinned-library decode, and validator-form
+mint fixture are committed under `tests/fixtures/`.
 
 | Field | Frozen v2.0 evidence |
 | --- | --- |
-| Finalized RPC endpoint class | **Pending Phase 2 capture** |
-| Finalized context slot | **Pending Phase 2 capture** |
-| Raw response path and SHA-256 | **Pending Phase 2 capture** |
-| Account owner/token program | **Pending Phase 2 capture** |
-| Executable flag | **Pending Phase 2 capture** |
-| Account data length | **Pending Phase 2 capture** |
-| Raw account-data SHA-256 | **Pending Phase 2 capture** |
-| Decimals and supply | **Pending Phase 2 capture** |
-| Mint authority | **Pending Phase 2 capture** |
-| Freeze authority | **Pending Phase 2 capture** |
-| Complete Token-2022 extension list | **Pending Phase 2 capture** |
-| Decoded state of every extension | **Pending Phase 2 capture** |
-| TransferHook authority/program state | **Pending Phase 2 capture** |
-| MetadataPointer state | **Pending Phase 2 capture** |
-| TokenMetadata state | **Pending Phase 2 capture** |
-| Canonical Meteora TokenBadge PDA | **Pending Phase 2 derivation** |
-| Badge existence at capture slot | **Pending Phase 2 capture** |
-| Badge owner/discriminator/mint/length/hash | **Pending when present** |
-| Exact Meteora compatibility conclusion | **Pending Phase 2 source-plus-account proof** |
+| Finalized RPC endpoint class | Unauthenticated public Solana mainnet-beta JSON-RPC, `https://api.mainnet-beta.solana.com` |
+| Finalized context slot | `435141711`; RPC API version `4.1.0` |
+| Exact request | `tests/fixtures/snapshots/pump-mainnet-finalized-435141711.request.json`; SHA-256 `416e7f947d41567f4fffc968e3af04aae89eafeda80966a528b4459695b540b0` |
+| Raw response path and SHA-256 | `tests/fixtures/snapshots/pump-mainnet-finalized-435141711.response.json`; SHA-256 `0fa0f5eb8b7727e931de1c5e99b3d772278e79a79eb3b10206f1b618be341628` |
+| Account owner/token program | Token-2022, `TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb` |
+| Executable flag | `false` |
+| Lamports / rent epoch | `8,276,749,021` / `18446744073709551615` |
+| Account data length | `474` bytes |
+| Raw account-data SHA-256 | `6fc17c1fae0fe33bcb2cf0c9e56efea6b080c625108a18bdd130fd9eb62c800b` |
+| Decimals and supply | `6`; raw supply `846703219792224778`, exact UI supply `846703219792.224778` |
+| Mint authority | `None` |
+| Freeze authority | `None` |
+| Complete Token-2022 extension list | `TransferHook` (type `14`), `MetadataPointer` (type `18`), `TokenMetadata` (type `19`); frozen flags `802816` |
+| TransferHook state | Authority `DMdBa812dBW1CHVhmTyUyVcrBnSbZbfoFC7U14k4riH1`; program ID `None`; therefore **not fully disabled** under pinned Meteora rules |
+| MetadataPointer state | Authority `None`; metadata address is the PUMP mint itself |
+| TokenMetadata state | Update authority `None`; mint is PUMP; name `Pump`; symbol `PUMP`; URI `https://ipfs.io/ipfs/bafkreibcglldkfdekdkxgumlveoe6qv3pbiceypkwtli33clbzul7leo4m`; no additional fields |
+| Complete pinned-library decode | `tests/fixtures/snapshots/pump-mainnet-finalized-435141711.decoded.json`; SHA-256 `d61703021b4f1fe2bc35c87960bcd0774064e6fba6a60b5dec235a49e4e52119` |
+| Canonical Meteora TokenBadge PDA | `J6ZTErt5Lg9wT5P9o7GDnSN9eQnbQ52gAbGqTJmMMey`, bump `255` |
+| Badge existence at capture slot | Absent: the second result in the shared finalized response is JSON `null` |
+| Badge owner/discriminator/mint/length/hash | Not applicable because the canonical account does not exist; committed absence record `tests/fixtures/snapshots/pump-badge-absence-435141711.json`, SHA-256 `64ab9f5d63aacd010338a52ec2ca0a936e7c5b2276acffc3942ec16ed8234911` |
+| Exact Meteora compatibility conclusion | **Unsupported at the capture slot.** The non-null TransferHook authority makes PUMP badge-required, while its canonical badge is absent. Repository wrapper validation returns `MissingTokenBadge` (`6020`), and the local fixture compatibility check returns `AccountOwnedByWrongProgram` (`3007`) before pool initialization. |
 
-The final conclusion must state exactly one of:
+The intended successful conclusion would have had to state exactly one of:
 
 1. the captured PUMP profile is permissionlessly supported by the pinned
    Meteora rules; or
 2. the captured profile requires and has a valid canonical TokenBadge.
+
+The finalized capture disproves both successful branches: PUMP is not
+permissionlessly supported, and its required badge is absent. This is not
+treated as an implementation detail or approximated away.
 
 If a TransferHook exists, both authority and program ID must be decoded. Only
 `None`/`None` is treated as fully disabled and permissionless. An active hook
@@ -64,7 +71,16 @@ instructions do not forward arbitrary hook extra accounts.
 
 ## Official PUMP deterministic fixtures
 
-Phase 2 must commit and prove:
+The exact captured mint is committed as
+`tests/fixtures/pump_mint.json` (SHA-256
+`64999a8fb24caf926892e4458f610273fcbc8666bdce856130662c66aed36d5d`);
+its embedded 474 data bytes have the same
+`6fc17c1f…c800b` hash as the finalized response. Synthetic funded source and
+donor accounts cannot make the required initialization succeed while the
+canonical badge remains absent. Generating them as though the badge gate had
+passed would create a misleading fixture.
+
+The successful path still requires:
 
 - the exact captured mint account at the official address, preserving owner and
   complete raw data bytes;
@@ -78,24 +94,60 @@ Phase 2 must commit and prove:
 
 Synthetic account generation must be byte-reproducible. Captured production
 mint or badge bytes are immutable snapshot inputs and must never be
-reconstructed approximately.
+reconstructed approximately. Phase 2 cannot complete funded source/donor
+fixture generation because no exact valid badge bytes exist to pin.
+
+The wrapper validation result is deterministically reproduced by
+`support::fixtures::tests::finalized_pump_snapshot_requires_the_absent_canonical_badge`.
+That test passes the exact committed 474 bytes through the repository's
+existing `inspect_mint` and `validate_mint_and_badge` functions. It proves
+flags `802816`, `has_non_disabled_transfer_hook == true`,
+`requires_badge == true`, canonical PDA/bump equality, and exact
+`MissingTokenBadge` error `6020` for the absent canonical account.
+`scripts/verify_phase2_evidence.sh` hashes and cross-checks all snapshot inputs,
+re-extracts both binary/account payloads, and runs that test.
+
+The tracked source is
+`tests/src/bin/verify_local_fixture_compatibility.rs`, SHA-256
+`7f0fe066dc6c903940f1e81b48f779f5e29e470c0efe3a40d7370aeb7e8f37f3`.
+The check uses the captured program fixture and exact PUMP mint fixture on a
+fresh Agave 3.1.10 ledger. Its simulation and recorded transaction status both
+return `InstructionError(1, Custom(3007))`; the program log reports
+`AccountOwnedByWrongProgram`, the pool account remains absent, and the check
+exits `0`. The 4,082-byte output is preserved at
+`tests/fixtures/snapshots/meteora-local-fixture-pump-compatibility.log`,
+SHA-256
+`bc8796a65574fbe7e17c0feb20a3c10a8962b1517acaeeb74607e1a86d4fee2b`.
+
+This satisfies the exact evidence standard in `SPEC.md`: finalized RPC
+evidence, exact source/IDL/binary evidence, deterministic reproduction, and a
+narrow unsupported condition. A wrapper-only change cannot create a valid
+`cp_amm`-owned badge. The two compatible external state changes are:
+
+1. PUMP's current TransferHook authority clears itself so both hook fields are
+   `None`; or
+2. a Meteora operator authorized for `CreateTokenBadge` creates the canonical
+   badge for PUMP.
+
+Any other route changes the frozen product/dependency scope and requires
+explicit authorization.
 
 ## Repository and revision
 
 | Field | Pinned value |
 | --- | --- |
 | Meteora DAMM v2 repository | `https://github.com/MeteoraAg/damm-v2` (the former `MeteoraAg/cp-amm` URL redirects here) |
-| Exact program-source commit | `bdd8a1e355f484b3cff131578a662c560b97b72f` (`release-0.2.2`, 2026-06-26) |
+| Exact program-source commit | `bdd8a1e355f484b3cff131578a662c560b97b72f` (commit subject `Release 0.2.2 (#210)`, 2026-06-26; no matching Git tag or GitHub Release exists) |
 | Exact program-source tree | `7102a49d2324e84ac7c339b7f55e7d156b2dea72` |
 | CPI source | `programs/cp-amm`, exact program-source commit above; direct `cpi` feature and repository SBF integration builds verified |
 | Matching SDK repository | `https://github.com/MeteoraAg/damm-v2-sdk` (also reachable through the former `cp-amm-sdk` name) |
-| Exact SDK artifact commit | `85b0e88dca74b5b8ee4d078624baaa29418253ed` (`initial commit for release 0.2.2`) |
+| Exact SDK artifact commit | `85b0e88dca74b5b8ee4d078624baaa29418253ed` (`initial commit for release 0.2.2`), tree `9c0b9c0761fd92a54c9a57e33ce33ac76f9cd006` |
 | IDL source | `src/idl/cp_amm.json` at exact SDK artifact commit |
 | DAMM v2 program ID | `cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG` |
-| Historical mainnet ProgramData address | `AUh8bm2XsMfex3KjYGcM3G4uBqUNSDw6HEhWaWMYnyPH`; must be rederived and recaptured in Phase 2 |
-| Historical mainnet upgrade authority | `JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd`; must be recaptured at finalized commitment |
-| Finalized v2.0 deployment capture slot | **Pending Phase 2 capture** |
-| Finalized v2.0 raw response path/hash | **Pending Phase 2 capture** |
+| Historical mainnet ProgramData address | `AUh8bm2XsMfex3KjYGcM3G4uBqUNSDw6HEhWaWMYnyPH`; rederived with bump `253` and recaptured at finalized slot `435141378` |
+| Historical mainnet upgrade authority | `JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd`; recaptured at finalized slot `435141378` and unchanged |
+| Finalized v2.0 deployment capture slot | `435141378`; RPC API version `4.1.0` |
+| Finalized v2.0 raw response path/hash | `tests/fixtures/snapshots/meteora-mainnet-finalized-435141378.response.json`; SHA-256 `09241d6a53f5997d0c9d0e059bba836689c148f875ee3df966c1519fd2b8a3bb` |
 
 ## Reproducible source-built fixture provenance
 
@@ -111,9 +163,13 @@ reconstructed approximately.
 The matching SDK IDL remains byte-identical on the SDK's inspected current
 `main`, but the exact artifact commit above is the only IDL pin used here.
 
-The selected production binary and generated IDL were reproduced from the exact
-source using Rust 1.93.0, Anchor 1.0.2, and Agave 3.1.10. It loads and dumps back
-byte-identically under the selected validator.
+The selected production binary and generated IDL were freshly reproduced from
+the exact source using Rust 1.93.0, Anchor 1.0.2, and Agave 3.1.10. The
+84-second clean detached build exited zero; direct comparisons against
+`tests/fixtures/cp_amm.so` and `idls/cp_amm.json` both exited zero. The exact
+upstream `Cargo.lock` remained unchanged at SHA-256
+`e330ff3ed081aa894cc2b16030d39f6e8bda969ba7459c63aa3b06226be92673`.
+A separate locked CPI-only check also exited zero.
 
 The SDK artifact commit also contains a deterministic `local`-feature bankrun
 binary at `tests/fixtures/cp_amm.so`, size `1,522,368` bytes, SHA-256
@@ -132,22 +188,25 @@ v2.0 live fixture and is not final evidence.
 
 ## Fresh live-deployed Meteora fixture
 
-Phase 2 must obtain a new finalized deployment capture and fill this table:
+The following accounts were obtained through one new finalized
+`getMultipleAccounts` response:
 
 | Field | Frozen v2.0 evidence |
 | --- | --- |
 | Canonical program account | `cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG` |
-| Finalized RPC endpoint class | **Pending Phase 2 capture** |
-| Finalized context slot | **Pending Phase 2 capture** |
-| Raw program/ProgramData response path/hash | **Pending Phase 2 capture** |
-| Program owner and executable state | **Pending Phase 2 capture** |
-| Canonical ProgramData address | **Pending Phase 2 derivation and capture** |
-| ProgramData owner/state | **Pending Phase 2 capture** |
-| Current upgrade authority | **Pending Phase 2 capture** |
-| Dumped live ELF path | **Pending Phase 2 capture** |
-| Live ELF size and SHA-256 | **Pending Phase 2 capture** |
-| Source/live hash comparison | **Pending Phase 2 comparison** |
-| Interface/IDL compatibility conclusion | **Pending source, IDL, binary, and runtime evidence** |
+| Finalized RPC endpoint class | Unauthenticated public Solana mainnet-beta JSON-RPC, `https://api.mainnet-beta.solana.com` |
+| Finalized context slot | `435141378`; RPC API version `4.1.0` |
+| Exact request | `tests/fixtures/snapshots/meteora-mainnet-finalized-435141378.request.json`; SHA-256 `91636b6af3221c6da5ab61aa0da2b13ff1974bd7004a60654893a6c9b271419b` |
+| Raw program/ProgramData response path/hash | `tests/fixtures/snapshots/meteora-mainnet-finalized-435141378.response.json`; SHA-256 `09241d6a53f5997d0c9d0e059bba836689c148f875ee3df966c1519fd2b8a3bb` |
+| Program owner and executable state | Upgradeable loader `BPFLoaderUpgradeab1e11111111111111111111111`; executable `true`; state tag `2`; data length `36`; embedded ProgramData link matches the canonical PDA |
+| Canonical ProgramData address | `AUh8bm2XsMfex3KjYGcM3G4uBqUNSDw6HEhWaWMYnyPH`, independently derived with bump `253` |
+| ProgramData owner/state | Upgradeable loader; executable `false`; state tag `3`; data length `2,174,397`; last deployment slot `428936648` |
+| Current upgrade authority | `JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd` |
+| Dumped live ELF path | `tests/fixtures/cp_amm_live_deploy-428936648_capture-435141378.so` |
+| Live ELF size and SHA-256 | `2,174,352` bytes; `16eeb0c2f116a0b43849f8de2422c915fea2e35d47fbe3bf705cb95570f1ebfb` |
+| Independent dump cross-check | Agave 3.1.10 `solana program dump --commitment finalized` was byte-identical (`cmp` exit `0`); `program show` output is committed at `tests/fixtures/snapshots/meteora-mainnet-finalized-435141378.program-show.json`, SHA-256 `f934c3ce87f509a4dbb014daa5381160aac1e202f87efb0d063729ee17d4befd` |
+| Source/live hash comparison | Different: source fixture `b25ffdc…2d63`, live fixture `16eeb0…bfb`; first difference at one-based byte `41`; live is `650,632` bytes larger |
+| Interface/IDL compatibility conclusion | Account metadata, source pin, IDL pin, and both binaries are exact. The local fixture compatibility check returns custom error `3007` for the absent PUMP badge account before pool initialization. The required seven-test fixture suite remains pending Phase 6. |
 
 The live ELF must be preserved under a name that cannot be confused with the
 source fixture. The same exactly seven broad test functions and assertions must

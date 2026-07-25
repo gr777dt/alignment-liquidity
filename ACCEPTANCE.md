@@ -7,8 +7,8 @@ A box may be checked only when all three forms of evidence exist:
 3. The exact command and result recorded in `STATUS.md`.
 
 **Frozen total: 192 criteria.**
-**Completed: 8.**
-**Unchecked: 184.**
+**Completed: 30.**
+**Unchecked: 162.**
 **Required broad behavioral test functions: exactly 7.**
 
 
@@ -28,31 +28,31 @@ ACCEPTANCE.md must contain explicit checkboxes for every item below.
 
 ## 27.2 Toolchain
 
-- [ ] Rust 1.93.0.
-- [ ] Edition 2021.
-- [ ] Anchor CLI 1.0.2.
-- [ ] anchor-lang =1.0.2.
-- [ ] anchor-spl =1.0.2.
-- [ ] Agave 3.1.10.
-- [ ] Cargo.lock committed.
-- [ ] Exact Meteora source pin.
-- [ ] Exact matching IDL pin.
-- [ ] Clean locked build.
+- [x] Rust 1.93.0.
+- [x] Edition 2021.
+- [x] Anchor CLI 1.0.2.
+- [x] anchor-lang =1.0.2.
+- [x] anchor-spl =1.0.2.
+- [x] Agave 3.1.10.
+- [x] Cargo.lock committed.
+- [x] Exact Meteora source pin.
+- [x] Exact matching IDL pin.
+- [x] Clean locked build.
 
 ## 27.3 Official PUMP
 
 - [ ] PUMP_MINT constant exact.
-- [ ] Finalized mint capture recorded.
-- [ ] Context slot recorded.
-- [ ] Token program recorded.
-- [ ] Raw data hash recorded.
-- [ ] Decimals recorded.
-- [ ] Authorities recorded.
-- [ ] Extensions recorded.
-- [ ] TransferHook state recorded where present.
-- [ ] Canonical badge PDA recorded.
-- [ ] Badge existence and contents recorded.
-- [ ] Deterministic mint fixture passes integrity checks.
+- [x] Finalized mint capture recorded.
+- [x] Context slot recorded.
+- [x] Token program recorded.
+- [x] Raw data hash recorded.
+- [x] Decimals recorded.
+- [x] Authorities recorded.
+- [x] Extensions recorded.
+- [x] TransferHook state recorded where present.
+- [x] Canonical badge PDA recorded.
+- [x] Badge existence and contents recorded.
+- [x] Deterministic mint fixture passes integrity checks.
 - [ ] Canonical PUMP source ATA fixture passes integrity checks.
 
 ## 27.4 Secure Config bootstrap
@@ -194,7 +194,7 @@ ACCEPTANCE.md must contain explicit checkboxes for every item below.
 - [ ] Broad Test 7 passes.
 - [ ] Secure-bootstrap support test passes.
 - [ ] Unit/support tests pass.
-- [ ] PUMP fixture integrity passes.
+- [x] PUMP fixture integrity passes.
 - [ ] Source-fixture seven-test suite passes.
 - [ ] Live-fixture seven-test suite passes.
 - [ ] Tests are deterministic.
