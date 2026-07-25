@@ -7,8 +7,8 @@ A box may be checked only when all three forms of evidence exist:
 3. The exact command and result recorded in `STATUS.md`.
 
 **Frozen total: 192 criteria.**
-**Completed: 30.**
-**Unchecked: 162.**
+**Completed: 31.**
+**Unchecked: 161.**
 **Required broad behavioral test functions: exactly 7.**
 
 
@@ -53,7 +53,7 @@ ACCEPTANCE.md must contain explicit checkboxes for every item below.
 - [x] Canonical badge PDA recorded.
 - [x] Badge existence and contents recorded.
 - [x] Deterministic mint fixture passes integrity checks.
-- [ ] Canonical PUMP source ATA fixture passes integrity checks.
+- [x] Canonical PUMP source ATA fixture passes integrity checks.
 
 ## 27.4 Secure Config bootstrap
 

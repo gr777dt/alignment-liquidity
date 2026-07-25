@@ -15,18 +15,18 @@ the current public root so the deleted `Statius` commit is not reintroduced.
 
 ## Current working commit
 
-The committed Phase 2 evidence base is
-`7aaa9fdc859f6714d1f3ebbeee5298c35b1a6822` on local branch
-`agent/meteora-production-closure-v2`; its parent is the v2.0 document freeze
-`77d475fd4591fec2215f54b99b6d88e023d20f97`. Production source still matches
-public baseline tree `bd98f44…`; Rust changes are limited to a narrow support
-test and a local fixture compatibility binary.
+The committed account-state refresh base is
+`9b28ae03466b02a74a446f3cc8b94219e6fd1640` on local branch
+`agent/meteora-production-closure-v2`; its parent is Phase 2 evidence commit
+`7aaa9fdc859f6714d1f3ebbeee5298c35b1a6822`. Production source still matches
+public baseline tree `bd98f44…`; current Rust changes remain limited to fixture
+and support-test code.
 
 ## Phase
 
-Phase 2 — production-dependency evidence is captured, but the phase cannot
-exit because finalized PUMP state is incompatible with the pinned Meteora
-badge requirement.
+Phase 2 — production-dependency evidence and independently constructible PUMP
+fixtures are captured, but the phase cannot exit because finalized PUMP state
+is incompatible with the pinned Meteora badge requirement.
 
 ## Frozen product definition
 
@@ -103,6 +103,20 @@ canonical CI, independent final review, and canary-package requirements.
   disabled under the exact pinned Meteora rule and a badge is required.
 - Added the exact captured mint bytes and validator-form account, plus the raw
   request/response, complete decode, and explicit badge-absence snapshot.
+- Extended the deterministic fixture generator to derive the frozen Config and
+  protocol-authority PDAs, create the canonical protocol-authority PUMP ATA,
+  and create an unrelated deterministic PUMP donor ATA. Both 175-byte
+  Token-2022 accounts contain `ImmutableOwner` and `TransferHookAccount`, as
+  required by the captured mint profile.
+- Added the canonical source ATA
+  `2HB7kwBQR1jMUfSwtMBvZxHq4uhYPnKBvLvnfxvgTtcX` with raw amount
+  `1000000000000`, and donor ATA
+  `AncirqJM62z6Zc4VDz227b4zu7PsAKwDPyQ8hHn1pGaV` with raw amount
+  `10000000000`. The generator recreates both JSON files byte-for-byte.
+- Added and passed two focused generator tests covering both funded amounts,
+  the captured required token-account extensions, initialized account layout,
+  exact addresses, Config bump `248`, protocol-authority bump `255`, and frozen
+  seed model.
 - Fetched the live Meteora program and ProgramData in one finalized response
   at slot `435141378`; decoded the canonical ProgramData, deployment slot
   `428936648`, and current upgrade authority
@@ -131,8 +145,8 @@ canonical CI, independent final review, and canary-package requirements.
   `finalized_pump_snapshot_requires_the_absent_canonical_badge`. The existing
   `inspect_mint` returns `requires_badge = true`; validation of the canonical
   absent account returns `MissingTokenBadge` (`6020`).
-- Advanced the fixed checklist to 30/192 complete evidence-backed criteria;
-  162 remain unchecked.
+- Advanced the fixed checklist to 31/192 complete evidence-backed criteria;
+  161 remain unchecked.
 
 ## Toolchain and source verification record
 
@@ -172,15 +186,15 @@ at SHA-256
 
 ## In progress
 
-- Recording the refreshed Phase 2 account-state result. No Phase 3 production
-  implementation has started.
+- Phase 2 work independent of the external account state is complete. No Phase
+  3 production implementation has started.
 
 ## Remaining
 
-- The funded protocol PUMP source/donor fixtures and every Phase 3–10
-  production change, broad PUMP test, metric, CI run, review, and canary proof
-  remain conditional on a compatible finalized PUMP/Meteora state or an
-  explicit product/dependency scope change.
+- A compatible finalized PUMP/Meteora state or an explicit product/dependency
+  scope change remains required. Every Phase 3–10 production change, broad
+  PUMP test, metric, CI run, review, and canary proof remains pending behind
+  the fixed phase order.
 
 ## Current blocker
 
@@ -268,6 +282,7 @@ cargo +1.93.0 fmt --all -- --check
 cargo +1.93.0 check --locked --workspace --all-targets --quiet
 cargo +1.93.0 clippy --locked --workspace --all-targets --quiet -- -D warnings
 cargo +1.93.0 test --locked -p alignment-liquidity --lib --quiet
+cargo +1.93.0 test --locked -p alignment-liquidity-tests --bin generate_fixtures --quiet
 scripts/verify_phase2_evidence.sh
 ```
 
@@ -279,11 +294,16 @@ ELF, program-show, local fixture result, tracked check source, and IDL hashes;
 confirms both accounts in each RPC request share the recorded finalized
 context; re-extracts the committed live ELF byte-for-byte; proves source/live
 are different; validates the exact local result `3007`, pool absence, and exit
-`0`; runs the deterministic badge-state test 1/1; confirms exactly 192
-checklist items (30 checked, 162 unchecked); confirms exactly seven broad test
-functions; and passes `git diff --check`.
+`0`; regenerates all four synthetic account fixtures into a fresh ignored
+directory and compares them byte-for-byte; validates the source and donor raw
+account-data hashes; runs the two generator tests and deterministic badge-state
+test; confirms exactly 192 checklist items (31 checked, 161 unchecked);
+confirms exactly seven broad test functions; and passes `git diff --check`.
 Formatting, locked all-target checks, strict Clippy, and the wrapper's 17/17
-unit tests also exit zero.
+unit tests also exit zero. The complete sequence ran in the
+`alignment-liquidity-v2` tmux session, exited `0`, and is preserved at
+`.codex-logs/phase2-fixture-final-sequence-20260725.log`; its status file
+contains `0`.
 
 The exact nonzero setup results and their corrections were:
 
@@ -348,12 +368,28 @@ The exact nonzero setup results and their corrections were:
     while the complete byte difference was preserved. The pinned decoder
     exited `0`; `cmp -l` located differences only at bytes `37`–`42`; all
     extension payload hashes matched; and the badge remained absent.
+11. `cargo +1.93.0 test --locked -p alignment-liquidity-tests --bin generate_fixtures -- --nocapture`
+    initially exited `101`. Classification: test assumption. The first address
+    assertion expected Config bump `254`; both the pinned Rust derivation and
+    independent Agave 3.1.10 derivation returned bump `248` and the same Config
+    address. The expected bump was corrected to `248`, and the same command
+    then exited `0` with 2/2 tests passing. The independent commands were:
+
+    ```text
+    /Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin/solana find-program-derived-address EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv string:config --output json-compact
+    /Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin/solana find-program-derived-address EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv string:protocol_authority pubkey:522eYq37xfNsBW41zya4uX9EfVfff9sizcpmytkSdx6a --output json-compact
+    ```
+
+    They exited `0` and returned Config `522eYq37…`, bump `248`, and protocol
+    authority `6zdt5QKZ…`, bump `255`.
 
 Relevant local logs remain under `.codex-logs/phase0-*`,
 `.codex-logs/source-fixture-audit/`, `.codex-logs/pump-blocker-repro/`, and
 `.codex-logs/live-gate-repro/`. The current refresh is preserved under
-`.codex-logs/phase2-state-refresh-20260725/`. None of these setup corrections
-affected captured bytes or production source.
+`.codex-logs/phase2-state-refresh-20260725/`; fixture-generation and verification
+outputs are preserved in `.codex-logs/pump-ata-fixture-test*.log` and
+`.codex-logs/phase2-fixture-final-sequence-20260725.log`. None of these setup
+corrections affected captured bytes or production source.
 
 ## Current repository state
 
@@ -361,24 +397,31 @@ affected captured bytes or production source.
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`.
 - The five canonical v2.0 documents were frozen in `77d475f`; Phase 2 evidence
   updates to `UPSTREAM.md`, `ACCEPTANCE.md`, and `STATUS.md` are committed in
-  `7aaa9fd`.
+  `7aaa9fd`; the finalized account-state refresh is committed in `9b28ae0`.
 - No production source has been changed. Phase 2 adds immutable evidence,
-  fixture material, a narrow support test, a local fixture compatibility
-  binary, and an evidence verifier.
+  deterministic fixture material, focused fixture tests, a narrow support test,
+  a local fixture compatibility binary, and an evidence verifier.
 - The pre-existing `shared_chat_transcript.txt` remains local-only and is
   excluded through `.git/info/exclude`; it is not a project dependency.
 
 ## Files changed
 
 - `UPSTREAM.md` — exact finalized PUMP/live Meteora evidence, complete PUMP
-  profile, source rebuild, and compatibility conclusion.
-- `ACCEPTANCE.md` — still exactly 192 items; now 30 checked and 162 unchecked.
+  profile, source rebuild, deterministic account fixtures, and compatibility
+  conclusion.
+- `ACCEPTANCE.md` — still exactly 192 items; now 31 checked and 161 unchecked.
 - `STATUS.md` — this evidence and blocker record.
 - `scripts/verify_phase2_evidence.sh` — deterministic committed Phase 2 proof.
+- `tests/src/bin/generate_fixtures.rs` — byte-exact synthetic fixture
+  generation and two focused tests.
 - `tests/src/bin/verify_local_fixture_compatibility.rs` — tracked local fixture
   compatibility check.
 - `tests/src/support/fixtures.rs` — exact captured-state failure regression.
 - `tests/fixtures/pump_mint.{json,bin}` — immutable captured PUMP account.
+- `tests/fixtures/pump_protocol_authority_ata.json` — canonical funded PUMP
+  source account.
+- `tests/fixtures/pump_donor_ata.json` — deterministic funded PUMP donor
+  account.
 - `tests/fixtures/cp_amm_live_deploy-428936648_capture-435141378.so` — exact
   finalized live Meteora ELF.
 - `tests/fixtures/snapshots/` — exact requests/responses, independent decodes,
@@ -405,6 +448,20 @@ raw supply was `846688787053488359`, current mint SHA-256 was
 `901c0ed24dd6487f893874715ec2049eddf24101d0819c464d6604060075c036`,
 and the badge remained absent. The pinned profile and compatibility result were
 unchanged.
+
+The synthetic source fixture is canonical ATA
+`2HB7kwBQR1jMUfSwtMBvZxHq4uhYPnKBvLvnfxvgTtcX`, with token authority
+`6zdt5QKZiy2S5ZZWYREhYhLstWYMCp2KgMgR8VSbpssN`, Token-2022 account owner
+program, and raw amount `1000000000000`. Its JSON SHA-256 is
+`26b5682858bf7478e3893a6d9396ddc5096d29ca142533919c949da0cd35b374`;
+its 175 raw data bytes hash to
+`f03cbcf987d74c47aaf681a881e54da34c8c986776149691396b75844690f672`.
+The donor ATA is `AncirqJM62z6Zc4VDz227b4zu7PsAKwDPyQ8hHn1pGaV`, with
+raw amount `10000000000`; its JSON and raw-data hashes are
+`7eedcbda3cd17f4771be510f8b07f58d6bda0948861d8678647a38395438cfc2`
+and `2bb9f8eda944892603640bd356eb87380a85c84bcd29d683ca55574658163e4a`.
+Both accounts are initialized Token-2022 accounts with `ImmutableOwner` and
+`TransferHookAccount`; the hook-account transferring flag is false.
 
 ## Meteora source fixture
 

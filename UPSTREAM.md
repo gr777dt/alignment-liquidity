@@ -75,27 +75,37 @@ The exact captured mint is committed as
 `tests/fixtures/pump_mint.json` (SHA-256
 `64999a8fb24caf926892e4458f610273fcbc8666bdce856130662c66aed36d5d`);
 its embedded 474 data bytes have the same
-`6fc17c1f…c800b` hash as the finalized response. Synthetic funded source and
-donor accounts cannot make the required initialization succeed while the
-canonical badge remains absent. Generating them as though the badge gate had
-passed would create a misleading fixture.
+`6fc17c1f…c800b` hash as the finalized response.
 
-The successful path still requires:
+The deterministic generator now derives and emits the canonical
+protocol-authority PUMP ATA and an unrelated donor ATA directly from the
+captured mint profile:
 
-- the exact captured mint account at the official address, preserving owner and
-  complete raw data bytes;
-- a canonical synthetic protocol-authority PUMP ATA with sufficient bounded
-  test balance;
-- a deterministic unrelated PUMP donor ATA for vault-surplus testing;
-- every token-account extension required by the captured mint;
-- the exact captured badge when it exists or is required; and
-- the canonical uninitialized badge PDA sentinel when no badge exists and none
-  is required.
+| Fixture | Frozen evidence |
+| --- | --- |
+| Config / protocol authority | Config `522eYq37xfNsBW41zya4uX9EfVfff9sizcpmytkSdx6a`, bump `248`; protocol authority `6zdt5QKZiy2S5ZZWYREhYhLstWYMCp2KgMgR8VSbpssN`, bump `255` |
+| Canonical protocol-authority PUMP ATA | `2HB7kwBQR1jMUfSwtMBvZxHq4uhYPnKBvLvnfxvgTtcX`; token authority is the protocol authority; account owner program is Token-2022; raw amount `1000000000000` |
+| Source fixture file | `tests/fixtures/pump_protocol_authority_ata.json`; SHA-256 `26b5682858bf7478e3893a6d9396ddc5096d29ca142533919c949da0cd35b374`; raw account-data SHA-256 `f03cbcf987d74c47aaf681a881e54da34c8c986776149691396b75844690f672` |
+| Donor token authority / canonical PUMP ATA | Token authority `DDcVPDdHQVGWdsDoTZWmTtgeT2sBKtDCfZyGHwvFBG2S`; account owner program is Token-2022; ATA `AncirqJM62z6Zc4VDz227b4zu7PsAKwDPyQ8hHn1pGaV`; raw amount `10000000000` |
+| Donor fixture file | `tests/fixtures/pump_donor_ata.json`; SHA-256 `7eedcbda3cd17f4771be510f8b07f58d6bda0948861d8678647a38395438cfc2`; raw account-data SHA-256 `2bb9f8eda944892603640bd356eb87380a85c84bcd29d683ca55574658163e4a` |
+| Token-account owner and layout | Token-2022; 175 data bytes; initialized base account; `ImmutableOwner` and `TransferHookAccount` extensions; the hook-account transferring flag is false |
+| Generator | `tests/src/bin/generate_fixtures.rs`; SHA-256 `3a6e4e687cb1bdb3d51f19ffe6921494364773f5f0ddb103cc3240e6c652198b` |
 
-Synthetic account generation must be byte-reproducible. Captured production
-mint or badge bytes are immutable snapshot inputs and must never be
-reconstructed approximately. Phase 2 cannot complete funded source/donor
-fixture generation because no exact valid badge bytes exist to pin.
+The generator decodes the committed 474-byte mint, requires the exact
+`TransferHook`, `MetadataPointer`, `TokenMetadata` extension order, derives the
+required `TransferHookAccount` extension through pinned Token-2022 10.0.0, and
+adds `ImmutableOwner` to match associated-token-account initialization. Its two
+focused tests prove the decoded account layout, amounts, addresses, Config and
+protocol-authority bumps, and frozen seed model. The Phase 2 verifier regenerates
+all four synthetic fixtures into a fresh ignored directory and compares them
+byte-for-byte.
+
+These funded fixtures are independently valid and support later bounded tests,
+but they do not change the current compatibility result. A successful pool path
+still requires either an exact valid canonical PUMP badge or a finalized PUMP
+profile that no longer requires that badge. Captured production mint or badge
+bytes remain immutable snapshot inputs and are never reconstructed
+approximately.
 
 The wrapper validation result is deterministically reproduced by
 `support::fixtures::tests::finalized_pump_snapshot_requires_the_absent_canonical_badge`.

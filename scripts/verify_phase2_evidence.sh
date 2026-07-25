@@ -13,6 +13,20 @@ assert_sha256() {
   printf 'SHA256_OK %s %s\n' "$artifact_path" "$actual"
 }
 
+assert_account_data_sha256() {
+  local expected="$1"
+  local artifact_path="$2"
+  local actual
+  actual="$(
+    jq -r '.account.data[0]' "$artifact_path" |
+      base64 -d |
+      shasum -a 256 |
+      cut -d ' ' -f 1
+  )"
+  test "$actual" = "$expected"
+  printf 'ACCOUNT_DATA_SHA256_OK %s %s\n' "$artifact_path" "$actual"
+}
+
 assert_sha256 416e7f947d41567f4fffc968e3af04aae89eafeda80966a528b4459695b540b0 \
   tests/fixtures/snapshots/pump-mainnet-finalized-435141711.request.json
 assert_sha256 0fa0f5eb8b7727e931de1c5e99b3d772278e79a79eb3b10206f1b618be341628 \
@@ -25,6 +39,12 @@ assert_sha256 6fc17c1fae0fe33bcb2cf0c9e56efea6b080c625108a18bdd130fd9eb62c800b \
   tests/fixtures/pump_mint.bin
 assert_sha256 64ab9f5d63aacd010338a52ec2ca0a936e7c5b2276acffc3942ec16ed8234911 \
   tests/fixtures/snapshots/pump-badge-absence-435141711.json
+assert_sha256 3a6e4e687cb1bdb3d51f19ffe6921494364773f5f0ddb103cc3240e6c652198b \
+  tests/src/bin/generate_fixtures.rs
+assert_sha256 26b5682858bf7478e3893a6d9396ddc5096d29ca142533919c949da0cd35b374 \
+  tests/fixtures/pump_protocol_authority_ata.json
+assert_sha256 7eedcbda3cd17f4771be510f8b07f58d6bda0948861d8678647a38395438cfc2 \
+  tests/fixtures/pump_donor_ata.json
 
 jq -e '
   .result.context.slot == 435141711
@@ -61,6 +81,57 @@ test "$(
 cmp -s \
   <(jq -r '.account.data[0]' tests/fixtures/pump_mint.json | base64 -d) \
   tests/fixtures/pump_mint.bin
+
+jq -e '
+  .pubkey == "2HB7kwBQR1jMUfSwtMBvZxHq4uhYPnKBvLvnfxvgTtcX"
+  and .account.owner == "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+  and .account.executable == false
+  and .account.lamports == 2500000
+  and .account.rentEpoch == 0
+  and .account.space == 175
+  and .account.data[1] == "base64"
+' tests/fixtures/pump_protocol_authority_ata.json >/dev/null
+jq -e '
+  .pubkey == "AncirqJM62z6Zc4VDz227b4zu7PsAKwDPyQ8hHn1pGaV"
+  and .account.owner == "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+  and .account.executable == false
+  and .account.lamports == 2500000
+  and .account.rentEpoch == 0
+  and .account.space == 175
+  and .account.data[1] == "base64"
+' tests/fixtures/pump_donor_ata.json >/dev/null
+assert_account_data_sha256 \
+  f03cbcf987d74c47aaf681a881e54da34c8c986776149691396b75844690f672 \
+  tests/fixtures/pump_protocol_authority_ata.json
+assert_account_data_sha256 \
+  2bb9f8eda944892603640bd356eb87380a85c84bcd29d683ca55574658163e4a \
+  tests/fixtures/pump_donor_ata.json
+test "$(
+  jq -r '.account.data[0]' tests/fixtures/pump_protocol_authority_ata.json |
+    base64 -d |
+    wc -c |
+    tr -d '[:space:]'
+)" -eq 175
+test "$(
+  jq -r '.account.data[0]' tests/fixtures/pump_donor_ata.json |
+    base64 -d |
+    wc -c |
+    tr -d '[:space:]'
+)" -eq 175
+
+mkdir -p .codex-logs
+generated_fixture_dir="$(mktemp -d .codex-logs/phase2-fixture-regeneration.XXXXXX)"
+cargo +1.93.0 run --quiet --locked -p alignment-liquidity-tests \
+  --bin generate_fixtures -- "$generated_fixture_dir"
+for fixture_name in \
+  unsupported_token_2022_mint.json \
+  unsupported_token_2022_badge.json \
+  pump_protocol_authority_ata.json \
+  pump_donor_ata.json; do
+  cmp -s "tests/fixtures/$fixture_name" "$generated_fixture_dir/$fixture_name"
+done
+cargo +1.93.0 test --locked -p alignment-liquidity-tests \
+  --bin generate_fixtures
 printf 'PUMP_CAPTURE_AND_FIXTURE_INTEGRITY_OK\n'
 
 assert_sha256 91636b6af3221c6da5ab61aa0da2b13ff1974bd7004a60654893a6c9b271419b \
@@ -145,8 +216,8 @@ cargo +1.93.0 test --locked -p alignment-liquidity-tests \
   -- --exact
 
 test "$(rg -c '^- \[[ x]\]' ACCEPTANCE.md)" -eq 192
-test "$(rg -c '^- \[x\]' ACCEPTANCE.md)" -eq 30
-test "$(rg -c '^- \[ \]' ACCEPTANCE.md)" -eq 162
+test "$(rg -c '^- \[x\]' ACCEPTANCE.md)" -eq 31
+test "$(rg -c '^- \[ \]' ACCEPTANCE.md)" -eq 161
 test "$(rg -c '^\s*#\[test\]' tests/src/meteora_integration.rs)" -eq 7
 git diff --check
 
