@@ -1,0 +1,248 @@
+use anchor_lang::prelude::*;
+
+use crate::core::errors::AlignmentError;
+
+pub const BASE_TRADING_FEE_BPS: u64 = 25;
+pub const BASE_FEE_NUMERATOR: u64 = 2_500_000;
+pub const COMPOUNDING_FEE_BPS: u16 = 10_000;
+pub const COLLECT_FEE_MODE_COMPOUNDING: u8 = 2;
+pub const ACTIVATION_TYPE_TIMESTAMP: u8 = 1;
+pub const CUSTOMIZABLE_POOL_TYPE: u8 = 1;
+pub const CURRENT_POOL_FEE_VERSION: u8 = 1;
+pub const PROTOCOL_FEE_PERCENT: u8 = 20;
+pub const REFERRAL_FEE_PERCENT: u8 = 20;
+pub const LAYOUT_VERSION_V1: u8 = 1;
+pub const POOL_STATUS_ENABLED: u8 = 0;
+pub const TOKEN_PROGRAM_LEGACY_FLAG: u8 = 0;
+pub const TOKEN_PROGRAM_2022_FLAG: u8 = 1;
+pub const DEAD_LIQUIDITY: u128 = cp_amm::DEAD_LIQUIDITY;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FrozenPoolExpectations {
+    pub creator: Pubkey,
+    pub base_mint: Pubkey,
+    pub quote_mint: Pubkey,
+    pub base_vault: Pubkey,
+    pub quote_vault: Pubkey,
+    pub base_token_program: Pubkey,
+    pub quote_token_program: Pubkey,
+    /// Timestamp immediately before the initialization CPI.
+    pub activation_point_floor: u64,
+    /// Timestamp immediately after the initialization CPI.
+    pub activation_point_ceiling: u64,
+}
+
+pub fn fixed_base_fee_borsh_bytes() -> [u8; 27] {
+    let mut data = [0u8; 27];
+    data[..8].copy_from_slice(&BASE_FEE_NUMERATOR.to_le_bytes());
+    // number_of_period, period_frequency, reduction_factor and the linear
+    // BaseFeeMode discriminant are all zero.
+    data
+}
+
+pub fn fixed_base_fee_aligned_bytes() -> [u8; 32] {
+    let mut data = [0u8; 32];
+    data[..8].copy_from_slice(&BASE_FEE_NUMERATOR.to_le_bytes());
+    // The pinned PodAlignedFeeTimeScheduler places base_fee_mode at byte 8.
+    // Every other scheduler field is zero for this static linear fee.
+    data
+}
+
+pub fn fixed_pool_fee_parameters() -> cp_amm::params::fee_parameters::PoolFeeParameters {
+    cp_amm::params::fee_parameters::PoolFeeParameters {
+        base_fee: cp_amm::params::fee_parameters::BaseFeeParameters {
+            data: fixed_base_fee_borsh_bytes(),
+        },
+        compounding_fee_bps: COMPOUNDING_FEE_BPS,
+        padding: 0,
+        dynamic_fee: None,
+    }
+}
+
+pub fn fixed_initialize_parameters(
+    init_sqrt_price: u128,
+    liquidity: u128,
+) -> cp_amm::InitializeCustomizablePoolParameters {
+    cp_amm::InitializeCustomizablePoolParameters {
+        pool_fees: fixed_pool_fee_parameters(),
+        sqrt_min_price: 0,
+        sqrt_max_price: u128::MAX,
+        has_alpha_vault: false,
+        liquidity,
+        sqrt_price: init_sqrt_price,
+        activation_type: ACTIVATION_TYPE_TIMESTAMP,
+        collect_fee_mode: COLLECT_FEE_MODE_COMPOUNDING,
+        activation_point: None,
+    }
+}
+
+pub fn validate_initial_liquidity(liquidity: u128) -> Result<()> {
+    require!(liquidity > 0, AlignmentError::InvalidLiquidityAmount);
+    require!(
+        liquidity > DEAD_LIQUIDITY,
+        AlignmentError::LiquidityDoesNotExceedDeadLiquidity
+    );
+    Ok(())
+}
+
+pub fn validate_liquidity_delta(liquidity: u128) -> Result<()> {
+    require!(liquidity > 0, AlignmentError::InvalidLiquidityAmount);
+    Ok(())
+}
+
+fn expected_token_program_flag(token_program: &Pubkey) -> Result<u8> {
+    if *token_program == anchor_spl::token::ID {
+        Ok(TOKEN_PROGRAM_LEGACY_FLAG)
+    } else if *token_program == anchor_spl::token_2022::ID {
+        Ok(TOKEN_PROGRAM_2022_FLAG)
+    } else {
+        err!(AlignmentError::InvalidTokenProgram)
+    }
+}
+
+fn dynamic_fee_is_disabled(dynamic_fee: &cp_amm::state::fee::DynamicFeeStruct) -> bool {
+    dynamic_fee.initialized == 0
+        && dynamic_fee.max_volatility_accumulator == 0
+        && dynamic_fee.variable_fee_control == 0
+        && dynamic_fee.bin_step == 0
+        && dynamic_fee.filter_period == 0
+        && dynamic_fee.decay_period == 0
+        && dynamic_fee.reduction_factor == 0
+        && dynamic_fee.last_update_timestamp == 0
+        && dynamic_fee.bin_step_u128 == 0
+        && dynamic_fee.sqrt_price_reference == 0
+        && dynamic_fee.volatility_accumulator == 0
+        && dynamic_fee.volatility_reference == 0
+}
+
+/// Revalidates the entire immutable pool identity and frozen fee/activation
+/// configuration. It intentionally does not compare mutable reserves, price,
+/// or liquidity amounts.
+pub fn validate_frozen_pool(
+    pool: &cp_amm::state::Pool,
+    expected: FrozenPoolExpectations,
+) -> Result<()> {
+    require!(
+        pool.token_a_mint == expected.base_mint
+            && pool.token_b_mint == expected.quote_mint
+            && pool.token_a_vault == expected.base_vault
+            && pool.token_b_vault == expected.quote_vault
+            && pool.creator == expected.creator,
+        AlignmentError::InvalidMeteoraPoolState
+    );
+    require!(
+        pool.token_a_flag == expected_token_program_flag(&expected.base_token_program)?
+            && pool.token_b_flag == expected_token_program_flag(&expected.quote_token_program)?,
+        AlignmentError::InvalidMeteoraPoolState
+    );
+    require!(
+        pool.collect_fee_mode == COLLECT_FEE_MODE_COMPOUNDING
+            && pool.pool_type == CUSTOMIZABLE_POOL_TYPE
+            && pool.pool_status == POOL_STATUS_ENABLED
+            && pool.fee_version == CURRENT_POOL_FEE_VERSION
+            && pool.layout_version == LAYOUT_VERSION_V1,
+        AlignmentError::InvalidMeteoraPoolState
+    );
+    require!(
+        pool.sqrt_min_price == 0
+            && pool.sqrt_max_price == u128::MAX
+            && pool.sqrt_price >= cp_amm::constants::MIN_SQRT_PRICE
+            && pool.sqrt_price <= cp_amm::constants::MAX_SQRT_PRICE,
+        AlignmentError::InvalidMeteoraPoolState
+    );
+    require_keys_eq!(
+        pool.whitelisted_vault,
+        Pubkey::default(),
+        AlignmentError::InvalidPoolAlphaVaultConfiguration
+    );
+    require!(
+        pool.activation_type == ACTIVATION_TYPE_TIMESTAMP
+            && pool.activation_point >= expected.activation_point_floor
+            && pool.activation_point <= expected.activation_point_ceiling,
+        AlignmentError::InvalidPoolActivationConfiguration
+    );
+
+    let fees = &pool.pool_fees;
+    require!(
+        fees.base_fee.base_fee_info.data == fixed_base_fee_aligned_bytes()
+            && fees.base_fee.padding_1 == 0
+            && fees.protocol_fee_percent == PROTOCOL_FEE_PERCENT
+            && fees.padding_0 == 0
+            && fees.referral_fee_percent == REFERRAL_FEE_PERCENT
+            && fees.padding_1.iter().all(|byte| *byte == 0)
+            && fees.compounding_fee_bps == COMPOUNDING_FEE_BPS
+            && dynamic_fee_is_disabled(&fees.dynamic_fee)
+            && fees.init_sqrt_price >= cp_amm::constants::MIN_SQRT_PRICE
+            && fees.init_sqrt_price <= cp_amm::constants::MAX_SQRT_PRICE,
+        AlignmentError::InvalidPoolFeeConfiguration
+    );
+    Ok(())
+}
+
+/// In the frozen 100%-compounding mode there is no ordinary claimable LP-fee
+/// bucket. A vault holds the tracked reserve plus the separately tracked
+/// protocol fee, so direct equality with only `token_*_amount` is too strict
+/// after the first fee-bearing swap.
+pub fn validate_compounding_vault_balances(
+    pool: &cp_amm::state::Pool,
+    base_vault_amount: u64,
+    quote_vault_amount: u64,
+) -> Result<()> {
+    let expected_base = pool
+        .token_a_amount
+        .checked_add(pool.protocol_a_fee)
+        .ok_or_else(|| error!(AlignmentError::ArithmeticOverflow))?;
+    let expected_quote = pool
+        .token_b_amount
+        .checked_add(pool.protocol_b_fee)
+        .ok_or_else(|| error!(AlignmentError::ArithmeticOverflow))?;
+    require!(
+        base_vault_amount == expected_base && quote_vault_amount == expected_quote,
+        AlignmentError::MeteoraPostconditionFailed
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixed_fee_is_exactly_twenty_five_basis_points() {
+        let expected = BASE_TRADING_FEE_BPS * cp_amm::constants::fee::FEE_DENOMINATOR
+            / u64::from(cp_amm::constants::fee::MAX_BASIS_POINT);
+        assert_eq!(BASE_FEE_NUMERATOR, expected);
+        assert_eq!(
+            &fixed_base_fee_borsh_bytes()[..8],
+            &BASE_FEE_NUMERATOR.to_le_bytes()
+        );
+        assert!(fixed_base_fee_borsh_bytes()[8..]
+            .iter()
+            .all(|byte| *byte == 0));
+    }
+
+    #[test]
+    fn initializer_is_frozen_to_compounding_timestamp_mode() {
+        let params =
+            fixed_initialize_parameters(cp_amm::constants::MIN_SQRT_PRICE, DEAD_LIQUIDITY + 1);
+        assert_eq!(params.collect_fee_mode, COLLECT_FEE_MODE_COMPOUNDING);
+        assert_eq!(params.activation_type, ACTIVATION_TYPE_TIMESTAMP);
+        assert_eq!(params.activation_point, None);
+        assert!(!params.has_alpha_vault);
+        assert!(params.pool_fees.dynamic_fee.is_none());
+        assert_eq!(params.pool_fees.compounding_fee_bps, COMPOUNDING_FEE_BPS);
+    }
+
+    #[test]
+    fn vault_coherence_includes_protocol_fees() {
+        let pool = cp_amm::state::Pool {
+            token_a_amount: 100,
+            token_b_amount: 200,
+            protocol_a_fee: 3,
+            protocol_b_fee: 4,
+            ..Default::default()
+        };
+        assert!(validate_compounding_vault_balances(&pool, 103, 204).is_ok());
+        assert!(validate_compounding_vault_balances(&pool, 100, 200).is_err());
+    }
+}

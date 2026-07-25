@@ -1,0 +1,36 @@
+[package]
+name = "alignment-liquidity-tests"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.93.0"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+alignment-liquidity = { path = "../programs/alignment-liquidity", features = ["no-entrypoint"] }
+anchor-client = "=1.0.2"
+anchor-lang = "=1.0.2"
+anchor-spl = "=1.0.2"
+bytemuck = { workspace = true }
+cp-amm = { workspace = true }
+solana-account = "=3.2.0"
+solana-client = "=3.1.10"
+solana-commitment-config = "=3.1.1"
+solana-compute-budget-interface = "=3.0.0"
+solana-hash = "=3.1.0"
+solana-instruction = "=3.3.0"
+solana-keypair = "=3.1.0"
+solana-message = "=3.0.1"
+solana-pubkey = "=3.0.0"
+solana-signature = "=3.3.0"
+solana-signer = "=3.0.0"
+solana-system-interface = { version = "=2.0.0", features = ["bincode"] }
+solana-transaction = "=3.0.2"
+spl-associated-token-account = "=8.0.0"
+spl-token = "=9.0.0"
+spl-token-2022 = "=10.0.0"
+
+[lints]
+workspace = true

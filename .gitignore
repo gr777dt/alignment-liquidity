@@ -1,0 +1,5 @@
+.anchor/
+.codex-logs/
+.test-ledger/
+.tools/
+target/

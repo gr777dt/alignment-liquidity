@@ -1,0 +1,44 @@
+[toolchain]
+anchor_version = "1.0.2"
+solana_version = "3.1.10"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+alignment_liquidity = "EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv"
+
+[provider]
+cluster = "Localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test --locked -p alignment-liquidity-tests -- --test-threads=1"
+
+[test]
+startup_wait = 30000
+shutdown_wait = 2000
+upgradeable = true
+
+[[test.genesis]]
+address = "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG"
+program = "tests/fixtures/cp_amm.so"
+upgradeable = true
+
+[[test.validator.account]]
+address = "Gx94yFBPZ4bQu5EtAqG6zPNuxEFpT2BtvWGYhMjSbC2c"
+filename = "tests/fixtures/unsupported_token_2022_mint.json"
+
+[[test.validator.account]]
+address = "DWLtSWtFCF81ABs5cEAuUJKg5Cp5xrUoYBdJEwbHKxqf"
+filename = "tests/fixtures/unsupported_token_2022_badge.json"
+
+[test.validator]
+bind_address = "127.0.0.1"
+rpc_port = 18899
+faucet_port = 18900
+ledger = ".test-ledger"
+limit_ledger_size = "50000"
+gossip_port = 29001
+dynamic_port_range = "29002-29100"
