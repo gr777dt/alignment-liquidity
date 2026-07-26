@@ -26,8 +26,8 @@ Verified Phase 4 implementation checkpoint:
 
 This local, unpushed commit contains the reviewed Phase 4 production changes,
 Broad Tests 1 and 3, the post-review verifier, and the frozen compatibility
-result. A documentation-only child commit records this exact checkpoint; the
-handoff report provides that branch-head SHA.
+result. Documentation-only child commits record the compatibility evidence;
+the handoff report provides the exact branch-head SHA.
 
 ## Phase
 
@@ -279,6 +279,15 @@ canary package.
   `.codex-logs/v3-phase4-verifier-post-review.log`, SHA-256
   `6c0fc6d29f4dcca3f1826293a39c49c9a41c56be374b2a82cdebaabd85261140`.
   All validator ports were free afterward.
+- Added the deterministic local result required for the remaining
+  WSOL-vault-prefund compatibility conclusion. A fresh source-fixture run used
+  a `2,039,281`-lamport WSOL-vault prefund, exactly one lamport above the
+  measured native reserve. The wrapper returned exact error `6062`
+  `MeteoraPostconditionFailed`; all 14 captured accounts were unchanged, the
+  Launch remained Uninitialized, and all six future creation accounts remained
+  absent after rollback. The temporary test-only source was then restored to
+  its verified SHA-256
+  `27d5d54608809f30e730c1b0a85909a2d2bf8d90f34bfc47c03710aefc144e98`.
 
 ## In progress
 
@@ -315,6 +324,14 @@ The frozen requirement to accept every positive WSOL-vault prefund includes
 initial token surplus to equal zero. No wrapper-only change can satisfy both
 under the exact Anchor, SPL Token, Meteora, account-size, and lifecycle pins.
 
+The deterministic local source-fixture check used `P = R + 1 = 2,039,281`.
+It observed exact wrapper result `6062` `MeteoraPostconditionFailed`, verified
+that the expected synchronized surplus is one raw WSOL unit, and confirmed
+rollback across Config, protocol authority, payer, Launch, both mints, both
+sources, Pool, Position, position mint, NFT account, and both vaults. The
+check exited `0`; its log SHA-256 is
+`9ac9016d500014bc0e26f4dfdd1c95ae5c8b3b9f19fdfbc51cc9c583451449eb`.
+
 Exact source evidence:
 
 - Anchor account creation preserves the existing balance:
@@ -340,16 +357,60 @@ the literal transfer ordering.
 ## Last verified command
 
 ```text
-AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor bash scripts/verify-phase4-liveness.sh
+bash .codex-logs/run-v3-phase4-wsol-vault-prefund-check.sh > .codex-logs/v3-phase4-wsol-vault-prefund-check.log 2>&1
 ```
 
-The command ran inside `alignment-liquidity-v3:phase4-verifier`, with stdout
-and stderr preserved in
-`.codex-logs/v3-phase4-verifier-post-review.log`.
+The command ran inside `alignment-liquidity-v3:phase4-prefund-check`. Its
+isolated test command was:
+
+```text
+env -u RUSTUP_TOOLCHAIN PHASE4_WSOL_VAULT_PREFUND_CHECK=1 ANCHOR_WALLET=/Users/statius/Desktop/meteora_init_contract/.codex-logs/v3-phase4-wsol-vault-prefund.EtE2KW/wallet.json cargo +1.93.0 test --locked -p alignment-liquidity-tests --lib meteora_integration::test_1_initialize_and_permanently_lock -- --exact --nocapture --test-threads=1
+```
 
 ## Last verified result
 
-Exit `0`. The script printed `PHASE2_METEORA_WSOL_EVIDENCE_OK`,
+Exit `0`. The local check printed
+`PHASE4_WSOL_VAULT_PREFUND_CHECK_OK reserve=2039280 prefund=2039281
+expected_synchronized_surplus=1 error=MeteoraPostconditionFailed` and
+`PHASE4_WSOL_VAULT_PREFUND_LOCAL_CHECK_OK`. It used:
+
+- exact wrapper ELF SHA-256
+  `3e4bfb4d049e5ed5533e8097c22937b2531c869f5d5b9c6dfd1f7bcb61c3e35d`;
+- exact source-built Meteora ELF SHA-256
+  `b25ffdcbd984891d937500cddbcb8f1a7c29d13d92d4e40f1acdbb86c0ff2d63`;
+- temporary test-source SHA-256
+  `80c0cfd60b658f9216b032cd77841f994ea6c710b7cdaaa4569abc15391b5d83`;
+  and
+- temporary source-diff SHA-256
+  `088d50d646aae6461fc9b8743f589c2b3b7ddd66a655a40053df9747ec8f88cb`.
+
+The result log is
+`.codex-logs/v3-phase4-wsol-vault-prefund-check.log`, SHA-256
+`9ac9016d500014bc0e26f4dfdd1c95ae5c8b3b9f19fdfbc51cc9c583451449eb`.
+The status file contains `0`, SHA-256
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+The local run script SHA-256 is
+`4d1f7f8f8663ed309af5b27a272b36b3a54257325002887cf07fa06451df9c55`.
+The validator log is
+`.codex-logs/v3-phase4-wsol-vault-prefund.EtE2KW/validator.log`, SHA-256
+`2953271d5103aefb6ce66c3c25d6c354e55dd84db92d18554f60355068dafc14`.
+Ports `18899`, `18900`, and `29001` were free afterward. The tracked broad-test
+source was restored byte-for-byte to SHA-256
+`27d5d54608809f30e730c1b0a85909a2d2bf8d90f34bfc47c03710aefc144e98`,
+and formatting plus `git diff --check` exited `0`.
+
+The exact document/status check command
+`bash .codex-logs/run-v3-phase1-docs.sh >
+.codex-logs/v3-phase4-prefund-status-check.log 2>&1` also exited `0`. It
+confirmed branch identity, `300/0/300`, exactly seven broad tests, v3.0 titles,
+the source hierarchy, WSOL constants, the mandated status headings, and a
+clean diff check. Its log SHA-256 is
+`b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`;
+the status-file SHA-256 is
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+
+The complete post-review Phase 4 verifier remains the last full verification
+run. It exited `0` and printed `PHASE2_METEORA_WSOL_EVIDENCE_OK`,
 `PHASE3_BOOTSTRAP_WSOL_VERIFICATION_OK`, and
 `PHASE4_LIVENESS_IMPLEMENTED_GATES_OK`. It passed:
 
@@ -441,6 +502,20 @@ Accompanying Phase 4 focused results:
   Correcting the expressions fixed the narrow cause. Review then required
   exact filtered-test name guards and explicit rejection of inherited
   `RUSTUP_TOOLCHAIN`; the complete post-review rerun exited `0`.
+- The first formatting check for the temporary local compatibility assertion
+  exited `1` because rustfmt placed one assignment on a single line.
+  Preserved log:
+  `.codex-logs/v3-phase4-prefund-check-format.failure.log`, SHA-256
+  `e61720d1b976f4e6b3be9d8ae93bc10f1071f7f1407f3f3095ab36e7db7fb328`;
+  status-file SHA-256
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`.
+  Classification: temporary test-source formatting. `cargo +1.93.0 fmt
+  --all` corrected the line. The same check then exited `0`; its empty log
+  SHA-256 is
+  `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`,
+  and its status-file SHA-256 is
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  The local check then exited `0`, and the test source was restored exactly.
 
 Post-verifier document-only proof:
 
@@ -809,8 +884,8 @@ Phase 3 canonical-verifier authority-funding correction record:
 - The Phase 1 through Phase 4 v3.0 commits are local and unpushed.
 - The worktree was clean when the exact Phase 3 commit verifier passed.
 - The Phase 4 checkpoint was committed with the exact author and committer
-  `gr777dt <302641503+gr777dt@users.noreply.github.com>`. The only child change
-  is this durable status record.
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`. All descendants after
+  that checkpoint contain durable `STATUS.md` evidence only.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -1129,6 +1204,10 @@ Phase 4 implementation and verifier review:
 - The final read-only Phase 4 review found no unresolved Critical, High,
   Medium, or Low implementation/verifier finding. The complete verifier was
   rerun after every review-driven change and exited `0`.
+- A separate read-only compatibility audit after the local `R + 1` result
+  found no wrapper-only operation within the frozen four-flow interface that
+  can remove or reclassify the prefund-derived synchronized WSOL. It confirmed
+  the same two consistent product choices recorded under `Exact next action`.
 
 ## Open implementation risks
 
