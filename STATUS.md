@@ -21,7 +21,11 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-Current local branch head and Phase 6 closure commit:
+Current local branch head and exact passing Phase 7 verification commit:
+`36e463bffc815bc61128ce8c1d95dd2a5dfaf719`, tree
+`aa4d4f635166768adf2e16c14cd7237002861cf3`.
+
+Phase 6 closure commit:
 `6fa5781c77a91af5013b4d14dff10315888ccb1a`.
 
 Phase 5 closure commit:
@@ -33,19 +37,19 @@ Phase 4 closure commit:
 Pre-amendment Phase 4 implementation checkpoint:
 `9f775d9f31a8bc6346590e14f006227acfebeaa9`.
 
-The local, unpushed Phase 6 closure commit contains the reviewed dual-fixture
-runner and bounded port-release correction. Its complete clean-commit run
-passed the same seven tests against both Meteora fixtures. The current
-worktree contains the in-progress Phase 7 metric recorder, metric scenario
-selection, verifier refactor, and this status record. No production-program
-file is modified.
+The local, unpushed Phase 7 commit contains the reviewed metric recorder,
+seven required scenarios, final canonical verifier, runner integration, and
+transaction-ceiling evidence. Its complete development-checkout and new
+clean-clone runs both passed all 23 gates against both Meteora fixtures.
+This status update records Phase 7 closure and opens Phase 8; no
+production-program file is modified.
 
 ## Phase
 
-Phase 7 — record compute, transaction-size, account, signer, writable, and
-instruction-count metrics; enforce headroom; complete the canonical verifier;
-then reproduce it from a clean clone. Phase 6 is closed at
-`6fa5781c77a91af5013b4d14dff10315888ccb1a`.
+Phase 8 — add exactly one minimal GitHub Actions workflow around the canonical
+verifier, verify its exact tool installation and failure-log behavior, and
+prepare the local CI evidence. Phase 7 is closed at
+`36e463bffc815bc61128ce8c1d95dd2a5dfaf719`.
 
 ## Frozen product definition
 
@@ -913,17 +917,109 @@ lamport surplus.
   and the transaction helper. The pre-stage diff, final staged diff, shell
   syntax, formatting, and exact-seven checks exited `0`; the staged set had no
   unstaged tracked change and no standard untracked file.
+- Committed the reviewed Phase 7 implementation locally as
+  `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`, tree
+  `aa4d4f635166768adf2e16c14cd7237002861cf3`, subject
+  `Measure Meteora transaction headroom`. The commit contains exactly the nine
+  reviewed files and uses exact author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`. The worktree was
+  clean immediately afterward. No branch or commit was pushed.
+- The exact development-checkout command
+  `env -u RUSTUP_TOOLCHAIN -u PYTHONOPTIMIZE
+  AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin
+  ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor
+  bash scripts/verify-meteora-wsol.sh >
+  .codex-logs/v3-phase7-canonical-36e463b.log 2>&1` exited `0` on that clean
+  commit and printed all `FINAL_GATE_01` through `FINAL_GATE_23` markers plus
+  `METEORA_WSOL_CANONICAL_VERIFICATION_OK`.
+- That canonical run passed exact tool/identity checks, formatting, locked
+  metadata/check/build, strict workspace Clippy, `48/48` program tests,
+  deterministic fixture regeneration and byte comparison, `11/11` focused
+  support tests, native WSOL runtime proof, exactly seven broad declarations,
+  exact `300/0/300` acceptance counts, placeholder scanning, SBF build, both
+  secure-bootstrap runtime cases, all seven source-fixture tests, a fresh
+  ledger, all seven second-fixture tests, all 14 metric rows, both headroom
+  margins, final diff/clean-state checks, and port release.
+- The development canonical outer log
+  `.codex-logs/v3-phase7-canonical-36e463b.log` has SHA-256
+  `249d364fa3a08b0426a75ce83d6969273ee20a6023e8e1154759c15cc114b66d`;
+  status SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Final runtime `.codex-logs/v3-final-verification.Ow9oku` contains locked
+  metadata SHA-256
+  `c1b72000165a01313a7db435a3ea927f0caf381cd858b1a7a4aac07ff734e764`,
+  raw metrics SHA-256
+  `a5c8f22dd5be9265bcb32e53c999ce02b26f1f038b936704a0584bbeed6066ce`,
+  and summary SHA-256
+  `0ed2e8cb14a7f1f28e471ada356703f9f73a3da06eedfef5590b8c4a5572af46`.
+  Source and second-fixture runtimes are
+  `.codex-logs/v3-phase5-source.4Y651P` and
+  `.codex-logs/v3-phase6-deployed.eNyUmO`; their exact validator, seven test
+  log, and seven zero-status hashes are preserved in the outer log.
+- The exact clean-clone command
+  `env -u RUSTUP_TOOLCHAIN -u PYTHONOPTIMIZE bash
+  .codex-logs/run-v3-phase7-clean-clone.sh >
+  .codex-logs/v3-phase7-clean-clone-36e463b.log 2>&1` exited `0`.
+  It created new clone
+  `/Users/statius/Desktop/meteora_init_contract/.codex-logs/v3-phase7-clean-clone.hB2uWy/repository`,
+  checked out the same detached commit/tree and exact identity, confirmed no
+  development-only untracked file, and reran all 23 canonical gates from an
+  empty clone target directory.
+- The clean-clone canonical log
+  `.codex-logs/v3-phase7-clean-clone.hB2uWy/canonical.log` has SHA-256
+  `382083b85962129c111e7b2acd1089006b76340d2ee8a28946b2d8a49f425430`;
+  outer log SHA-256
+  `5d100e70f3874d5e1707a13da43e7c36dfc81173522b1c069b90d15eed457de7`;
+  outer status SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`;
+  helper SHA-256
+  `00aef5732b330aa6e6215beb1ec26763fc7506de0b0cd71d8ae4b3162b383e55`.
+  Clone final runtime
+  `.codex-logs/v3-phase7-clean-clone.hB2uWy/repository/.codex-logs/v3-final-verification.bzg5co`
+  contains metadata, raw metrics, and summary SHA-256 values
+  `3d059fe1ef13ce6eb5ebffba9d9e4fcbfa4334f812b3c723dde9faa7d9234c52`,
+  `8acf8bed89c395470d9687596035c8e2674746f7b9d9cd663accd004ea872b9d`,
+  and
+  `75ac0dc763767aed96c6e0e2399464b1815980f7b19fba0159a8e829768cfac8`.
+- Development and clone wrapper ELFs are byte-identical at SHA-256
+  `e29fc1cbeb5ad0fe8ff881c333200dff9393a3cc887cd30ad800ffe2fa8767fc`.
+  Their generated and tracked IDLs are all byte-identical at SHA-256
+  `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+- The final Phase 7 closure command
+  `bash .codex-logs/run-v3-phase7-closure-audit.sh >
+  .codex-logs/v3-phase7-closure-audit.log 2>&1` exited `0`. It independently
+  required both clean repository states, both exact commit/tree values, 23
+  gates in both canonical logs, all 28 development/clone metric records,
+  exact stable-field equality for each profile/scenario pair, byte-identical
+  artifacts, and released verifier ports across `32000-32100`,
+  `32200-32300`, `32400-32500`, `32600-32700`, and `33000-33100`.
+  It printed `PHASE7_CLOSURE_AUDIT_OK`.
+- The closure helper, log, and status SHA-256 values are
+  `b3d026504f0c1f097095a3d562fd2c5856743d3a7b29453a224a42d82cd9f45c`,
+  `799bb15c7a07626f4a27c0c3373f57b3d8ede5dc998771b994bc8833b8b77323`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Phase 7 is closed on exact local commit
+  `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`; no publication occurred.
+- The final Phase 7 status-document command
+  `bash .codex-logs/run-v3-phase1-docs.sh >
+  .codex-logs/v3-phase7-final-status-docs.log 2>&1` exited `0`. It confirmed
+  exact `300/0/300` acceptance counts, exactly seven broad tests, v3.0 document
+  titles and hierarchy, canonical WSOL constants, the required status-heading
+  sequence, and a clean diff check. Log SHA-256
+  `b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`;
+  status SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
 
 ## In progress
 
-- Commit the reviewed Phase 7 implementation, run the complete canonical
-  verifier against both fixture profiles on that exact clean commit, and
-  reproduce the same result from a new clean clone.
+- Map the frozen Phase 8 CI requirements to one minimal local GitHub Actions
+  workflow without publishing the branch.
 
 ## Remaining
 
-- Complete Phase 7, then execute Phase 8 CI, the separate Phase 9 final
-  review, and Phase 10 release/canary freeze.
+- Complete Phase 8 CI, then execute the separate Phase 9 final review and
+  Phase 10 release/canary freeze.
 
 ## Current blocker
 
@@ -983,36 +1079,28 @@ the literal transfer ordering.
 ## Last verified command
 
 ```text
-bash .codex-logs/run-v3-phase7-review-evidence-check.sh
+bash .codex-logs/run-v3-phase1-docs.sh >
+.codex-logs/v3-phase7-final-status-docs.log 2>&1
 ```
 
 ## Last verified result
 
-Exit `0` against the reviewed, in-progress Phase 7 worktree based on exact
-clean Phase 6 commit `6fa5781c77a91af5013b4d14dff10315888ccb1a`, tree
-`d18e0f013e9c486777a84a199c54251bdd5b0b06`.
+Exit `0` on the Phase 7 closure record based on exact commit
+`36e463bffc815bc61128ce8c1d95dd2a5dfaf719`, tree
+`aa4d4f635166768adf2e16c14cd7237002861cf3`. The command confirmed exact
+`300/0/300` acceptance counts, exactly seven broad tests, v3.0 document titles
+and hierarchy, canonical WSOL constants, the required status-heading
+sequence, and a clean diff check.
 
-The command verified exact arithmetic for all seven corrected source-fixture
-metric rows, confirmed all five verifier entry points reject nonempty
-`PYTHONOPTIMIZE`, confirmed brace-form placeholder detection, and passed
-shell syntax, formatting, exact-seven, and diff checks. Log
-`.codex-logs/v3-phase7-review-evidence-check.log`, SHA-256
-`080c500d4f77e317b6c3225cf74e9edb58d776746cb511e29f3cf5102fd1a870`;
-status SHA-256
+Log SHA-256:
+`b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`.
+Status SHA-256:
 `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
 
-The immediately preceding corrected source-fixture run produced exactly seven
-unique metric rows. All four selected broad tests passed, every exact metric
-assertion passed, the wrapper program ID in every row is
-`EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv`, and all ports
-`33400-33500` were available afterward. Its outer log and raw JSONL SHA-256
-values are
-`1b157965582e9e6ee4129c4a0a231958c348ecaa84c6a7eb8cfc6f9bec99015a`
-and
-`754e8c228d5fd75f6d2755fe268636e7fc4261cfc9a00ac4604b7acb39c617e4`.
-
-This is focused pre-commit evidence. The complete two-fixture canonical run
-and clean-clone reproduction remain required on the Phase 7 commit.
+The immediately preceding Phase 7 closure audit exited `0` and printed
+`PHASE7_CLOSURE_AUDIT_OK`; its complete command, hashes, canonical-run
+references, clean-clone evidence, artifact comparisons, and metric comparisons
+are recorded under `Completed`. Phase 7 is complete. No publication occurred.
 
 Preceding retained Phase 6 result:
 
@@ -1630,9 +1718,11 @@ Phase 3 canonical-verifier authority-funding correction record:
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
 - Current local HEAD:
-  `6fa5781c77a91af5013b4d14dff10315888ccb1a`
+  `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`
 - Current HEAD tree:
-  `d18e0f013e9c486777a84a199c54251bdd5b0b06`
+  `aa4d4f635166768adf2e16c14cd7237002861cf3`
+- Phase 7 verification commit:
+  `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`
 - Phase 6 closure commit:
   `6fa5781c77a91af5013b4d14dff10315888ccb1a`
 - Superseded initial Phase 6 closure candidate:
@@ -1645,16 +1735,19 @@ Phase 3 canonical-verifier authority-funding correction record:
   `9f775d9f31a8bc6346590e14f006227acfebeaa9`
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`
 - Public `main`: `4121271b4ba86f4e915a90da885f06494288a905`
-- The Phase 1 through Phase 6 v3.0 commits are local and unpushed.
+- The Phase 1 through Phase 7 v3.0 commits are local and unpushed.
+- The Phase 7 commit and its complete development and clean-clone evidence use
+  exact author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`.
 - The Phase 6 closure was committed with exact author and committer
   `gr777dt <302641503+gr777dt@users.noreply.github.com>`.
 - The Phase 5 closure was committed with exact author and committer
   `gr777dt <302641503+gr777dt@users.noreply.github.com>`, and the worktree was
   clean before and after its complete verifier.
-- The current worktree contains only the reviewed Phase 7 metric recorder,
-  seven scenario call sites, canonical-verifier refactor, runner integration,
-  and this status record. No production-program file, fixture, IDL, workflow,
-  dependency, or release file has changed.
+- The current worktree modifies only `STATUS.md` to record the completed Phase
+  7 canonical run, clean-clone reproduction, closure audit, and Phase 8
+  transition. No production-program file, fixture, IDL, workflow, dependency,
+  or release file is modified.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -1881,53 +1974,57 @@ Fresh v3.0 capture:
 ## Compute and transaction metrics
 
 The recorder and seven scenario mappings are implemented in the test harness.
-The focused transaction-shape tests pass. One fresh source-fixture ledger
-produced the following confirmed values. Headroom values are exact basis
-points out of 10,000:
+The focused transaction-shape tests pass. The complete canonical verifier and
+fresh clean-clone rerun produced the following identical stable values for
+both pinned fixture profiles. Headroom values are exact basis points out of
+10,000; confirmation slots and signatures are run-specific:
 
-| scenario | CU used / requested | CU remaining / headroom | size / ceiling | bytes remaining / headroom | accounts | signers | writable | instructions | slot |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| secure Config bootstrap | 23,859 / 1,400,000 | 1,376,141 / 9,829 | 391 / 1,232 | 841 / 6,826 | 7 | 1 | 2 | 2 | 3 |
-| permissionless Token-2022 initialization | 312,790 / 1,400,000 | 1,087,210 / 7,765 | 1,053 / 1,232 | 179 / 1,452 | 24 | 1 | 11 | 7 | 11 |
-| prefunded initialization | 318,889 / 1,400,000 | 1,081,111 / 7,722 | 1,070 / 1,232 | 162 / 1,314 | 24 | 1 | 11 | 8 | 31 |
-| normal add-and-lock | 172,921 / 1,400,000 | 1,227,079 / 8,764 | 845 / 1,232 | 387 / 3,141 | 21 | 1 | 9 | 2 | 43 |
-| surplus add-and-lock | 172,921 / 1,400,000 | 1,227,079 / 8,764 | 845 / 1,232 | 387 / 3,141 | 21 | 1 | 9 | 2 | 52 |
-| badge-required initialization | 273,805 / 1,400,000 | 1,126,195 / 8,044 | 968 / 1,232 | 264 / 2,142 | 24 | 1 | 11 | 2 | 65 |
-| post-swap add-and-lock | 210,428 / 1,400,000 | 1,189,572 / 8,496 | 845 / 1,232 | 387 / 3,141 | 21 | 1 | 9 | 2 | 79 |
+| scenario | CU used / requested | CU remaining / headroom | size / ceiling | bytes remaining / headroom | accounts | signers | writable | instructions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| secure Config bootstrap | 23,859 / 1,400,000 | 1,376,141 / 9,829 | 391 / 1,232 | 841 / 6,826 | 7 | 1 | 2 | 2 |
+| permissionless Token-2022 initialization | 312,790 / 1,400,000 | 1,087,210 / 7,765 | 1,053 / 1,232 | 179 / 1,452 | 24 | 1 | 11 | 7 |
+| prefunded initialization | 318,889 / 1,400,000 | 1,081,111 / 7,722 | 1,070 / 1,232 | 162 / 1,314 | 24 | 1 | 11 | 8 |
+| normal add-and-lock | 172,921 / 1,400,000 | 1,227,079 / 8,764 | 845 / 1,232 | 387 / 3,141 | 21 | 1 | 9 | 2 |
+| surplus add-and-lock | 172,921 / 1,400,000 | 1,227,079 / 8,764 | 845 / 1,232 | 387 / 3,141 | 21 | 1 | 9 | 2 |
+| badge-required initialization | 273,805 / 1,400,000 | 1,126,195 / 8,044 | 968 / 1,232 | 264 / 2,142 | 24 | 1 | 11 | 2 |
+| post-swap add-and-lock | 210,428 / 1,400,000 | 1,189,572 / 8,496 | 845 / 1,232 | 387 / 3,141 | 21 | 1 | 9 | 2 |
 
-The narrowest source-fixture margins are the prefunded initialization at
+The narrowest margins are the prefunded initialization at
 `7,722` compute-headroom basis points and `1,314` size-headroom basis points,
 both above the required `1,000` and `500`. The exact signatures and subject
-addresses are preserved in
-.codex-logs/v3-phase7-source-metrics.jUiHWi/transaction-metrics.jsonl`,
-SHA-256
-`754e8c228d5fd75f6d2755fe268636e7fc4261cfc9a00ac4604b7acb39c617e4`.
-The source-fixture signature and subject pairs are:
+addresses for all 28 development/clone records are preserved in the
+development and clone raw JSONL files and reproduced in
+`.codex-logs/v3-phase7-closure-audit.log`, SHA-256
+`799bb15c7a07626f4a27c0c3373f57b3d8ede5dc998771b994bc8833b8b77323`.
+The development canonical source-fixture signature and subject pairs are:
 
-- secure Config bootstrap:
-  `2QPWeNmCTe2oAm6na1fNBdz7rtb3fDpcsH1EYsjFcxKKUHbuniNQfYxQbmtD3umJBJGoGb1Vqi611iKpkDBcn1ER`,
+- secure Config bootstrap, slot `3`:
+  `3k2uidHp1shi1JKFn4A5q2wVenJECXzmmoPZjbHAksAPsSBbWEHWs2fV3FRwpx9nNgNc64YZN7Scsthvy6ppqZoH`,
   Config `522eYq37xfNsBW41zya4uX9EfVfff9sizcpmytkSdx6a`;
-- permissionless Token-2022 initialization:
-  `4itDrfDFgiNh15EnnyE894ojDazSbwtmmwsrhPNmUJzKTjSWFxmZJibT9hpAcqECafHGozJPnGbTgRzjJJ2m5s26`,
+- permissionless Token-2022 initialization, slot `11`:
+  `45TpsL9epEqW8pBEnVx8x2bb3stPZpUzJ9C4kiYxEsRNUtRYhAxhhnWx7RKBFh5cx45AirYG5nXqJ5sAcrD9PjgL`,
   pool `2XTztdf4qQWXLWejdEzKSJaz6HjpigrTM4HoYAELK8rt`;
-- prefunded initialization:
-  `4iZtT9JvPg8Jp1L5QjM8dTHXSThdg71LMLqtnUAkft8LDJYsJCnTVbWuNVDkzGLtE58JH3ez5awhNyUgWv9tUuCK`,
+- prefunded initialization, slot `33`:
+  `2JjY8PGc6eVLjPSHS5bB3BnSpmNrfiXMxcSJfYUoDL6tcxgLGzwdj3hnQHodUtvwRQtVAzrKyziVhLNh3ojeBUoi`,
   pool `3z3vZDBcWhn5FxzdtbxXi3XzG6EphKJFvvWmppTx4NXq`;
-- normal add-and-lock:
-  `grDDdTpbSNDBU9uXNFmKbk4gnekdKn33UysepDQmSQmJevR1dx279RSXjBbGeQdxxA1AxLoftfTmJ3fYoyxBu4J`,
+- normal add-and-lock, slot `70`:
+  `4Gi7p6yPjDgWjdH6vxpfqMH7utnJHwnTESUpywJRYKBCnzeKDyicskAKSFVrp6KYNfrhMDBnBtDFiGcwGMCGkKBu`,
   position `91LeiQEZ4t8geEPjne6WZXvjuFetzLrEC6KdAYMiTacs`;
-- surplus add-and-lock:
-  `4KPiRRBWsHZaaKTvUMUb3LE67eS9qt6d1dwwr6FRhtn1fF4vzxtHCAKraWBk84aFmfBPnTYKA5YMpNvBEtEXVqRq`,
+- surplus add-and-lock, slot `82`:
+  `66v9FzbvSNF8EHVxVVUt74maFaAYYNJmpCC7DghyQFKfRGz7HTJfTXWnRXvM1DxvpaHMpzwozu5N2kFecYLZ7zTQ`,
   position `91LeiQEZ4t8geEPjne6WZXvjuFetzLrEC6KdAYMiTacs`;
-- badge-required initialization:
-  `YDMPF4RAK2qWsqRKzSNET7ddF4ZEij3bH4bNTPEx3gXu3LoRqBXxrYEDGbWEX4Sgi6ZXDBNvZL7qmq3qhW6164s`,
+- badge-required initialization, slot `97`:
+  `kLGR986qvhrzRYW2BzTs9tvSsMVegQ53ErLoCheJ7213tbb5M7s9gNf41rTsvda8mk19jwXmxxxExfuFejpPMiF`,
   pool `8Rn7pqAzprnysAJC3Koa8qKqqtGC3EadweNhsHGroquM`; and
-- post-swap add-and-lock:
-  `4zynNoGAz33hviCFYUG3byZ25Bu3LGf3w1UJqgMaUKtxG3ZVAYh2rkhVF2QkubVSzbupnXp4sTccw4Nb2jJZPszD`,
+- post-swap add-and-lock, slot `120`:
+  `5qVUHnJrWQugy3cR52gEv5xMUNfLrTdUaqyRE8mywtq8cWzzRRejgYSAXjB6DKaTH4SebpswYZ14nsqC493mQFTJ`,
   position `BVvksVvPc8N88agJyFyPyZng5fJLtvJciH28RPxrrjzA`.
 
-The same seven confirmed records against the second fixture and final
-cross-profile comparison remain pending.
+The development canonical second-fixture rows use the same stable values. Their
+exact confirmation slots and signatures, plus all clean-clone rows, are in the
+closure-audit log above. Every row records wrapper program
+`EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv`. Phase 7 metric evidence is
+complete.
 
 ## Review findings
 
@@ -2674,19 +2771,27 @@ Phase 4 implementation and verifier review:
   status evidence provenance. The entry now records all four values. The
   follow-up confirmed the Rust changes, corrected JSONL, metric table, hashes,
   and `git diff --check`; no Rust finding remains.
+- Phase 7 final closure review found no remaining implementation or verifier
+  finding. The exact commit passed the complete development canonical run, a
+  fresh clean-clone canonical run, byte comparison of generated artifacts,
+  exact comparison of all 28 metric records, and the independent closure
+  audit. There is no unresolved Phase 7 Critical, High, Medium, or Low finding.
 
 ## Open implementation risks
 
-- The complete corrected seven-test suite passes against both separately
-  pinned Meteora fixtures on exact clean Phase 6 commit
-  `6fa5781c77a91af5013b4d14dff10315888ccb1a`.
-- The reviewed source-profile metrics and all 23 canonical-verifier gates now
-  exist. Their complete dual-profile clean-commit run and clean-clone
-  reproduction remain pending. CI, final review, and the canary package do not
-  yet exist.
+- Phase 7 is complete at exact clean commit
+  `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`: both fixture profiles, all 23
+  canonical gates, all required metrics, and the clean-clone reproduction
+  pass.
+- The single Phase 8 workflow, hosted-run record, separate Phase 9 final review,
+  and Phase 10 local release/canary package do not yet exist.
+- A hosted CI run requires a later authorized publication action. Local
+  workflow construction and validation do not require publication and are the
+  current Phase 8 work.
 
 ## Exact next action
 
-Stage only the reviewed Phase 7 files, verify the staged diff and exact
-identity, create the local Phase 7 implementation commit, and start the
-complete two-fixture canonical verifier on that exact clean commit.
+Verify and commit this Phase 7 closure record locally with the required
+identity. Then map the frozen Phase 8 requirements, add exactly one GitHub
+Actions workflow that invokes `scripts/verify-meteora-wsol.sh`, and validate
+its structure and local behavior without publishing the branch.
