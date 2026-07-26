@@ -21,15 +21,17 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-Exact local corrected Phase 10 release-package commit:
-`14700bf7c03a0fbedd639361099fb4f1bdacb7ff`, tree
-`1b134c094579db8b5654e34f35a38e8659dd3bf8`, parent
-`d9cc37f087d1fd73923a86e99e9e247574a0e642`.
+Exact local Phase 10 evidence checkpoint:
+`85ab081c03707b6d3d8d79d6fb97fdbef9a4472c`, tree
+`3ebe1a49f7b47fb43aaf616604d3d96b3c23e53d`, parent
+`14700bf7c03a0fbedd639361099fb4f1bdacb7ff`.
 
 The commit and its Phase 10 ancestors use author and committer
-`gr777dt <302641503+gr777dt@users.noreply.github.com>`. The current commit
-contains the release/canary review corrections and was clean when its corrected
-exact-commit local canary began. The remote branch remains at Phase 9 commit
+`gr777dt <302641503+gr777dt@users.noreply.github.com>`. This checkpoint records
+the corrected-release canary evidence and passed the complete development
+verifier plus a separately captured primary-key canary while clean. The current
+working tree updates only `STATUS.md` with those results. The remote branch
+remains at Phase 9 commit
 `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`; all Phase 10 work is local and
 publication is not authorized.
 
@@ -44,10 +46,14 @@ The operator supplied the Phase 10 release/canary values. A fresh local-only
 canary authority was generated, and the primary deployed-fixture canary passed
 with an exact measured initialization rent debit of `22,606,080` lamports.
 The release manifest and its deterministic validator are implemented and pass
-locally. The review-corrected package is committed and its exact-commit
-primary-authority local canary passes. Final acceptance reconciliation, the
-complete candidate verifier, clean-clone proof, independent final reviews, and
-local candidate selection remain in progress.
+locally. The review-corrected package, exact-commit primary-authority local
+canary, and complete development verifier pass. The checklist's conditional
+local endpoint is audited as `292/300`, leaving eight publication and
+hosted-verification criteria open, but the tracked checklist correctly remains
+`0/300` until final clean-clone and review prerequisites pass. The corrected
+status commit, complete exact-candidate rerun, clean-clone proof, independent
+final reviews, checklist reconciliation, and local candidate selection remain
+in progress.
 
 ## Frozen product definition
 
@@ -2453,18 +2459,119 @@ lamport surplus.
   The public-only result JSON states `network: local Agave only`,
   `public_cluster_config_initialized: false`, and
   `private_key_material_present: false`.
+- Committed the corrected-canary evidence record locally as
+  `85ab081c03707b6d3d8d79d6fb97fdbef9a4472c`, tree
+  `3ebe1a49f7b47fb43aaf616604d3d96b3c23e53d`, parent
+  `14700bf7c03a0fbedd639361099fb4f1bdacb7ff`, with the required author and
+  committer identity. Only `STATUS.md` changed in that commit, and the
+  post-commit worktree was clean.
+- The complete development verifier ran from clean checkpoint `85ab081c…` in
+  tmux and exited `0`. Outer log/status
+  `.codex-logs/v3-phase10-canonical-85ab081.log` /
+  `.codex-logs/v3-phase10-canonical-85ab081.status` have SHA-256
+  `3cda24d1f5765bbcb203b0759d94a166e579c3520e75ac8819776b20da23c422`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Runtime `.codex-logs/v3-final-verification.YZ0hFQ` passed all `23` gates,
+  all `50` production and `11` support tests, the exact seven source-fixture
+  tests in `.codex-logs/v3-phase5-source.5pWOZ8`, the same seven
+  deployed-fixture tests in `.codex-logs/v3-phase6-deployed.NOwTZT`, all
+  `14` transaction-metric rows, both headroom requirements, its generated-key
+  canary, clean-state checks, and port release.
+- The development verifier's cargo-metadata, transaction-metrics JSONL, and
+  transaction-metrics-summary SHA-256 values are
+  `9c8d491959744cf2003ba08b1475f2313a21d50270b4878111557c4151211b4b`,
+  `2ef9278a4db0165b8a2bd52c6b4fd45e526511644b9fd0f1362c2f08795aaecf`,
+  and
+  `d6b25aea365c010828972daa390cbf1c0753b0df3f7935e989d3b64dfdb0a15f`.
+  Minimum compute and size headroom were `7,722` and `1,314` basis points
+  across exact profiles `source` and `deployed` and seven named scenarios.
+  Generated wrapper ELF and generated/committed IDL SHA-256 values remained
+  `e29fc1cbeb5ad0fe8ff881c333200dff9393a3cc887cd30ad800ffe2fa8767fc`
+  and
+  `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+- The integrated development canary used generated local-only public key
+  `G9TT5pichLmYos8sdzK9hDJobbn2oYirVBH2NU5BJR7D` in
+  `.codex-logs/v3-phase10-canary.Co9d6P`. Its validator/canary/status/result
+  SHA-256 values are
+  `646a91e3838aa39a9f8602b51420bda77f251d2ea890af0f445ce1a340f47e55`,
+  `15419e439b5722cf45a5e1305c7cd79c7c1d7d1cd6f5204752fa5c49cb062500`,
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`,
+  and
+  `54d0fcc8d8e409fbaf2a1ee2599d3bdc617e86666544b24fa1a2feca2d31a0ce`.
+  Initialization/later signatures were
+  `5zbFynETcgyaF3VfUxXWFj4y1E2HH6b4vYo4xPH19fCw76vqUjzkzfV9wqQx9g3ik2EDtMXgAyZddwgyW5T3DMGH`
+  /
+  `5T2TH9QGnK9e9Q3RdkiE6K7Bd6wLZT6Tzxfcor7ojdxCFXVdSgHLs9GPVgaYgEcM23WjxPEtZ21F44UqXKkT1jUA`
+  at slots `10` / `11`; it measured the same exact rent, balance, debits, and
+  final locked liquidity as the primary canary.
+- To correct the primary-canary command transcription, the exact command now
+  recorded under `Last verified command` reran the primary key on clean
+  checkpoint `85ab081c…` using the actual
+  `PHASE10_CANARY_KEYPAIR` and
+  `PHASE10_EXPECTED_CANARY_AUTHORITY` inputs. It exited `0`, printed
+  `PHASE10_RELEASE_CANARY_OK`, released its ports, and retained outer
+  log/status `.codex-logs/v3-phase10-primary-85ab081.log` /
+  `.codex-logs/v3-phase10-primary-85ab081.status` with SHA-256
+  `98bbba9487596af6248d6e2817717ae8fe5f3686f851cedab6e30520e6e028b6`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- That explicit primary run used public key
+  `AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi` in runtime
+  `.codex-logs/v3-phase10-canary.0uzqa9`. Its validator/canary/status/result
+  SHA-256 values are
+  `91ff8029acd0396974d8f9fa02a723b065db5a32d605a6207d55e46eae807cb7`,
+  `6f7f9413258c456eeda9c69ef7c97dd84cd84a9972409a77fec9e6bdf5d49576`,
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`,
+  and
+  `ccb080710d8b9783c95a8480a20cd189c19356542d00ee19d56659901d76e4bc`.
+  Initialization signature
+  `2pWdL3SKjnCTr63hDuMd6fd1nrxxEGxUhs2xBAmUu3t6iY9zNCrt23kw25q1DhtMusVcTveThGBKFQwvPTWiziUJ`
+  confirmed at slot `10`; later signature
+  `5TWdkE685RYCWvArYyhJNZjv6jye5bYVoM2VT4ihf9ZqLPF3AZhMBRxifogL7T89yGc6KBucWYzp7WCUyCYtL84N`
+  confirmed at slot `11`. The run measured `22,606,080` rent-debit lamports,
+  `2,977,393,920` remaining authority lamports, initialization debits
+  `1,000,000` / `1,000,000`, later debits `10,000` / `10,000`, and final
+  locked liquidity `18,629,366,840,039,276,176,998,400`. Its exact public
+  addresses match the primary result already recorded above.
+- Audited the conditional `ACCEPTANCE.md` endpoint as `292/300` completed and
+  `8/300` unchecked. Exact future-open ordinals are
+  `177`, `178`, `194`, `196`, `199`, `230`, `253`, and `296`; they require
+  exact-candidate hosted CI, its run ID, zero-incomplete/frozen claims, complete
+  Phase 10/final reports, or CI after every review-driven change. A conditional
+  reconciliation command exited `0` and printed
+  `PHASE10_ACCEPTANCE_RECONCILIATION_OK`. Log/status
+  `.codex-logs/v3-phase10-acceptance-reconciliation.log` /
+  `.codex-logs/v3-phase10-acceptance-reconciliation.status` have SHA-256
+  `81c9891f37d47ffa4c6ff74e435ec34a628134ddfcc686e75e2a2eb279614d5f`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  A normalized byte comparison against `HEAD:ACCEPTANCE.md` also exited `0`
+  and printed `PHASE10_ACCEPTANCE_ONLY_CHECKMARKS_AND_COUNTS_OK`, confirming
+  that the conditional form changed only the two summary counts and intended
+  check marks. Independent review then confirmed that final clean-clone,
+  review, and candidate-selection evidence must exist before those marks are
+  retained. The tracked checklist was restored byte-for-byte to the current
+  `0/300` checkpoint. Deferred-state log/status
+  `.codex-logs/v3-phase10-acceptance-deferred.log` /
+  `.codex-logs/v3-phase10-acceptance-deferred.status` have SHA-256
+  `02ebe052ee296e2a3a871f8834da597fe132aae08ffc212c0490000aad4baead`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`
+  and print `PHASE10_ACCEPTANCE_DEFERRED_OK`.
 
 ## In progress
 
-- Commit this corrected-canary evidence record, then run the complete
-  development and fresh clean-clone verifiers on the corrected local
-  candidate.
+- Commit the corrected current-state, exact-command, and complete-verifier
+  record. Then run the complete development and fresh clean-clone verifiers on
+  that exact corrected local candidate, complete the independent reviews, and
+  only then apply the audited `292/8` checklist endpoint.
 
 ## Remaining
 
-- Commit the corrected-canary evidence and final locally supportable checklist
-  state; run complete development and fresh clean-clone verification; compare
-  artifacts; complete independent final reviews; record the final
+- Commit the corrected evidence state; run complete development and fresh
+  clean-clone verification; compare artifacts; complete independent final
+  reviews; apply the locally supportable checklist state; record the final
   diff/history/evidence audit; and identify the local release candidate.
   Exact-candidate publication and hosted verification remain pending separate
   explicit authorization, so their dependent acceptance items cannot yet be
@@ -2484,26 +2591,35 @@ default branch is not authorized.
 ## Last verified command
 
 ```text
-PHASE10_CANARY_AUTHORITY_KEYPAIR=.codex-logs/v3-phase10-canary-authority.ILlkVb/authority.json \
 AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin \
 ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor \
-bash scripts/verify-phase10-release-canary.sh
+PHASE10_CANARY_KEYPAIR=.codex-logs/v3-phase10-canary-authority.ILlkVb/authority.json \
+PHASE10_EXPECTED_CANARY_AUTHORITY=AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi \
+bash scripts/verify-phase10-release-canary.sh \
+  > .codex-logs/v3-phase10-primary-85ab081.log 2>&1
+canary_exit=$?
+printf '%s\n' "$canary_exit" \
+  > .codex-logs/v3-phase10-primary-85ab081.status
 ```
 
 ## Last verified result
 
-The corrected exact-commit canary exited `0`, printed
+The explicit primary-key canary exited `0`, printed
 `PHASE10_RELEASE_CANARY_OK`, and released its ports. It used only local Agave
-state and produced no public-cluster initialization. Exact commit/tree,
-authority, funding, measured debit, signatures, slots, public addresses,
-artifact identities, result flags, log paths, and SHA-256 values are recorded
-under `Completed`. The exact measured initialization rent debit was
-`22,606,080` lamports, below the `30,000,000`-lamport ceiling, and the
-remaining authority balance was `2,977,393,920` lamports.
+state and produced no public-cluster initialization. It bound public key
+`AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi` to exact clean commit/tree
+`85ab081c03707b6d3d8d79d6fb97fdbef9a4472c` /
+`3ebe1a49f7b47fb43aaf616604d3d96b3c23e53d`. Exact funding, measured debit,
+signatures, slots, public addresses, artifact identities, result flags, log
+paths, and SHA-256 values are recorded under `Completed`.
 
-The immediately preceding focused static, Rust check, strict Clippy, formatting,
-shell syntax, whitespace, and exact-seven-test checks also exited `0`. Their
-exact results and SHA-256 values are recorded under `Completed`.
+The immediately preceding complete development verifier also exited `0`,
+passed all `23` gates, both exact seven-test suites, `14` metric rows, both
+headroom requirements, its generated-key local canary, clean-state checks, and
+port release. The acceptance audit confirmed the conditional
+`292` completed / `8` unchecked / `300` total endpoint, then restored the
+tracked checklist to `0/300` pending final clean-clone and review prerequisites.
+Exact paths, hashes, and future-open ordinals are recorded under `Completed`.
 
 Preceding Phase 9 commands also exited `0`. Hosted run `30213925614`, job `89824690052`,
 completed successfully on exact branch
@@ -3236,10 +3352,12 @@ Phase 3 canonical-verifier authority-funding correction record:
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
 - Local HEAD and tree:
-  `14700bf7c03a0fbedd639361099fb4f1bdacb7ff` /
-  `1b134c094579db8b5654e34f35a38e8659dd3bf8`.
-- The corrected release-package commit was clean before this evidence record;
-  only `STATUS.md` is modified by the current corrected-canary record.
+  `85ab081c03707b6d3d8d79d6fb97fdbef9a4472c` /
+  `3ebe1a49f7b47fb43aaf616604d3d96b3c23e53d`.
+- The evidence checkpoint was clean for the complete development verifier and
+  explicit primary-key canary. The current worktree modifies only `STATUS.md`
+  for the evidence corrections; `ACCEPTANCE.md` is byte-identical to the
+  checkpoint.
 - Current published and hosted-verified Phase 9 evidence commit:
   `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`
 - Current Phase 9 evidence tree:
@@ -3271,7 +3389,7 @@ Phase 3 canonical-verifier authority-funding correction record:
 - The Git remote ref and GitHub API resolve to exact Phase 9 commit
   `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`. Hosted run `30213925614`,
   job `89824690052`, passed on that exact commit. Local HEAD is the unpushed
-  corrected Phase 10 release-package commit identified above.
+  Phase 10 evidence checkpoint identified above.
 - Phase 8 published locked-fetch evidence-record commit:
   `141787ce8609569c77efbe6dcef252c56b107584`
 - Phase 8 published evidence-record commit:
@@ -3335,7 +3453,9 @@ Phase 3 canonical-verifier authority-funding correction record:
 - `AGENTS.md` — v3.0 working agreement, source hierarchy, fixed phase and
   verification rules.
 - `SPEC.md` — complete frozen v3.0 product and execution specification.
-- `ACCEPTANCE.md` — corrected counted 300-criterion v3.0 checklist.
+- `ACCEPTANCE.md` — corrected counted 300-criterion v3.0 checklist; its tracked
+  state remains `0/300` pending final clean-clone and review evidence, while
+  its audited conditional local endpoint is `292/8`.
 - `UPSTREAM.md` — exact completed Phase 2 Meteora, WSOL, source-fixture, and
   runtime evidence; Phase 7 transaction ceiling; and Phase 8 Linux
   Anchor/Agave/platform-tools hashes plus dated Anchor IDL toolchain.
@@ -4879,6 +4999,53 @@ Phase 4 implementation and verifier review:
   configuration. The smallest affected rerun used the same commit arguments
   with `--dry-run`, exited `0`, and listed only `STATUS.md` as staged. No
   tracked content was lost and no publication action occurred.
+- Phase 10 status-evidence finding, Medium, resolved — the first
+  corrected-canary record named nonexistent input
+  `PHASE10_CANARY_AUTHORITY_KEYPAIR`, while the canary runner reads
+  `PHASE10_CANARY_KEYPAIR`. The retained result itself proved that a provided
+  local key was used, but the displayed command would not reproduce that
+  authority selection in a fresh shell. Correction: rerun the primary-key
+  canary on clean checkpoint `85ab081c…` with the exact supported key variable,
+  exact expected public key, direct outer-log redirection, and explicit status
+  capture. The rerun exited `0`; its exact command, result, paths, signatures,
+  slots, and hashes are recorded under `Last verified command`, `Last verified
+  result`, and `Completed`.
+- Phase 10 current-state finding, Medium, resolved in the current working
+  record — after evidence commit `85ab081c…`, active status text still named
+  parent `14700bf…`, described `STATUS.md` as pending commit, and directed the
+  already-completed evidence-record step. Correction: identify exact
+  checkpoint `85ab081c…` / tree `3ebe1a49…`, record its clean full-verifier and
+  canary results, identify the then-current checklist/status change, and set
+  the next action to the corrected-candidate verifier and clean clone. The
+  later acceptance-order correction restored the checklist and leaves only
+  `STATUS.md` modified.
+- Phase 10 metric-summary query incident, resolved — a read-only Python
+  extraction printed the correct `14` rows and minimum `7,722` / `1,314`
+  headroom values, then exited `1` with `KeyError: 'profile'` while listing
+  profile names. Classification: evidence-field lookup. Narrow root cause:
+  metric rows use `fixture_profile`, not `profile`. The smallest rerun used
+  `fixture_profile`, exited `0`, and reported profiles `source` / `deployed`
+  plus the exact seven scenario names. No file changed.
+- Phase 10 preliminary final-diff review, no additional finding — the
+  independent read-only review confirmed the bounded linear Phase 10 history,
+  required commit identity, exact release manifest and artifacts, one
+  workflow/job, exactly seven broad tests, clean `85ab081c…` checkpoint, and
+  no publication action. Its first workflow job-count helper exited `1`
+  because optional Python module `yaml` was unavailable. Classification:
+  read-only review helper dependency. Correction: use Ruby standard-library
+  YAML. The smallest rerun exited `0`, returned exact job
+  `canonical-verification`, and counted one job. No file changed.
+- Phase 10 acceptance-order finding, Medium, resolved — the conditional
+  `292/8` endpoint was first applied before the final clean-clone,
+  independent-review, and local-candidate-selection prerequisites existed.
+  Classification: checklist evidence order. Narrow root cause: the conditional
+  post-review endpoint was treated as the current pre-review state.
+  Correction: restore `ACCEPTANCE.md` byte-for-byte to its tracked `0/300`
+  checkpoint, preserve the exact conditional ordinal map as audit evidence,
+  run the final clean-clone and reviews first, and apply `292/8` only
+  afterward. The smallest rerun exited `0`, printed
+  `PHASE10_ACCEPTANCE_DEFERRED_OK`, and its log/status hashes are recorded
+  under `Completed`.
 
 ## Open implementation risks
 
@@ -4899,6 +5066,10 @@ Phase 4 implementation and verifier review:
   canary rerun on the corrected clean commit pass. The generated canary public
   key is local-only; the production operational authority remains a
   deployment-time Alignment Controller authority PDA input.
+- Complete development verification passes on evidence checkpoint
+  `85ab081c…`. The current status-only correction requires a new clean
+  checkpoint and complete development plus clean-clone reruns before checklist
+  reconciliation and local release-candidate selection.
 - Exact-candidate hosted CI remains unavailable until the user separately
   authorizes pushing the final local candidate. Consequently the final CI
   result/run-ID, zero-incomplete, and fully frozen acceptance items must remain
@@ -4906,9 +5077,10 @@ Phase 4 implementation and verifier review:
 
 ## Exact next action
 
-Commit the corrected-canary evidence record, then run the complete development
-verifier on that exact clean commit. After it passes, run the fresh clean-clone
-verifier, compare artifacts, reconcile the locally supportable acceptance
-state, conduct the independent final reviews, and select the local release
-candidate. Do not publish it. After those local results pass, request separate
-authorization for exact-candidate push and hosted verification.
+Commit the status-only evidence correction with the required identity, then
+run the complete development verifier on that exact clean commit. After it
+passes, run the fresh clean-clone verifier, compare artifacts, conduct the
+independent final reviews, apply the audited `292/8` checklist endpoint, and
+select the local release candidate. Do not publish it. After those local
+results pass, request separate authorization for exact-candidate push and
+hosted verification.
