@@ -1,0 +1,94 @@
+{
+  "canonicalProgramData": {
+    "address": "AUh8bm2XsMfex3KjYGcM3G4uBqUNSDw6HEhWaWMYnyPH",
+    "bump": 253,
+    "decodedProgramLinkMatchesDerivedAddress": true,
+    "derivation": "Pubkey::find_program_address([program_id], BPFLoaderUpgradeableProgramId)"
+  },
+  "capturedAtUtc": "2026-07-26T06:46:57Z",
+  "decoder": {
+    "binary": "tests/src/bin/decode_meteora_snapshot.rs",
+    "loaderStateParser": "anchor-lang 1.0.2 UpgradeableLoaderState AccountDeserialize implementation",
+    "metadataBoundary": "UpgradeableLoaderState::size_of_programdata_metadata()",
+    "metadataLength": 45,
+    "usesParsedLoaderState": true
+  },
+  "elf": {
+    "extractionMethod": "deserialize both UpgradeableLoader states with the pinned Anchor/Solana implementation; take ProgramData bytes after UpgradeableLoaderState::size_of_programdata_metadata(); validate ELF magic; write the remaining bytes unchanged",
+    "magicHex": "7f454c46",
+    "path": "tests/fixtures/cp_amm_live_deploy-428936648_capture-435283743.so",
+    "sha256": "16eeb0c2f116a0b43849f8de2422c915fea2e35d47fbe3bf705cb95570f1ebfb",
+    "size": 2174352
+  },
+  "independentCliCrossCheck": {
+    "byteIdenticalToResponseExtraction": true,
+    "cli": "solana-cli 3.1.10 (src:7bc9c805; feat:1620780344, client:Agave)",
+    "cliDumpPath": ".codex-logs/v3-phase2-meteora-capture/cli-dump.so",
+    "cliVersionPath": ".codex-logs/v3-phase2-meteora-capture/solana-version.txt",
+    "cliVersionSha256": "43a133c1d5da190503423acfafea1c6e79372911b0a3d2994d8c89772fdf02d5",
+    "commitment": "finalized",
+    "dumpSha256": "16eeb0c2f116a0b43849f8de2422c915fea2e35d47fbe3bf705cb95570f1ebfb",
+    "dumpSize": 2174352,
+    "programShowBytes": 338,
+    "programShowPath": "tests/fixtures/snapshots/meteora-mainnet-finalized-435283743.program-show.json",
+    "programShowSha256": "f934c3ce87f509a4dbb014daa5381160aac1e202f87efb0d063729ee17d4befd"
+  },
+  "program": {
+    "accountIndex": 0,
+    "address": "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG",
+    "dataLength": 36,
+    "executable": true,
+    "lamports": "11823513",
+    "linkedProgramData": "AUh8bm2XsMfex3KjYGcM3G4uBqUNSDw6HEhWaWMYnyPH",
+    "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+    "rentEpoch": "18446744073709551615",
+    "space": 36,
+    "upgradeableLoaderState": "Program",
+    "upgradeableLoaderStateDiscriminant": 2
+  },
+  "programData": {
+    "accountIndex": 1,
+    "address": "AUh8bm2XsMfex3KjYGcM3G4uBqUNSDw6HEhWaWMYnyPH",
+    "dataLength": 2174397,
+    "deploymentSlot": "428936648",
+    "executable": false,
+    "lamports": "15134694000",
+    "metadataLength": 45,
+    "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+    "rentEpoch": "18446744073709551615",
+    "space": 2174397,
+    "upgradeAuthority": "JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd",
+    "upgradeableLoaderState": "ProgramData",
+    "upgradeableLoaderStateDiscriminant": 3
+  },
+  "rawArtifacts": {
+    "programAccountDataSha256": "d89bd2858dbb1cb6a191743f008b38d58d43247b77c2a3705694aef3c0aada66",
+    "programDataAccountDataSha256": "799087473df1cc71fb95ae0eee3086deaed94264f8732c9cf479fc5af65fc2b1",
+    "requestBytes": 279,
+    "requestPath": "tests/fixtures/snapshots/meteora-mainnet-finalized-435283743.request.json",
+    "requestSha256": "91636b6af3221c6da5ab61aa0da2b13ff1974bd7004a60654893a6c9b271419b",
+    "responseBytes": 2899667,
+    "responsePath": "tests/fixtures/snapshots/meteora-mainnet-finalized-435283743.response.json",
+    "responseSha256": "79026e6f5ad501a507997e1ceb7418a03411ef44fad33c8a08e64c4c263c65db"
+  },
+  "rpc": {
+    "commitment": "finalized",
+    "context": {
+      "apiVersion": "4.1.0",
+      "slot": 435283743
+    },
+    "encoding": "base64",
+    "endpoint": "https://api.mainnet-beta.solana.com",
+    "endpointClass": "unauthenticated public Solana mainnet-beta JSON-RPC endpoint",
+    "method": "getMultipleAccounts",
+    "oneResponseForBothAccounts": true
+  },
+  "sourceFixture": {
+    "byteIdenticalToLiveElf": false,
+    "firstDifferingByteOneBased": 41,
+    "path": "tests/fixtures/cp_amm.so",
+    "sha256": "b25ffdcbd984891d937500cddbcb8f1a7c29d13d92d4e40f1acdbb86c0ff2d63",
+    "size": 1523720,
+    "sizeDeltaLiveMinusSource": 650632
+  }
+}

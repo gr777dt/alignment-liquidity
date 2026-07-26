@@ -13,8 +13,11 @@ alignment-liquidity = { path = "../programs/alignment-liquidity", features = ["n
 anchor-client = "=1.0.2"
 anchor-lang = "=1.0.2"
 anchor-spl = "=1.0.2"
+base64 = "=0.22.1"
 bytemuck = { workspace = true }
 cp-amm = { workspace = true }
+serde_json = "=1.0.151"
+sha2 = "=0.10.9"
 solana-account = "=3.2.0"
 solana-client = "=3.1.10"
 solana-commitment-config = "=3.1.1"

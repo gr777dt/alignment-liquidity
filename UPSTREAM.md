@@ -2,8 +2,7 @@
 
 This file records only facts tied to an exact reviewed source revision,
 deterministic derivation, finalized account response, reproducible build,
-committed fixture, or recorded hash. A field marked **Pending Phase 2** is not
-final release evidence.
+committed fixture, or recorded hash.
 
 ## Evidence classes
 
@@ -27,7 +26,7 @@ Every final claim must identify one or more of:
 | `anchor-spl` | `=1.0.2` |
 | Agave/Solana | `3.1.10` |
 | Package manager | Cargo |
-| Lockfile | Committed `Cargo.lock`, SHA-256 `7c3972ff1f8dd1dd4620ef7979261bfd8603be637cae822aafcfe717f77e3c0d` at the v3.0 starting commit |
+| Lockfile | Committed `Cargo.lock`; Phase 2 SHA-256 `490f0e4fc4dd9ab0b48d7a60d689b12fde32b822ad1b535eb668c6d4cfcde197` (`7c3972ff1f8dd1dd4620ef7979261bfd8603be637cae822aafcfe717f77e3c0d` at the v3.0 starting commit) |
 
 The direct Meteora dependency remains:
 
@@ -40,6 +39,12 @@ program:    cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG
 
 The matching IDL artifact commit remains
 `85b0e88dca74b5b8ee4d078624baaa29418253ed`.
+
+Phase 2 adds only direct test-decoder declarations for versions already
+resolved in the workspace graph: `base64 =0.22.1`, `serde_json =1.0.151`, and
+`sha2 =0.10.9`. The test-manifest SHA-256 is
+`42356e7afbf061dbcec5761766eda2c77ee37f8824229d19cd08b409013f3dbb`;
+no unrelated dependency was upgraded.
 
 ## Meteora repository and revision
 
@@ -72,34 +77,52 @@ The pinned source checkout is retained under the ignored path
 | IDL SHA-256 | `77dbfc4eb160873fc0e3a6d793765bdd4d8a41abd025907ed0defc0dd09db4c7` |
 | Source lockfile SHA-256 | `e330ff3ed081aa894cc2b16030d39f6e8bda969ba7459c63aa3b06226be92673` |
 
-The inherited reproducible build completed with Rust 1.93.0, Anchor 1.0.2,
-and Agave 3.1.10. The source ELF and IDL compared byte-for-byte with the
-committed files. Phase 2 must rerun this proof for v3.0.
+Phase 2 reran `CARGO_NET_OFFLINE=true anchor build --ignore-keys` from a clean
+checkout at the exact source commit and tree. Rust/Cargo 1.93.0, Anchor 1.0.2,
+Agave 3.1.10, `cargo-build-sbf` 3.1.10, platform tools 1.52, and SBF rustc
+1.89 were recorded. The source checkout remained clean; the rebuilt ELF was
+byte-identical to `tests/fixtures/cp_amm.so`; and the generated IDL was
+byte-identical to both `idls/cp_amm.json` and the fresh clean SDK checkout at
+commit `85b0e88dca74b5b8ee4d078624baaa29418253ed`, tree
+`9c0b9c0761fd92a54c9a57e33ce33ac76f9cd006`. The preserved verification log
+is `.codex-logs/v3-phase2-source-fixture-reverify.log`, SHA-256
+`e93d2d739487a6e0d74f68826679b8b71e2a9be50a987a647075299fb2292518`,
+exit `0`.
 
 ## Deployed-program fixture
 
-Inherited evidence at the v3.0 starting commit:
+Fresh Phase 2 finalized evidence:
 
-| Field | Recorded value |
+| Field | Evidence |
 | --- | --- |
 | Program account | `cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG` |
 | ProgramData | `AUh8bm2XsMfex3KjYGcM3G4uBqUNSDw6HEhWaWMYnyPH` |
 | ProgramData derivation bump | `253` |
-| Finalized capture slot | `435141378` |
+| Finalized capture slot | `435283743` |
 | API version | `4.1.0` |
 | Deployment slot | `428936648` |
 | Observed upgrade authority | `JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd` |
-| Fixture | `tests/fixtures/cp_amm_live_deploy-428936648_capture-435141378.so` |
+| Upgradeable-loader metadata boundary | `45` bytes, parsed with the pinned Anchor/Solana loader state |
+| Fixture | `tests/fixtures/cp_amm_live_deploy-428936648_capture-435283743.so` |
 | Size | `2,174,352` bytes |
 | SHA-256 | `16eeb0c2f116a0b43849f8de2422c915fea2e35d47fbe3bf705cb95570f1ebfb` |
-| Raw response | `tests/fixtures/snapshots/meteora-mainnet-finalized-435141378.response.json` |
-| Raw response SHA-256 | `09241d6a53f5997d0c9d0e059bba836689c148f875ee3df966c1519fd2b8a3bb` |
+| Request | `tests/fixtures/snapshots/meteora-mainnet-finalized-435283743.request.json`, SHA-256 `91636b6af3221c6da5ab61aa0da2b13ff1974bd7004a60654893a6c9b271419b` |
+| Raw response | `tests/fixtures/snapshots/meteora-mainnet-finalized-435283743.response.json`, SHA-256 `79026e6f5ad501a507997e1ceb7418a03411ef44fad33c8a08e64c4c263c65db` |
+| Decoded evidence | `tests/fixtures/snapshots/meteora-mainnet-finalized-435283743.decoded.json`, SHA-256 `bcfb0f59778444303d0a1c6dedb812d91b769538fdd00b2125b085e66c20e111` |
+| Program-account data SHA-256 | `d89bd2858dbb1cb6a191743f008b38d58d43247b77c2a3705694aef3c0aada66` |
+| ProgramData-account data SHA-256 | `799087473df1cc71fb95ae0eee3086deaed94264f8732c9cf479fc5af65fc2b1` |
 | Program-show cross-check SHA-256 | `f934c3ce87f509a4dbb014daa5381160aac1e202f87efb0d063729ee17d4befd` |
+| Decoder | `tests/src/bin/decode_meteora_snapshot.rs`, SHA-256 `80f0a424974c3dadc970f01620d5f0780966365585fa2fd3510037207e78455e` |
 
-The inherited deployed ELF differs from the source-built fixture and is
-650,632 bytes larger. This is valid historical orientation, but v3.0 requires
-a fresh finalized program/ProgramData capture and a separately named pinned
-fixture in Phase 2.
+The decoder parsed both upgradeable-loader states, derived and matched the
+ProgramData address, extracted the ELF after the parsed 45-byte metadata
+boundary, and reproduced the decoded JSON deterministically. An independent
+Agave 3.1.10 program dump was byte-identical to the response extraction. The
+deployed ELF differs from the source-built fixture first at one-based byte 41
+and is 650,632 bytes larger. The preserved final capture check is
+`.codex-logs/v3-phase2-meteora-capture/final-check.log`, SHA-256
+`e7e67246a2142c84ee697f635d18fbff31ef15b5455233c48dc95047e3dda500`,
+exit `0`.
 
 The deployed program remains upgradeable unless the fresh ProgramData state
 proves otherwise. Its current upgrade authority can change program behavior
@@ -393,10 +416,21 @@ freeze authority: None
 extensions:       none
 ```
 
-Phase 1 source audit observed raw mint-data SHA-256
-`b0f919425a529f4971ef8dabd535aec34947d5c8c4885df80dae91635b98c5f3`.
-Phase 2 must preserve a same-context finalized WSOL mint/badge response and
-independently decode the bytes before this becomes final capture evidence.
+Phase 2 captured the mint and badge sentinel in one finalized
+`getMultipleAccounts` response:
+
+| Field | Evidence |
+| --- | --- |
+| Finalized slot / API | `435282892` / `4.1.0` |
+| Request | `tests/fixtures/snapshots/wsol-mainnet-finalized-435282892.request.json`, SHA-256 `f1723e0827a1ecdd457634100d8633586c0bf7f0c74a686ffe8c321ffd280936` |
+| Response | `tests/fixtures/snapshots/wsol-mainnet-finalized-435282892.response.json`, SHA-256 `4b164f0112f2e6b1727fed8659d775046393038a60e687ae246b98eee5ec3a33` |
+| Decoded evidence | `tests/fixtures/snapshots/wsol-mainnet-finalized-435282892.decoded.json`, SHA-256 `b3fc526340993ff3721536919f53f3d37db31da569af3817fe2db3accfafd631` |
+| Decoder | `tests/src/bin/decode_wsol_snapshot.rs`, SHA-256 `03ff9af80bf6d5bb370ec9b039058e57012eaa05d63884d04b0d4fd2595c9438` |
+| Mint account metadata | owner legacy Token Program; executable `false`; lamports `1,624,669,089,593`; rent epoch `u64::MAX`; space `82` |
+| Raw mint-data SHA-256 | `b0f919425a529f4971ef8dabd535aec34947d5c8c4885df80dae91635b98c5f3` |
+
+The pinned decoder independently confirmed the complete profile above and
+reproduced the decoded file byte-for-byte.
 
 ## WSOL badge sentinel
 
@@ -413,9 +447,9 @@ initializer therefore requires this canonical sentinel address in token-B
 remaining-account position, but no initialized TokenBadge data for WSOL.
 Pinned badge creation rejects supported mints.
 
-The Phase 1 source audit observed the sentinel account absent in a provisional
-same-context finalized response at slot `435277768`. Phase 2 must recapture and
-commit the exact response.
+The sentinel account is absent in the same finalized response as the canonical
+WSOL mint at slot `435282892`. The pinned decoder derived the exact address and
+bump and recorded `initializedBadgeDataRequired = false`.
 
 ## Canonical protocol-authority WSOL ATA
 
@@ -465,9 +499,8 @@ is_native: bytes 109..121, COption<u64>
 ```
 
 `is_native = Some(reserve)` marks a native WSOL account and stores its
-rent-exempt reserve. The provisional Phase 1 runtime observation for 165 bytes
-is `2,039,280` lamports; this exact numeric value is **Pending Phase 2 runtime
-proof**.
+rent-exempt reserve. Agave 3.1.10 returned an exact 165-byte account reserve of
+`2,039,280` lamports in the Phase 2 runtime proof.
 
 Native-account initialization sets:
 
@@ -492,20 +525,21 @@ accounting. Positive unsynchronized surplus is harmless. Native token transfer
 changes synchronized raw amount and lamports together and therefore preserves
 pre-existing unsynchronized surplus.
 
-## WSOL capture fields required in Phase 2
+## WSOL runtime evidence
 
-The committed Phase 2 evidence must contain:
-
-- finalized endpoint class and shared context slot;
-- exact request and response;
-- owner, executable flag, lamports, rent epoch, space, and raw bytes;
-- raw mint-data SHA-256;
-- pinned-library decoded mint fields;
-- canonical badge-sentinel derivation and lookup result;
-- canonical ATA derivation;
-- runtime-created native WSOL source proof;
-- transfer, `sync_native`, positive unsynchronized-surplus, underbacking,
-  invalid-reserve, and non-native results.
+Pinned Agave 3.1.10 exposed the canonical native mint without a preload.
+`.codex-logs/run-v3-phase2-wsol-runtime.sh` created the canonical
+protocol-authority WSOL ATA, funded it with lamports, synchronized the raw
+amount, added `777,777` unsynchronized lamports, and transferred another
+`3,000,000` native units from a runtime-created donor account. The final
+synchronized amount was `23,000,000`; the unsynchronized surplus remained
+`777,777`. Focused support cases accepted exact backing and positive surplus
+and independently rejected an encoded reserve mismatch, underbacking, and
+non-native state. The runtime required the encoded reserve to equal Agave's
+rent-exemption result. The corrected local runtime log is
+`.codex-logs/v3-phase2-wsol-runtime.log`, SHA-256
+`7d5e84e1b1acd8553b56a427879c74303c07e0f1deb6f318571e5879169d74c3`,
+exit `0`.
 
 ## Local deterministic base fixtures
 
@@ -520,6 +554,11 @@ Their committed JSON SHA-256 values at the v3.0 start are respectively
 `83b67810450fb6a947b8b220ac5f21dec1fcb89034cc7041abb6d67e9b6215cd`
 and `bdffb3b6b8e28946475161f15cec3aeb99ac9e926360f0b58560d404683b637a`.
 
+Phase 2 regenerated both files byte-for-byte, passed the two generator tests,
+and passed seven focused fixture, PDA, WSOL-profile, and native-account support
+tests. Static WSOL token-account fixtures are intentionally absent; canonical
+WSOL ATAs and donor accounts are created by the pinned runtime path.
+
 The final fixture set must also exercise:
 
 - legacy base;
@@ -531,13 +570,19 @@ The final fixture set must also exercise:
 
 ## Phase 2 exit evidence
 
-Phase 2 is complete only when:
-
-- the source fixture and IDL are freshly rebuilt and byte-compared;
-- a fresh finalized deployed-program/ProgramData capture and ELF are committed;
-- a finalized WSOL mint/sentinel response and pinned decode are committed;
-- exact WSOL native-account semantics are exercised locally;
-- former-quote-only active fixtures and checks are removed;
-- the retained base-mint fixtures regenerate and validate deterministically;
-- every command, status, path, slot, address, size, and hash is recorded in
-  `STATUS.md`.
+All Phase 2 exit requirements are represented by exact artifacts above. The
+Phase 2 form of `scripts/verify-meteora-wsol.sh`, SHA-256
+`5f070de95acb7ff71abbeeed3966641fb3ae6a9698783fd7a90a3395fbfe3487`,
+verifies the exact manifest/lockfile graph; every captured hash, request shape,
+and decoded field; source ELF/IDL hashes; retained base fixtures; deterministic
+regeneration; decoder and seven support tests; and strict Clippy. It also
+starts a fresh isolated Agave 3.1.10 ledger after checking its complete port
+range, generates an isolated payer, runs the native WSOL proof, stops that
+validator, checks exact acceptance counts `300/0/300`, checks exactly seven
+broad test declarations, checks absence of all 16 superseded artifacts, and
+checks whitespace. It printed
+`PHASE2_METEORA_WSOL_EVIDENCE_OK` and exited `0`; the preserved log is
+`.codex-logs/v3-phase2-verifier.log`, SHA-256
+`fb9682bdc0c041df9915e01742258de6a02a82fcbfaa19c43342c60aa119d644`.
+The script remains the single evolving verification entry point and must gain
+the later Phase 3–10 gates before final acceptance.

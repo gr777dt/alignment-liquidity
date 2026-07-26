@@ -1,0 +1,15 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "getMultipleAccounts",
+  "params": [
+    [
+      "So11111111111111111111111111111111111111112",
+      "8dnhmayAP3LA957YgSdP3Nw48ZJM6C4248qfFeyfnxTP"
+    ],
+    {
+      "encoding": "base64",
+      "commitment": "finalized"
+    }
+  ]
+}

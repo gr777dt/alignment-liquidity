@@ -70,48 +70,54 @@ pub fn assert_unsupported_mint_and_badge_loaded(rpc_client: &RpcClient) -> Suppo
 #[cfg(test)]
 mod tests {
     use alignment_liquidity::features::meteora::{
-        mint::inspect_mint, pda::find_meteora_token_badge, validation::validate_mint_and_badge,
+        pda::find_meteora_token_badge, validation::validate_mint_and_badge,
     };
-    use anchor_lang::{prelude::AccountInfo, system_program};
-    use solana_pubkey::{pubkey, Pubkey};
+    use anchor_lang::{
+        prelude::AccountInfo,
+        solana_program::{program_option::COption, program_pack::Pack},
+        system_program,
+    };
+    use spl_token::state::Mint;
 
-    const PUMP_MINT: Pubkey = pubkey!("pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn");
-    const PUMP_BADGE: Pubkey = pubkey!("J6ZTErt5Lg9wT5P9o7GDnSN9eQnbQ52gAbGqTJmMMey");
-    const PUMP_MINT_BYTES: &[u8; 474] = include_bytes!("../../fixtures/pump_mint.bin");
+    use crate::support::constants::{
+        LEGACY_TOKEN_PROGRAM, WSOL_BADGE_SENTINEL, WSOL_BADGE_SENTINEL_BUMP, WSOL_DECIMALS,
+        WSOL_MINT,
+    };
 
     #[test]
-    fn finalized_pump_snapshot_requires_the_absent_canonical_badge() {
-        let token_program = spl_token_2022::ID;
-        let mut mint_lamports = 8_276_749_021;
-        let mut mint_data = PUMP_MINT_BYTES.to_vec();
+    fn canonical_wsol_profile_accepts_the_exact_absent_badge_sentinel() {
+        let mut mint_lamports = 1;
+        let mut mint_data = vec![0_u8; Mint::LEN];
+        Mint::pack(
+            Mint {
+                mint_authority: COption::None,
+                supply: 0,
+                decimals: WSOL_DECIMALS,
+                is_initialized: true,
+                freeze_authority: COption::None,
+            },
+            &mut mint_data,
+        )
+        .unwrap();
         let mint_account = AccountInfo::new(
-            &PUMP_MINT,
+            &WSOL_MINT,
             false,
             false,
             &mut mint_lamports,
             &mut mint_data,
-            &token_program,
+            &LEGACY_TOKEN_PROGRAM,
             false,
         );
 
-        let inspection = inspect_mint(&mint_account, &token_program)
-            .expect("the exact finalized PUMP mint bytes must decode");
-        assert_eq!(inspection.decimals, 6);
-        assert_eq!(inspection.extension_flags, 802_816);
-        assert!(inspection.has_non_disabled_transfer_hook);
-        assert!(inspection.requires_badge);
+        let (derived_badge, bump) = find_meteora_token_badge(&WSOL_MINT);
+        assert_eq!(derived_badge, WSOL_BADGE_SENTINEL);
+        assert_eq!(bump, WSOL_BADGE_SENTINEL_BUMP);
 
-        let (derived_badge, bump) = find_meteora_token_badge(&PUMP_MINT);
-        assert_eq!(derived_badge, PUMP_BADGE);
-        assert_eq!(bump, 255);
-
-        // A missing runtime account is represented as the canonical address
-        // with zero lamports, empty data, and System Program ownership.
         let system_owner = system_program::ID;
         let mut badge_lamports = 0;
         let mut badge_data = [];
         let badge_account = AccountInfo::new(
-            &PUMP_BADGE,
+            &WSOL_BADGE_SENTINEL,
             false,
             false,
             &mut badge_lamports,
@@ -119,18 +125,17 @@ mod tests {
             &system_owner,
             false,
         );
-        let actual = validate_mint_and_badge(&mint_account, &token_program, &badge_account)
-            .expect_err("badge-required PUMP must reject an absent canonical badge");
-        match actual {
-            anchor_lang::error::Error::AnchorError(actual) => {
-                assert_eq!(actual.error_name, "MissingTokenBadge");
-                assert_eq!(actual.error_code_number, 6020);
-                assert_eq!(
-                    actual.error_msg,
-                    "A required canonical Meteora token badge is missing"
-                );
-            }
-            other => panic!("expected MissingTokenBadge Anchor error, got {other:?}"),
-        }
+        let inspection =
+            validate_mint_and_badge(&mint_account, &LEGACY_TOKEN_PROGRAM, &badge_account)
+                .expect("canonical legacy WSOL must not require initialized badge data");
+        assert_eq!(inspection.token_program, LEGACY_TOKEN_PROGRAM);
+        assert_eq!(inspection.decimals, WSOL_DECIMALS);
+        assert_eq!(inspection.extension_flags, 0);
+        assert!(!inspection.requires_badge);
+        assert!(!inspection.has_non_disabled_transfer_hook);
+        assert_eq!(
+            inspection.profile(),
+            alignment_liquidity::features::launch::MintProfile::legacy()
+        );
     }
 }

@@ -10,6 +10,22 @@ pub const CP_AMM_POOL_AUTHORITY: Pubkey =
 pub const CP_AMM_EVENT_AUTHORITY: Pubkey =
     solana_pubkey::pubkey!("3rmHSu74h1ZcmAisVcWerTCiRDQbUrBKmcwptYGjHfet");
 
+pub const LEGACY_TOKEN_PROGRAM: Pubkey =
+    solana_pubkey::pubkey!("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+pub const WSOL_MINT: Pubkey = solana_pubkey::pubkey!("So11111111111111111111111111111111111111112");
+pub const WSOL_DECIMALS: u8 = 9;
+pub const PROTOCOL_CONFIG: Pubkey =
+    solana_pubkey::pubkey!("522eYq37xfNsBW41zya4uX9EfVfff9sizcpmytkSdx6a");
+pub const PROTOCOL_AUTHORITY: Pubkey =
+    solana_pubkey::pubkey!("6zdt5QKZiy2S5ZZWYREhYhLstWYMCp2KgMgR8VSbpssN");
+pub const PROTOCOL_AUTHORITY_WSOL_ATA: Pubkey =
+    solana_pubkey::pubkey!("5kWrJitzjaHujeNZ6szWmqSkWBScwWdWoKEyRxDVbRgK");
+pub const WSOL_BADGE_SENTINEL: Pubkey =
+    solana_pubkey::pubkey!("8dnhmayAP3LA957YgSdP3Nw48ZJM6C4248qfFeyfnxTP");
+pub const PROTOCOL_CONFIG_BUMP: u8 = 248;
+pub const PROTOCOL_AUTHORITY_BUMP: u8 = 255;
+pub const WSOL_BADGE_SENTINEL_BUMP: u8 = 255;
+
 pub const FIXTURE_AUTHORITY: Pubkey =
     solana_pubkey::pubkey!("DDcVPDdHQVGWdsDoTZWmTtgeT2sBKtDCfZyGHwvFBG2S");
 pub const UNSUPPORTED_TOKEN_2022_MINT: Pubkey =

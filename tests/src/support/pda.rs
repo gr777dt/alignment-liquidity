@@ -72,8 +72,10 @@ pub fn associated_token_account(owner: &Pubkey, mint: &Pubkey, token_program: &P
 mod tests {
     use super::*;
     use crate::support::constants::{
-        CP_AMM_EVENT_AUTHORITY, CP_AMM_POOL_AUTHORITY, UNSUPPORTED_TOKEN_2022_BADGE,
-        UNSUPPORTED_TOKEN_2022_MINT,
+        CP_AMM_EVENT_AUTHORITY, CP_AMM_POOL_AUTHORITY, LEGACY_TOKEN_PROGRAM, PROTOCOL_AUTHORITY,
+        PROTOCOL_AUTHORITY_BUMP, PROTOCOL_AUTHORITY_WSOL_ATA, PROTOCOL_CONFIG,
+        PROTOCOL_CONFIG_BUMP, UNSUPPORTED_TOKEN_2022_BADGE, UNSUPPORTED_TOKEN_2022_MINT,
+        WSOL_BADGE_SENTINEL, WSOL_BADGE_SENTINEL_BUMP, WSOL_MINT,
     };
 
     #[test]
@@ -88,5 +90,24 @@ mod tests {
             token_badge(&UNSUPPORTED_TOKEN_2022_MINT).0,
             UNSUPPORTED_TOKEN_2022_BADGE
         );
+    }
+
+    #[test]
+    fn frozen_protocol_and_wsol_addresses_match_derivations() {
+        let (config, config_bump) = protocol_config();
+        assert_eq!(config, PROTOCOL_CONFIG);
+        assert_eq!(config_bump, PROTOCOL_CONFIG_BUMP);
+
+        let (authority, authority_bump) = protocol_authority(&config);
+        assert_eq!(authority, PROTOCOL_AUTHORITY);
+        assert_eq!(authority_bump, PROTOCOL_AUTHORITY_BUMP);
+        assert_eq!(
+            associated_token_account(&authority, &WSOL_MINT, &LEGACY_TOKEN_PROGRAM),
+            PROTOCOL_AUTHORITY_WSOL_ATA
+        );
+
+        let (sentinel, sentinel_bump) = token_badge(&WSOL_MINT);
+        assert_eq!(sentinel, WSOL_BADGE_SENTINEL);
+        assert_eq!(sentinel_bump, WSOL_BADGE_SENTINEL_BUMP);
     }
 }

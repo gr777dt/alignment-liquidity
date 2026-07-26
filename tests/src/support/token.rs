@@ -16,6 +16,77 @@ pub struct TokenAccountView {
     pub state: u8,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct NativeTokenAccountView {
+    pub token: TokenAccountView,
+    pub native_reserve: u64,
+    pub lamports: u64,
+    pub unsynchronized_lamport_surplus: u64,
+}
+
+pub fn decode_native_token_account(
+    data: &[u8],
+    lamports: u64,
+    expected_native_reserve: u64,
+) -> SupportResult<NativeTokenAccountView> {
+    let account = spl_token::state::Account::unpack(data)
+        .map_err(|error| -> SupportError { Box::new(error) })?;
+    if account.state != spl_token::state::AccountState::Initialized {
+        return Err("native token account is not initialized".into());
+    }
+    let native_reserve = match account.is_native {
+        anchor_lang::solana_program::program_option::COption::Some(reserve) => reserve,
+        anchor_lang::solana_program::program_option::COption::None => {
+            return Err("token account is not native".into());
+        }
+    };
+    if native_reserve != expected_native_reserve {
+        return Err(format!(
+            "native token account reserve {native_reserve} differs from expected {expected_native_reserve}"
+        )
+        .into());
+    }
+    let synchronized_backing = native_reserve
+        .checked_add(account.amount)
+        .ok_or("native reserve plus amount overflow")?;
+    let unsynchronized_lamport_surplus = lamports
+        .checked_sub(synchronized_backing)
+        .ok_or("native token account is underbacked")?;
+
+    Ok(NativeTokenAccountView {
+        token: TokenAccountView {
+            mint: account.mint,
+            authority: account.owner,
+            amount: account.amount,
+            state: account.state as u8,
+        },
+        native_reserve,
+        lamports,
+        unsynchronized_lamport_surplus,
+    })
+}
+
+pub fn read_native_token_account(
+    rpc: &RpcClient,
+    address: &Pubkey,
+) -> SupportResult<NativeTokenAccountView> {
+    let account = rpc
+        .get_account(address)
+        .map_err(|error| -> SupportError { Box::new(error) })?;
+    if account.owner != spl_token::ID {
+        return Err(format!(
+            "native token account {address} has owner {}, expected {}",
+            account.owner,
+            spl_token::ID
+        )
+        .into());
+    }
+    let expected_native_reserve = rpc
+        .get_minimum_balance_for_rent_exemption(spl_token::state::Account::LEN)
+        .map_err(|error| -> SupportError { Box::new(error) })?;
+    decode_native_token_account(&account.data, account.lamports, expected_native_reserve)
+}
+
 pub fn read_token_account(
     rpc: &RpcClient,
     address: &Pubkey,
@@ -153,4 +224,75 @@ pub fn mint_to(
 
     send_transaction(rpc, payer, &[instruction], &[mint_authority as &dyn Signer])
         .map_err(|error| -> SupportError { Box::new(error) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use anchor_lang::solana_program::program_option::COption;
+    use spl_token::state::{Account, AccountState};
+
+    fn native_data(amount: u64, reserve: Option<u64>) -> [u8; Account::LEN] {
+        let mut data = [0_u8; Account::LEN];
+        Account::pack(
+            Account {
+                mint: spl_token::native_mint::ID,
+                owner: Pubkey::new_unique(),
+                amount,
+                delegate: COption::None,
+                state: AccountState::Initialized,
+                is_native: reserve.map_or(COption::None, COption::Some),
+                delegated_amount: 0,
+                close_authority: COption::None,
+            },
+            &mut data,
+        )
+        .unwrap();
+        data
+    }
+
+    #[test]
+    fn native_account_backing_and_surplus_are_separate() {
+        let reserve = 2_039_280;
+        let amount = 10_000;
+        let surplus = 777;
+        let decoded = decode_native_token_account(
+            &native_data(amount, Some(reserve)),
+            reserve + amount + surplus,
+            reserve,
+        )
+        .unwrap();
+        assert_eq!(decoded.native_reserve, reserve);
+        assert_eq!(decoded.token.amount, amount);
+        assert_eq!(decoded.unsynchronized_lamport_surplus, surplus);
+    }
+
+    #[test]
+    fn native_account_rejects_invalid_reserve() {
+        let expected_reserve = 2_039_280;
+        let encoded_reserve = expected_reserve + 1;
+        let amount = 10_000;
+        assert!(decode_native_token_account(
+            &native_data(amount, Some(encoded_reserve)),
+            encoded_reserve + amount,
+            expected_reserve,
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn native_account_rejects_underbacking_and_non_native_state() {
+        let reserve = 2_039_280;
+        let amount = 10_000;
+        assert!(decode_native_token_account(
+            &native_data(amount, Some(reserve)),
+            reserve + amount - 1,
+            reserve,
+        )
+        .is_err());
+        assert!(
+            decode_native_token_account(&native_data(amount, None), reserve + amount, reserve,)
+                .is_err()
+        );
+    }
 }

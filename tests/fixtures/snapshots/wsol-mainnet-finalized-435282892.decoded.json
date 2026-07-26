@@ -1,0 +1,85 @@
+{
+  "meteoraBadgeSentinel": {
+    "account": null,
+    "accountIndex": 1,
+    "address": "8dnhmayAP3LA957YgSdP3Nw48ZJM6C4248qfFeyfnxTP",
+    "bump": 255,
+    "initializedBadgeDataRequired": false,
+    "lookupResult": "absent",
+    "program": "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG",
+    "reason": "pinned Meteora mint validation accepts initialized legacy SPL Token mints before badge data",
+    "seeds": [
+      "token_badge",
+      "So11111111111111111111111111111111111111112"
+    ]
+  },
+  "requestedAccounts": [
+    "So11111111111111111111111111111111111111112",
+    "8dnhmayAP3LA957YgSdP3Nw48ZJM6C4248qfFeyfnxTP"
+  ],
+  "rpc": {
+    "commitment": "finalized",
+    "context": {
+      "apiVersion": "4.1.0",
+      "slot": 435282892
+    },
+    "encoding": "base64",
+    "endpointClass": "unauthenticated public Solana mainnet-beta JSON-RPC endpoint",
+    "method": "getMultipleAccounts",
+    "oneResponseForBothAccounts": true
+  },
+  "schemaVersion": 1,
+  "wrapperDerivations": {
+    "canonicalProtocolWsolAta": {
+      "address": "5kWrJitzjaHujeNZ6szWmqSkWBScwWdWoKEyRxDVbRgK",
+      "associatedTokenProgram": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+      "bump": 255,
+      "mint": "So11111111111111111111111111111111111111112",
+      "owner": "6zdt5QKZiy2S5ZZWYREhYhLstWYMCp2KgMgR8VSbpssN",
+      "seeds": [
+        "6zdt5QKZiy2S5ZZWYREhYhLstWYMCp2KgMgR8VSbpssN",
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "So11111111111111111111111111111111111111112"
+      ],
+      "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    },
+    "config": {
+      "address": "522eYq37xfNsBW41zya4uX9EfVfff9sizcpmytkSdx6a",
+      "bump": 248,
+      "seeds": [
+        "config"
+      ]
+    },
+    "program": "EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv",
+    "protocolAuthority": {
+      "address": "6zdt5QKZiy2S5ZZWYREhYhLstWYMCp2KgMgR8VSbpssN",
+      "bump": 255,
+      "seeds": [
+        "protocol_authority",
+        "522eYq37xfNsBW41zya4uX9EfVfff9sizcpmytkSdx6a"
+      ]
+    }
+  },
+  "wsolMint": {
+    "accountIndex": 0,
+    "address": "So11111111111111111111111111111111111111112",
+    "dataLength": 82,
+    "executable": false,
+    "lamports": "1624669089593",
+    "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "profile": {
+      "decimals": 9,
+      "extensions": [],
+      "freezeAuthority": null,
+      "initialized": true,
+      "layout": "legacy SPL Token Mint",
+      "mintAuthority": null,
+      "supply": "0",
+      "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    },
+    "rawDataBase64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "rawDataSha256": "b0f919425a529f4971ef8dabd535aec34947d5c8c4885df80dae91635b98c5f3",
+    "rentEpoch": "18446744073709551615",
+    "space": 82
+  }
+}
