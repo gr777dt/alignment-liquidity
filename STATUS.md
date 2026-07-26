@@ -2177,6 +2177,16 @@ lamport surplus.
   `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
   Rust format, all four affected shell syntax checks, and `git diff --check`
   also exited `0`.
+- The first primary-canary tmux launch command exited `1` before creating a
+  tmux window. Classification: local tool invocation environment. Narrow
+  cause: `command -v anchor` did not resolve Anchor in the non-interactive
+  shell, although the pinned repository tool remained present. Correction:
+  use the existing explicit pinned path
+  `/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor`.
+  The smallest proof, that path with `--version` plus an executable-file
+  check, exited `0` and printed `anchor-cli 1.0.2` /
+  `PHASE10_PINNED_ANCHOR_PATH_OK`. The corrected primary canary rerun follows
+  on the next clean local commit.
 
 ## In progress
 
