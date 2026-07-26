@@ -42,8 +42,13 @@ The matching IDL artifact commit remains
 
 Phase 2 adds only direct test-decoder declarations for versions already
 resolved in the workspace graph: `base64 =0.22.1`, `serde_json =1.0.151`, and
-`sha2 =0.10.9`. The test-manifest SHA-256 is
-`42356e7afbf061dbcec5761766eda2c77ee37f8824229d19cd08b409013f3dbb`;
+`sha2 =0.10.9`. Phase 8 additionally enables the existing `no-entrypoint`
+feature on the exact direct test dependencies `spl-associated-token-account
+8.0.0`, `spl-token 9.0.0`, and `spl-token-2022 10.0.0` so native host tests
+link consistently on Linux. Default features remain enabled, including
+Token-2022 `zk-ops`; versions and `Cargo.lock` are unchanged. The
+test-manifest SHA-256 is
+`aa117c4818e5fcfcb36ab41fbb7040c01220c3ecfd53b6a7dbca729f5345b178`;
 no unrelated dependency was upgraded.
 
 ### Phase 8 hosted-runner tool artifacts

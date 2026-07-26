@@ -34,7 +34,7 @@ assert_sha256 \
   490f0e4fc4dd9ab0b48d7a60d689b12fde32b822ad1b535eb668c6d4cfcde197 \
   Cargo.lock
 assert_sha256 \
-  42356e7afbf061dbcec5761766eda2c77ee37f8824229d19cd08b409013f3dbb \
+  aa117c4818e5fcfcb36ab41fbb7040c01220c3ecfd53b6a7dbca729f5345b178 \
   tests/Cargo.toml
 assert_sha256 \
   03ff9af80bf6d5bb370ec9b039058e57012eaa05d63884d04b0d4fd2595c9438 \
