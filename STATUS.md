@@ -21,39 +21,49 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-Exact local Phase 10 evidence checkpoint:
-`85ab081c03707b6d3d8d79d6fb97fdbef9a4472c`, tree
-`3ebe1a49f7b47fb43aaf616604d3d96b3c23e53d`, parent
-`14700bf7c03a0fbedd639361099fb4f1bdacb7ff`.
+Exact Phase 10 verification parent checkpoint:
+`ad61c22bf7b832a1186a2c172cd5d83c00d14663`, tree
+`efc8f1923d1edc4fbdfd449467768cf3e7364c14`, parent
+`85ab081c03707b6d3d8d79d6fb97fdbef9a4472c`.
 
 The commit and its Phase 10 ancestors use author and committer
-`gr777dt <302641503+gr777dt@users.noreply.github.com>`. This checkpoint records
-the corrected-release canary evidence and passed the complete development
-verifier plus a separately captured primary-key canary while clean. The current
-working tree updates only `STATUS.md` with those results. The remote branch
-remains at Phase 9 commit
-`e52a9ed8308a76ae2acc46d81e4ebba967c73e94`; all Phase 10 work is local and
-publication is not authorized.
+`gr777dt <302641503+gr777dt@users.noreply.github.com>`. This checkpoint passed
+the complete development verifier, a new complete fresh-clone verifier,
+artifact comparison, final history/scope audit, and three independent release,
+canary, and status/acceptance reviews. The current working tree changes only
+`ACCEPTANCE.md` and `STATUS.md` to record the resulting `292/300` locally
+supportable acceptance state. The commit containing this record is the intended
+local release candidate and must receive the same complete development and
+fresh-clone verification before local handoff. The remote branch remains at
+Phase 9 commit `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`; all Phase 10 work is
+local and publication is not authorized. A Git commit cannot contain its own
+hash, so the exact hash/tree of the commit containing this record are bound by
+the post-commit verifier logs and local handoff report rather than asserted
+inside this parent-checkpoint record.
 
 ## Phase
 
 Phase 10 — freeze and handoff. Phase 9 is closed on exact published commit
-`e52a9ed8308a76ae2acc46d81e4ebba967c73e94`: the isolated review has no
+`e52a9ed8308a76ae2acc46d81e4ebba967c73e94`: the separate review has no
 unresolved Critical, High, Medium, or Low finding; complete development and
 fresh clean-clone verification pass; and hosted run `30213925614`, job
 `89824690052`, passed the sole canonical workflow on that exact commit.
+
 The operator supplied the Phase 10 release/canary values. A fresh local-only
 canary authority was generated, and the primary deployed-fixture canary passed
 with an exact measured initialization rent debit of `22,606,080` lamports.
-The release manifest and its deterministic validator are implemented and pass
-locally. The review-corrected package, exact-commit primary-authority local
-canary, and complete development verifier pass. The checklist's conditional
-local endpoint is audited as `292/300`, leaving eight publication and
-hosted-verification criteria open, but the tracked checklist correctly remains
-`0/300` until final clean-clone and review prerequisites pass. The corrected
-status commit, complete exact-candidate rerun, clean-clone proof, independent
-final reviews, checklist reconciliation, and local candidate selection remain
-in progress.
+The release manifest, deterministic validator, local canary, complete
+development verifier, complete fresh-clone verifier, artifact comparison,
+history/scope audit, and independent reviews all pass through exact checkpoint
+`ad61c22bf7b832a1186a2c172cd5d83c00d14663`.
+
+The tracked checklist now records the locally supportable endpoint:
+`292/300` completed and `8/300` unchecked. The eight open items require the
+final candidate's hosted CI result and run ID, the final 22-field completion
+report, complete Phase 10 closure, zero incomplete criteria, or the final
+freeze declaration. The local release-candidate record and complete verifier
+runs on that exact commit are in progress. The module is not yet frozen, and
+no Phase 10 publication action is authorized.
 
 ## Frozen product definition
 
@@ -2559,23 +2569,163 @@ lamport surplus.
   /
   `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`
   and print `PHASE10_ACCEPTANCE_DEFERRED_OK`.
+- Committed the corrected Phase 10 checkpoint record locally as
+  `ad61c22bf7b832a1186a2c172cd5d83c00d14663`, tree
+  `efc8f1923d1edc4fbdfd449467768cf3e7364c14`, parent
+  `85ab081c03707b6d3d8d79d6fb97fdbef9a4472c`, subject
+  `Record Phase 10 checkpoint verification`, with the required author and
+  committer identity. Only `STATUS.md` changed in that commit, and the
+  post-commit worktree was clean.
+- The complete development command on clean checkpoint `ad61c22…` exited `0`
+  and printed `METEORA_WSOL_CANONICAL_VERIFICATION_OK`. Outer log/status
+  `.codex-logs/v3-phase10-canonical-ad61c22.log` /
+  `.codex-logs/v3-phase10-canonical-ad61c22.status` have SHA-256
+  `5f5603105e9e8922a88e1a6cd89e363bd35ad93a9bb282d437458b6630a10e97`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Runtime `.codex-logs/v3-final-verification.KAZvxC` passed all `23` gates,
+  `50/50` production tests, `11/11` focused support tests, the exact seven
+  source-fixture tests in `.codex-logs/v3-phase5-source.8GpOUf`, the same
+  seven deployed-fixture tests in
+  `.codex-logs/v3-phase6-deployed.bRccHB`, all `14` metric rows, both headroom
+  requirements, local canary, clean-state checks, and port release.
+- The development checkpoint's Cargo metadata, transaction-metrics JSONL, and
+  transaction-metrics summary SHA-256 values are
+  `9c8d491959744cf2003ba08b1475f2313a21d50270b4878111557c4151211b4b`,
+  `9af4a2f1ad2e982a4c22041bdb59c6b7c3c702cb27211cd7c6127dd4ee7c8672`,
+  and
+  `61b296c21369a766cde980c7246a817de3e6b3f5d94f9a0fadd7fc4b3cdbc4e0`.
+  Minimum compute and size headroom were `7,722` and `1,314` basis points.
+  Its integrated canary used generated local-only public key
+  `G82ViNRaAyMyukYvjRzgmQqeka1xdmyEcAy37Ptx9pHE` in
+  `.codex-logs/v3-phase10-canary.T0Dww7`; validator, canary, status, and result
+  SHA-256 values are
+  `ca1d47aa243d568419516fcebffe23279f1883d111c0c6f739cc6c8e911d2ce9`,
+  `9e36319ba51d0a3eaaef88a6b64e08fb126b2a681f0a906996303ca806aa6384`,
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`,
+  and
+  `1332657104ba541eff32055f5532beaf0e0fde9840d9025134b7e2ef065a3ed4`.
+  Initialization signature
+  `4areKsgstXohmJCYRb9Ynq9LoZo6MVKsS5GK3kKqc8tk4js2SveBbPgYMi9wMmybsxB4FTAyZ4WjMMht8tDuWseR`
+  confirmed at slot `10`; later signature
+  `3uqR1qibwD79kiK2npPMNnukkRD77rdn4UgsKqAf4xziFXQFo7NWbEZhv6PwJCdvWo1C6smeSmSdCKj8yEeSr5uP`
+  confirmed at slot `11`.
+- A new clone at
+  `.codex-logs/v3-phase10-clean-ad61c22.UqHydL/repository` checked out exact
+  checkpoint/tree `ad61c22…` / `efc8f192…`, confirmed the required identity
+  and clean state, and passed the complete canonical verifier. Outer
+  log/status `.codex-logs/v3-phase10-clean-ad61c22.log` /
+  `.codex-logs/v3-phase10-clean-ad61c22.status` have SHA-256
+  `2fb3f8b163fce5a8b1ee60450615fc3e2f30be29ee7073c0d19cdd4c42697e75`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Runtime `.codex-logs/v3-final-verification.tbX3m7` passed the same `23`
+  gates, `50/50` production tests, `11/11` support tests, seven source and
+  seven deployed tests, `14` metric rows, canary, clean-state checks, and port
+  release. Clone Cargo metadata, metrics JSONL, and metric-summary SHA-256
+  values are
+  `b6850562b71eb3f2bed70d989f9cb8e6e63116bcfb07867dfc9d0df3a97d7c9c`,
+  `6187288fe96fdb5c9aa3c30ca9075f00909c483446c4e463b447722a16d32c79`,
+  and
+  `8579e9e0e35c2a7d61c815cad19bf905d9d7477fb9b6ef92ef018e8fd1708939`.
+- The clone canary used generated local-only public key
+  `HfvpaZQe2qZBZH9RijyXz72W28uEqxYvDVqJXdpPUcBx` in
+  `.codex-logs/v3-phase10-canary.KZPTDf`. Its validator, canary, status, and
+  result SHA-256 values are
+  `c68f482f3c720c5f6c6c32ade69607a033f94946eeab2767d17ce3066cf6b477`,
+  `cffadc576fe7f3b3c4dc69381d296d96aa4fd60ddfefba1e14b70a3f5e84b203`,
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`,
+  and
+  `46cbda945f7d9d0739709e76e8279494d6ebb576506cfe84b9f1d2d94bbacc2b`.
+  Initialization signature
+  `3YxkyJm6pMxehWfssSyongbRgeGVcTU7hWzRcxa7RDp3YTdhheCfWtfPG6rUHCp7xmXqeR4QTmAgGyP81A2QYvsS`
+  confirmed at slot `10`; later signature
+  `4LxtX8VwkyiB8qyqg9XcD3Ge89dfU1p2Wh8boBmdpmewf51ykrCUTGK87U3WRZVGcAGjiLkxN3ffbyM6xhygkguY`
+  confirmed at slot `11`. It measured the same `22,606,080`-lamport rent
+  debit, `2,977,393,920`-lamport remaining balance, source debits, and final
+  locked liquidity as the primary local canary.
+- The artifact audit exited `0` and printed its success marker. Log/status
+  `.codex-logs/v3-phase10-ad61-artifact-audit.log` /
+  `.codex-logs/v3-phase10-ad61-artifact-audit.status` have SHA-256
+  `ec97f78b6af326c13721d5e17b2a4e39cba69728f3de24462f609c9e13c6d198`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Development and clone wrapper ELFs are byte-identical at `699,664` bytes,
+  SHA-256
+  `e29fc1cbeb5ad0fe8ff881c333200dff9393a3cc887cd30ad800ffe2fa8767fc`.
+  Both generated IDLs and the committed IDL are byte-identical at `29,969`
+  bytes, SHA-256
+  `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+  Stable metric fields match after excluding signatures and slots; both runs
+  contain `23/23` gates, the same seven plus seven behavioral tests, exactly
+  seven broad test functions, and one workflow file.
+- The final checkpoint audit exited `0`. Log/status
+  `.codex-logs/v3-phase10-ad61-final-audit.log` /
+  `.codex-logs/v3-phase10-ad61-final-audit.status` have SHA-256
+  `0c60322d6fa75e67c98313a3c3dc6b3c89f4ce0c06f2c392b5830b6c8ffb94a6`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  It confirmed the bounded seven-commit Phase 10 history through `ad61c22…`,
+  ten acceptance-mapped changed files, required identities, one workflow/job,
+  seven broad tests, `23` STATUS headings, then-current `0/300` deferred
+  checklist, remote branch/main values, and no remote ref or tag containing
+  the local checkpoint.
+- Three independent final reviews found no release, canary, implementation,
+  artifact, history, or publication-state mismatch. Each reported one Medium
+  documentation finding: active `STATUS.md` still named `85ab081c…` and did
+  not include the completed `ad61c22…` development, clone, artifact, and
+  final-audit evidence. This current record corrects that finding. The
+  status/acceptance review independently approved the `292/8` endpoint and
+  the exact eight unchecked ordinals.
+- The final acceptance reconciliation changed only checklist marks and the two
+  summary counts relative to checkpoint `ad61c22…`. The corrected audit
+  command
+  `ruby .codex-logs/run-v3-phase10-final-acceptance.rb >
+  .codex-logs/v3-phase10-final-acceptance.log 2>&1` exited `0` and printed
+  `PHASE10_FINAL_ACCEPTANCE_OK`. Helper, log, and status SHA-256 values are
+  `7c59799cef5db07241b8391f3bc2ba12f7880632ee469466935509fb2f18a9d8`,
+  `8f399a1b48199e987301e439105cd2a917dfdbac7968c826edc8ec563944ec7d`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  It confirmed `300` total, `292` completed, `8` unchecked, open ordinals
+  `177,178,194,196,199,230,253,296`, `23` status headings, seven broad tests,
+  one workflow, and normalized checkmark/count-only changes.
+- The first final-acceptance helper attempt exited `1`; failure log/status
+  `.codex-logs/v3-phase10-final-acceptance.failure.log` /
+  `.codex-logs/v3-phase10-final-acceptance.failure.status` have SHA-256
+  `5c8f4ac1aefd1500969bc517eee12b48be9414d52ba9abe0acf01c8247fb6091`
+  /
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`.
+  Classification: local checklist audit helper. Narrow root cause: the local
+  Ruby iterator did not provide `Enumerator#filter_map`. Correction: use
+  `each_with_index` and an explicit array. The smallest rerun reached the next
+  assertion.
+- That first corrected helper attempt also exited `1`; failure log/status
+  `.codex-logs/v3-phase10-final-acceptance.failure2.log` /
+  `.codex-logs/v3-phase10-final-acceptance.failure2.status` have SHA-256
+  `4053eb6cea9e5b77140432958f58cb290887066bed273a2b590f4dde03d7dd6c`
+  /
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`.
+  Classification: local checklist audit helper. Narrow root cause: the broad
+  test counter expected obsolete `broad_test_*` names instead of the retained
+  `test_1_*` through `test_7_*` names. Correction: count the exact seven
+  retained function declarations. The final smallest rerun exited `0` with
+  the result and hashes recorded above.
 
 ## In progress
 
-- Commit the corrected current-state, exact-command, and complete-verifier
-  record. Then run the complete development and fresh clean-clone verifiers on
-  that exact corrected local candidate, complete the independent reviews, and
-  only then apply the audited `292/8` checklist endpoint.
+- Commit this `292/8` acceptance and final current-state record with the
+  required identity. Then run the complete development verifier and a new
+  complete fresh-clone verifier on that exact local release-candidate commit,
+  compare its artifacts, and perform a final read-only scope/history review.
 
 ## Remaining
 
-- Commit the corrected evidence state; run complete development and fresh
-  clean-clone verification; compare artifacts; complete independent final
-  reviews; apply the locally supportable checklist state; record the final
-  diff/history/evidence audit; and identify the local release candidate.
-  Exact-candidate publication and hosted verification remain pending separate
-  explicit authorization, so their dependent acceptance items cannot yet be
-  checked.
+- Finish the exact local-candidate development and fresh-clone reruns,
+  artifact comparison, and final read-only audit. Exact-candidate publication,
+  hosted verification and run-ID capture, final 22-field completion report,
+  `300/300` acceptance closure, and freeze remain pending separate explicit
+  authorization.
 
 ## Current blocker
 
@@ -2591,35 +2741,34 @@ default branch is not authorized.
 ## Last verified command
 
 ```text
-AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin \
-ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor \
-PHASE10_CANARY_KEYPAIR=.codex-logs/v3-phase10-canary-authority.ILlkVb/authority.json \
-PHASE10_EXPECTED_CANARY_AUTHORITY=AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi \
-bash scripts/verify-phase10-release-canary.sh \
-  > .codex-logs/v3-phase10-primary-85ab081.log 2>&1
-canary_exit=$?
-printf '%s\n' "$canary_exit" \
-  > .codex-logs/v3-phase10-primary-85ab081.status
+ruby .codex-logs/run-v3-phase10-final-acceptance.rb \
+  > .codex-logs/v3-phase10-final-acceptance.log 2>&1
+phase10_acceptance_code=$?
+printf '%s\n' "$phase10_acceptance_code" \
+  > .codex-logs/v3-phase10-final-acceptance.status
 ```
 
 ## Last verified result
 
-The explicit primary-key canary exited `0`, printed
-`PHASE10_RELEASE_CANARY_OK`, and released its ports. It used only local Agave
-state and produced no public-cluster initialization. It bound public key
-`AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi` to exact clean commit/tree
-`85ab081c03707b6d3d8d79d6fb97fdbef9a4472c` /
-`3ebe1a49f7b47fb43aaf616604d3d96b3c23e53d`. Exact funding, measured debit,
-signatures, slots, public addresses, artifact identities, result flags, log
-paths, and SHA-256 values are recorded under `Completed`.
+The final acceptance command exited `0` and printed
+`PHASE10_FINAL_ACCEPTANCE_OK`. It confirmed `300` total criteria, `292`
+completed, `8` unchecked, exact open ordinals
+`177,178,194,196,199,230,253,296`, `23` STATUS headings, seven broad tests,
+one workflow file, and normalized checkmark/count-only changes relative to
+checkpoint `ad61c22…`. Helper, log, and status SHA-256 values are
+`7c59799cef5db07241b8391f3bc2ba12f7880632ee469466935509fb2f18a9d8`,
+`8f399a1b48199e987301e439105cd2a917dfdbac7968c826edc8ec563944ec7d`,
+and
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
 
-The immediately preceding complete development verifier also exited `0`,
-passed all `23` gates, both exact seven-test suites, `14` metric rows, both
-headroom requirements, its generated-key local canary, clean-state checks, and
-port release. The acceptance audit confirmed the conditional
-`292` completed / `8` unchecked / `300` total endpoint, then restored the
-tracked checklist to `0/300` pending final clean-clone and review prerequisites.
-Exact paths, hashes, and future-open ordinals are recorded under `Completed`.
+Immediately preceding it, exact checkpoint `ad61c22…` passed complete
+development and fresh-clone verification, the artifact comparison, final
+history/scope audit, and three independent reviews. Both canonical verifier
+runs passed all `23` gates, `50/50` production tests, `11/11` focused support
+tests, the exact seven source-fixture and seven deployed-fixture tests, all
+`14` metric rows, both headroom requirements, local canaries, clean-state
+checks, and port release. Exact paths, hashes, signatures, slots, and artifact
+identities are recorded under `Completed`.
 
 Preceding Phase 9 commands also exited `0`. Hosted run `30213925614`, job `89824690052`,
 completed successfully on exact branch
@@ -3351,13 +3500,19 @@ Phase 3 canonical-verifier authority-funding correction record:
 ## Current repository state
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
-- Local HEAD and tree:
-  `85ab081c03707b6d3d8d79d6fb97fdbef9a4472c` /
-  `3ebe1a49f7b47fb43aaf616604d3d96b3c23e53d`.
-- The evidence checkpoint was clean for the complete development verifier and
-  explicit primary-key canary. The current worktree modifies only `STATUS.md`
-  for the evidence corrections; `ACCEPTANCE.md` is byte-identical to the
-  checkpoint.
+- Verification parent checkpoint and tree:
+  `ad61c22bf7b832a1186a2c172cd5d83c00d14663` /
+  `efc8f1923d1edc4fbdfd449467768cf3e7364c14`.
+- Parent: `85ab081c03707b6d3d8d79d6fb97fdbef9a4472c`.
+- The exact checkpoint was clean for the complete development and fresh-clone
+  verifiers, artifact comparison, final audit, and independent reviews.
+- Relative to that checkpoint, this record modifies only `ACCEPTANCE.md` and
+  `STATUS.md` to retain the reviewed `292/8` local endpoint and current
+  evidence state.
+- The commit containing those two record changes is the intended local release
+  candidate. Its exact commit/tree are captured by the subsequent complete
+  development and fresh-clone logs and reported in the local handoff without
+  a further tracked self-referential edit.
 - Current published and hosted-verified Phase 9 evidence commit:
   `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`
 - Current Phase 9 evidence tree:
@@ -3441,9 +3596,19 @@ Phase 3 canonical-verifier authority-funding correction record:
   `tests/src/support/transaction.rs`, and
   `scripts/verify-phase6-deployed-suite.sh`. Status-only descendant
   `e52a9ed8308a76ae2acc46d81e4ebba967c73e94` records the complete Phase 9
-  development and clean-clone evidence. The current review-correction files
-  are listed above; they have not changed any fixture, workflow, IDL,
-  lockfile, dependency version, or production Rust source.
+  development and clean-clone evidence. Relative to that Phase 9 commit, the
+  bounded Phase 10 history through `ad61c22…` changes exactly ten tracked
+  files: `RELEASE.md`, `STATUS.md`, `scripts/verify-meteora-wsol.sh`,
+  `scripts/verify-phase10-release-canary.sh`,
+  `scripts/verify-phase10-release.sh`,
+  `scripts/verify-phase4-liveness.sh`,
+  `scripts/verify-phase5-source-suite.sh`,
+  `scripts/verify-phase6-deployed-suite.sh`,
+  `tests/src/meteora_integration.rs`, and
+  `tests/src/support/transaction.rs`. The current record adds only
+  `ACCEPTANCE.md` and `STATUS.md` changes relative to `ad61c22…`; it changes no
+  fixture, workflow, IDL, lockfile, dependency version, or production Rust
+  source.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -3453,9 +3618,9 @@ Phase 3 canonical-verifier authority-funding correction record:
 - `AGENTS.md` — v3.0 working agreement, source hierarchy, fixed phase and
   verification rules.
 - `SPEC.md` — complete frozen v3.0 product and execution specification.
-- `ACCEPTANCE.md` — corrected counted 300-criterion v3.0 checklist; its tracked
-  state remains `0/300` pending final clean-clone and review evidence, while
-  its audited conditional local endpoint is `292/8`.
+- `ACCEPTANCE.md` — counted 300-criterion v3.0 checklist at the reviewed local
+  endpoint of `292` completed and `8` unchecked. The exact open ordinals are
+  `177,178,194,196,199,230,253,296`.
 - `UPSTREAM.md` — exact completed Phase 2 Meteora, WSOL, source-fixture, and
   runtime evidence; Phase 7 transaction ceiling; and Phase 8 Linux
   Anchor/Agave/platform-tools hashes plus dated Anchor IDL toolchain.
@@ -3557,9 +3722,10 @@ Phase 3 canonical-verifier authority-funding correction record:
 - `scripts/verify-phase6-deployed-suite.sh` — updated only for the exact
   changed broad-harness hash so the same seven functions and event assertions
   remain pinned for both fixtures.
-- `STATUS.md` — Phase 8 hosted closure, Phase 9 review findings, corrections,
-  development and clean-clone evidence, exact hosted success, Phase 9 closure,
-  command incidents, and current Phase 10 input state.
+- `STATUS.md` — Phase 8 hosted closure, Phase 9 review findings and hosted
+  success, complete Phase 10 release/canary evidence, checkpoint development
+  and clean-clone results, artifact hashes, reviews, checklist reconciliation,
+  remaining publication requirements, and command incidents.
 - `RELEASE.md`, `scripts/verify-phase10-release.sh`, and
   `scripts/verify-phase10-release-canary.sh` — Phase 10 release manifest,
   static release validation, local-only canary, exact public result, and
@@ -5046,6 +5212,29 @@ Phase 4 implementation and verifier review:
   afterward. The smallest rerun exited `0`, printed
   `PHASE10_ACCEPTANCE_DEFERRED_OK`, and its log/status hashes are recorded
   under `Completed`.
+- Phase 10 final checkpoint reviews, Medium, resolved — three independent
+  reviews agreed that release content, local canary behavior, raw evidence,
+  artifact identity, bounded history, workflow/test counts, and publication
+  state were consistent at `ad61c22…`. Their only Medium finding was that
+  active `STATUS.md` text still named `85ab081c…` and omitted the completed
+  `ad61c22…` development, fresh-clone, artifact, and final-audit evidence.
+  This record updates every active section and retains the exact paths,
+  hashes, test totals, canary results, remote state, and `292/8` checklist
+  result.
+- Phase 10 final acceptance audit helper incidents, resolved — the first
+  helper attempt used unavailable `Enumerator#filter_map` and exited `1`; the
+  next attempt counted obsolete broad-test names and exited `1`. Both failure
+  logs/statuses and hashes are retained under `Completed`. The corrected
+  helper uses compatible iteration and the exact `test_1_*` through
+  `test_7_*` declarations; it exited `0`, proved only intended check marks and
+  summary counts changed, and confirmed all final local checklist invariants.
+- Phase 10 final precommit review, no finding — an independent read-only
+  review confirmed exact `300/292/8` counts and open ordinals, checkmark/count
+  only acceptance changes, all `23` required STATUS headings in order, an
+  unstaged two-file scope, valid whitespace, accurate parent-checkpoint versus
+  candidate wording, unchanged remote refs, and no unsupported publication,
+  hosted-CI, completion, `300/300`, final-report, or freeze claim. It reported
+  no Critical, High, Medium, or Low finding.
 
 ## Open implementation risks
 
@@ -5066,10 +5255,11 @@ Phase 4 implementation and verifier review:
   canary rerun on the corrected clean commit pass. The generated canary public
   key is local-only; the production operational authority remains a
   deployment-time Alignment Controller authority PDA input.
-- Complete development verification passes on evidence checkpoint
-  `85ab081c…`. The current status-only correction requires a new clean
-  checkpoint and complete development plus clean-clone reruns before checklist
-  reconciliation and local release-candidate selection.
+- Complete development and fresh-clone verification, artifact comparison, and
+  final independent reviews pass on evidence checkpoint `ad61c22…`. The
+  current `ACCEPTANCE.md` / `STATUS.md` record requires the same complete
+  development and fresh-clone reruns on the resulting exact local
+  release-candidate commit before handoff.
 - Exact-candidate hosted CI remains unavailable until the user separately
   authorizes pushing the final local candidate. Consequently the final CI
   result/run-ID, zero-incomplete, and fully frozen acceptance items must remain
@@ -5077,10 +5267,9 @@ Phase 4 implementation and verifier review:
 
 ## Exact next action
 
-Commit the status-only evidence correction with the required identity, then
-run the complete development verifier on that exact clean commit. After it
-passes, run the fresh clean-clone verifier, compare artifacts, conduct the
-independent final reviews, apply the audited `292/8` checklist endpoint, and
-select the local release candidate. Do not publish it. After those local
-results pass, request separate authorization for exact-candidate push and
-hosted verification.
+Commit `ACCEPTANCE.md` and `STATUS.md` with the required identity as the local
+release candidate. Run the complete development verifier on that exact clean
+commit, then run the same verifier in a new fresh clone, byte-compare the
+artifacts, and perform the final read-only diff/history/publication-state
+review. Do not publish it. After those local results pass, request separate
+authorization for the exact-candidate push and hosted verification.
