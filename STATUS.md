@@ -21,32 +21,30 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-Exact local Phase 9 correction commit:
-`5ae530c54a0122e79f34d5a5135246255f95d923`, tree
-`5a7a66f80131677853cbe6cbc70aeb6a1e5182e0`, parent
-`92b92b8933a3e99bde9aa20acb6b5361dc1fbe68`.
+Exact published Phase 9 evidence-record commit:
+`e52a9ed8308a76ae2acc46d81e4ebba967c73e94`, tree
+`098b5b5071e379e769577c55d5d65c493fe89ee9`, parent
+`5ae530c54a0122e79f34d5a5135246255f95d923`.
 
 The commit uses author and committer
-`gr777dt <302641503+gr777dt@users.noreply.github.com>`. It contains the
-bounded Phase 9 review corrections: exact wrapper-event validation in Broad
-Tests 1 and 3, focused TransferHook, badge-layout and liquidity-boundary
-proofs, the directly affected dual-fixture harness pin, and the matching
-durable record. The complete development verifier and a new temporary
-clean-clone verifier both pass on this exact commit. The remote branch remains
-at hosted-verified Phase 8 commit
-`92b92b8933a3e99bde9aa20acb6b5361dc1fbe68`; the Phase 9 correction has not
-been published.
+`gr777dt <302641503+gr777dt@users.noreply.github.com>`. Its parent contains
+the bounded Phase 9 review corrections: exact wrapper-event validation in
+Broad Tests 1 and 3, focused TransferHook, badge-layout and
+liquidity-boundary proofs, and the directly affected dual-fixture harness pin.
+This commit records the matching development, clean-clone, artifact, metric,
+and review evidence in `STATUS.md` only. The complete development verifier
+and a new temporary clean-clone verifier pass. The remote branch now resolves
+to this exact commit.
 
 ## Phase
 
-Phase 9 — local review correction and reproduction complete. The isolated
-review has no unresolved Critical, High, Medium, or Low finding. The complete
-development verifier and fresh clean-clone verifier passed on exact correction
-commit `5ae530c54a0122e79f34d5a5135246255f95d923`. Because Phase 9 changed code
-and tests after the published Phase 8 run, one hosted canonical rerun on the
-new exact commit or its status-only closure descendant remains required before
-Phase 9 exits and Phase 10 begins. Phase 8 remains closed at published commit
-`92b92b8933a3e99bde9aa20acb6b5361dc1fbe68`, hosted run `30210775920`.
+Phase 10 — freeze and handoff. Phase 9 is closed on exact published commit
+`e52a9ed8308a76ae2acc46d81e4ebba967c73e94`: the isolated review has no
+unresolved Critical, High, Medium, or Low finding; complete development and
+fresh clean-clone verification pass; and hosted run `30213925614`, job
+`89824690052`, passed the sole canonical workflow on that exact commit.
+Phase 10 release inputs, canary evidence, final acceptance audit, final
+artifacts, and freeze record remain.
 
 ## Frozen product definition
 
@@ -2045,36 +2043,137 @@ lamport surplus.
   `f4f2fefb996648e60feba589abfaac305db705965cd9cb39b7e75467430c4b2c`,
   byte-identical artifacts, one workflow, and all required verifier port
   ranges clear.
+- Committed the Phase 9 evidence record as exact status-only commit
+  `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`, tree
+  `098b5b5071e379e769577c55d5d65c493fe89ee9`, parent
+  `5ae530c54a0122e79f34d5a5135246255f95d923`, subject
+  `Record Phase 9 verification evidence`, with exact author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`.
+- The user explicitly authorized publishing exact commit
+  `e52a9ed8308a76ae2acc46d81e4ebba967c73e94` to
+  `origin/agent/meteora-wsol-production-closure-v3` and monitoring its hosted
+  workflow. The exact buffered HTTP/1.1 push exited `0`; push log/status
+  SHA-256 values are
+  `7da936289392e83f0c023640ab7704db0705b7dd7caee776de45d67dcf2dd909`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Local Git, the remote Git ref, and the GitHub API all resolve the branch to
+  the exact authorized commit. The three-value record has SHA-256
+  `f60d16fd86e7f2e4140590ec43a311627163ccfd0353164e335ef4127f971312`.
+  No pull request, merge, tag, or default-branch change occurred.
+- GitHub Actions created and completed hosted run `30213925614` for workflow
+  `Meteora WSOL`, branch
+  `agent/meteora-wsol-production-closure-v3`, and exact head SHA
+  `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`. Run URL:
+  `https://github.com/gr777dt/alignment-liquidity/actions/runs/30213925614`.
+  Job `89824690052` ran from `2026-07-26T18:04:18Z` through
+  `2026-07-26T18:17:53Z`; every setup and canonical-verification step
+  concluded `success`, the failure-log step was skipped as intended, and the
+  run concluded `success`. The start, final, full-log, watcher, watcher-status,
+  and zero-artifact metadata SHA-256 values are
+  `28cce764896fcbc9e54d2818331ba6175d5e865583e1578ce88fb7f47977ae56`,
+  `a15f83b003ca482e4549e98c4690aac4e6848740f9949d3679743abca719a20d`,
+  `3fd30ad69d5814cc0a98dff92e3fb840be4c863e23797785462514318c16c2c9`,
+  `b1f57bfb4b00795fe69b56512b8d5f854709d6c5cf8ee089f56f28da79489170`,
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`,
+  and
+  `244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c`.
+- The independent hosted-evidence command exited `0` and printed
+  `PHASE9_HOSTED_EVIDENCE_OK`. It confirmed the exact run, job, branch, SHA,
+  tree and identity; exactly 23 final gates; `50/50` production tests;
+  `11/11` focused support tests; seven successful source-fixture tests; seven
+  successful deployed-fixture tests; 14 metric records; minimum compute and
+  size headroom of `7,722` and `1,314` basis points; exact hosted ELF and IDL
+  hashes; both final success markers; and zero retained artifacts. Its
+  helper/log/status SHA-256 values are
+  `f1285bd68b098457ec763ca153bf05ecc7e0db72def66e7555575ba8118ed40e`,
+  `0425b46629cd6f00144c156a659dc0226f4ddff23c8362653c62de472506cd7f`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  The hosted Linux ELF SHA-256 is
+  `13bfdfc9c6c8107c3485058243d7e743cc31076a2e422866c532a384c0aa5a7e`;
+  generated and committed IDL SHA-256 is
+  `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+  Hosted Cargo metadata, raw metrics, and metric-summary SHA-256 values are
+  `a538c02359a30a2426d6ec6d595ffb19922004a6a4525a421698275bd18b43d0`,
+  `966d6fddbcd875520fc7f1015bbffd14e4989867f749ef545e459567e462a62c`,
+  and
+  `31d0d939555d7fbeb752b9f16280b100a8362ce30589e2af7085f15a0acd7a71`.
+  This result closes Phase 9 and opens Phase 10.
+- The Phase 9 hosted-closure document command
+  `bash .codex-logs/run-v3-phase1-docs.sh >
+  .codex-logs/v3-phase9-hosted-closure-docs.log 2>&1` exited `0`. It
+  reconfirmed exact `300/0/300` acceptance counts, exactly seven broad tests,
+  v3.0 titles and source hierarchy, canonical WSOL constants, all 23 required
+  status headings, and a clean diff check. Helper/log/status SHA-256 values
+  are
+  `f8c15cdd483747774ea4176db975ad6cf1988e935f868e7b336c9a25104ae0cf`,
+  `b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The final Phase 9 closure-status command
+  `bash .codex-logs/run-v3-phase9-hosted-closure-status.sh >
+  .codex-logs/v3-phase9-hosted-closure-status.log 2>&1` exited `0` and
+  printed `PHASE9_HOSTED_CLOSURE_STATUS_OK`. It reconfirmed exact local and
+  remote commit/tree/identity, one-file unstaged `STATUS.md` scope, diff
+  validity, `300/0/300`, exactly seven broad tests, exactly one workflow, the
+  hosted result, zero artifacts, and both hosted and document evidence
+  statuses. Helper/log/status SHA-256 values are
+  `80de3289ec86407b2e6fe007ac5cc5be12de0d287e9c445ebba207db4b978370`,
+  `7467ef956f368ddf8cf6c9825ea18f9b121f2bef7321b6430272d8dc72574bc8`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The independent Phase 9 hosted-closure review found no Critical, High,
+  Medium, or Low issue. Informational: hosted log lines `32`, `3499`, and
+  `3511` report that pinned
+  `actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683` targets
+  Node.js 20 while GitHub ran it with Node.js 24 because Node.js 20 is
+  deprecated. Checkout and cleanup both completed successfully, so this does
+  not reopen Phase 9 or require a current workflow correction. The Phase 10
+  hosted rerun must reobserve compatibility; a later runner or action change
+  may require repinning the checkout action.
+- After recording that informational item, the Phase 9 hosted-closure document
+  and closure-status commands were rerun unchanged. Both exited `0`; the
+  document command again reported exact `300/0/300`, seven broad tests, all 23
+  headings, and a clean diff check, while the closure-status command again
+  printed `PHASE9_HOSTED_CLOSURE_STATUS_OK`. Their helper, log, and status
+  hashes remain the exact values recorded above.
 
 ## In progress
 
-- Complete the required hosted canonical rerun for the Phase 9 correction
-  after obtaining separate explicit authority to publish the new exact
-  branch commit. Local implementation, review, complete verifier, and
-  clean-clone evidence are complete.
+- Obtain the operator-selected Phase 10 deployment inputs, then produce and
+  verify the release/canary package. Phase 9 is complete.
 
 ## Remaining
 
-- Run hosted CI on the new exact Phase 9 commit or its status-only closure
-  descendant, record the result, close Phase 9, then execute the Phase 10
-  local release/canary freeze.
+- Record the intended operational-authority public key, minimum authority
+  reserve, protocol-authority prefunding target, and initialization rent
+  ceiling; execute the deployed-fixture canary; audit and complete all 300
+  acceptance items; run final development, clean-clone, and hosted
+  verification on the frozen candidate; and deliver the final report.
 
 ## Current blocker
 
-The local Phase 9 correction has no remaining implementation or reproduction
-blocker. Exact commit `5ae530c54a0122e79f34d5a5135246255f95d923`
-passes the complete development verifier and a new clean-clone verifier, with
-event-content validation, all focused proofs, both seven-test fixture suites,
-stable metric equality, and byte-identical artifacts.
+Phase 9 has no remaining blocker. Exact published commit
+`e52a9ed8308a76ae2acc46d81e4ebba967c73e94` passes hosted run
+`30213925614`, in addition to the complete development and clean-clone
+evidence recorded above.
 
-Phase 9 changed code and tests after hosted Phase 8 run `30210775920`.
-The frozen order therefore still requires a new hosted canonical run before
-Phase 9 closes and Phase 10 begins. Publishing the new exact branch commit
-requires separate explicit repository authority. The earlier authorization
-named exact commit `268ba041947abe93a54de986ad8157243947307b` and was already
-completed; it does not authorize publication of `5ae530c...` or a later
-status-only descendant. No pull request, merge, tag, or default-branch change
-is required.
+Phase 10 cannot finalize its precise deployment manifest or selected-authority
+canary until the operator provides four intentionally configurable values:
+
+- intended operational-authority public key;
+- minimum protocol-authority reserve in lamports;
+- protocol-authority prefunding target in lamports; and
+- initialization rent ceiling in lamports used to validate that funding.
+
+The operational authority and reserve are Config-bootstrap arguments, not
+frozen production constants. Required funding is operator-selected subject to
+the exact pre-operation rule
+`balance >= max_rent_debit_lamports + stored_minimum_reserve` and the
+post-operation stored-reserve requirement. Test values are evidence
+parameters, not production selections. No wallet file or private key is
+required in the repository or status record.
 
 Let `P` be the WSOL-vault prefund, `R = 2,039,280` be the pinned runtime's
 165-byte native-account rent reserve, and `D` be the initial WSOL amount
@@ -2129,41 +2228,73 @@ the literal transfer ordering.
 ## Last verified command
 
 ```text
-bash .codex-logs/run-v3-phase9-clean-clone.sh \
-  > .codex-logs/v3-phase9-clean-clone-5ae530c.log 2>&1
+gh run view 30213925614 \
+  --repo gr777dt/alignment-liquidity \
+  --json databaseId,workflowName,displayTitle,event,headBranch,headSha,status,conclusion,createdAt,startedAt,updatedAt,url,jobs \
+  > .codex-logs/v3-phase9-hosted-run-30213925614-final.json
 
-bash .codex-logs/run-v3-phase9-clean-clone-evidence.sh \
-  > .codex-logs/v3-phase9-clean-clone-evidence.log 2>&1
+gh run view 30213925614 \
+  --repo gr777dt/alignment-liquidity \
+  --log \
+  > .codex-logs/v3-phase9-hosted-run-30213925614-full.log
+
+gh api \
+  repos/gr777dt/alignment-liquidity/actions/runs/30213925614/artifacts \
+  > .codex-logs/v3-phase9-hosted-run-30213925614-artifacts.json
+
+bash .codex-logs/run-v3-phase9-hosted-evidence.sh \
+  > .codex-logs/v3-phase9-hosted-run-30213925614-evidence.log 2>&1
+
+bash .codex-logs/run-v3-phase1-docs.sh \
+  > .codex-logs/v3-phase9-hosted-closure-docs.log 2>&1
+
+bash .codex-logs/run-v3-phase9-hosted-closure-status.sh \
+  > .codex-logs/v3-phase9-hosted-closure-status.log 2>&1
 ```
 
 ## Last verified result
 
-Both commands exited `0` on exact correction commit
-`5ae530c54a0122e79f34d5a5135246255f95d923`, tree
-`5a7a66f80131677853cbe6cbc70aeb6a1e5182e0`, with required author and
-committer identity.
+Every command exited `0`. Hosted run `30213925614`, job `89824690052`,
+completed successfully on exact branch
+`agent/meteora-wsol-production-closure-v3`, exact commit
+`e52a9ed8308a76ae2acc46d81e4ebba967c73e94`, and exact tree
+`098b5b5071e379e769577c55d5d65c493fe89ee9`, with the required author and
+committer identity. The job ran from `2026-07-26T18:04:18Z` through
+`2026-07-26T18:17:53Z`. All setup and verification steps succeeded; the
+failure-artifact step was skipped and the run has zero artifacts.
 
-The new clone at
-`/Users/statius/Desktop/meteora_init_contract/.codex-logs/v3-phase9-clean-clone.yY8vsH/repository`
-passed all 23 canonical gates, all `50/50` production tests, all `11/11`
-support tests, the exact seven source-fixture and seven deployed-fixture broad
-tests, all wrapper-event assertions, all 14 metric rows and headroom checks,
-final clean-state checks, and both port-release checks. The clone and
-development stable metric fields match exactly. The `699,664`-byte ELF and
-both `29,969`-byte IDL copies are byte-identical. The outer clone log, clone
-canonical log, and status SHA-256 values are
-`e89f291cbde10e9457e448c18d472beabad81179eabaa84c9dd03f5d939e4ae9`,
-`d9aecad143e742539fd05388bf1bc16c3ecdd70d1c950153394377a53bb341db`,
+The hosted verifier passed exactly 23 gates, `50/50` production tests,
+`11/11` focused support tests, the exact seven source-fixture tests, the same
+seven deployed-fixture tests, all event assertions, all 14 transaction metric
+rows, both headroom thresholds, clean-state checks, and port release. It
+printed `FINAL_GATE_23_ALL_REQUIRED_GATES_OK` and
+`METEORA_WSOL_CANONICAL_VERIFICATION_OK`. Minimum compute and size headroom
+remain `7,722` and `1,314` basis points.
+
+The evidence helper printed `PHASE9_HOSTED_EVIDENCE_OK`. Helper, evidence log,
+evidence status, watcher log, watcher status, full log, final metadata, and
+artifact metadata SHA-256 values are
+`f1285bd68b098457ec763ca153bf05ecc7e0db72def66e7555575ba8118ed40e`,
+`0425b46629cd6f00144c156a659dc0226f4ddff23c8362653c62de472506cd7f`,
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`,
+`b1f57bfb4b00795fe69b56512b8d5f854709d6c5cf8ee089f56f28da79489170`,
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`,
+`3fd30ad69d5814cc0a98dff92e3fb840be4c863e23797785462514318c16c2c9`,
+`a15f83b003ca482e4549e98c4690aac4e6848740f9949d3679743abca719a20d`,
+and
+`244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c`.
+The hosted Linux ELF SHA-256 is
+`13bfdfc9c6c8107c3485058243d7e743cc31076a2e422866c532a384c0aa5a7e`.
+Generated and committed IDL SHA-256 is
+`ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+The final closure-status helper also passed exact local/remote state,
+one-file scope, document counts, one workflow, zero artifacts, and every
+recorded hosted evidence assertion. Its helper/log/status SHA-256 values are
+`80de3289ec86407b2e6fe007ac5cc5be12de0d287e9c445ebba207db4b978370`,
+`7467ef956f368ddf8cf6c9825ea18f9b121f2bef7321b6430272d8dc72574bc8`,
 and
 `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
-
-The evidence-summary command independently passed every recorded closure
-assertion and printed `PHASE9_CLEAN_CLONE_EVIDENCE_OK`. Its helper, log, and
-status SHA-256 values are
-`0a58e18fdece6a90654986de9bb6cb71422f6068ab765ad2f21fc11c0b96e184`,
-`9cf49a945f5b852e69c21e7f76fe3e1d8a32260996035b52af44cd82fd245d40`,
-and
-`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+This result closes Phase 9.
 
 Preceding complete development result: exact commit `5ae530c...` passed all
 23 gates and both fixture suites. Log
@@ -2853,11 +2984,15 @@ Phase 3 canonical-verifier authority-funding correction record:
 ## Current repository state
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
-- Current local Phase 9 correction commit:
+- Current published and hosted-verified Phase 9 evidence commit:
+  `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`
+- Current Phase 9 evidence tree:
+  `098b5b5071e379e769577c55d5d65c493fe89ee9`
+- Current Phase 9 evidence parent and reviewed correction commit:
   `5ae530c54a0122e79f34d5a5135246255f95d923`
-- Current local Phase 9 correction tree:
+- Reviewed Phase 9 correction tree:
   `5a7a66f80131677853cbe6cbc70aeb6a1e5182e0`
-- Current local Phase 9 correction parent:
+- Reviewed Phase 9 correction parent:
   `92b92b8933a3e99bde9aa20acb6b5361dc1fbe68`
 - Current published and hosted-verified Phase 8 commit/tree:
   `92b92b8933a3e99bde9aa20acb6b5361dc1fbe68` /
@@ -2876,9 +3011,12 @@ Phase 3 canonical-verifier authority-funding correction record:
   `d8bf2b391d105a182d8e8e7f0f8a290a8d7a37a9`
 - Current upstream:
   `origin/agent/meteora-wsol-production-closure-v3`, resolving to exact commit
-  `92b92b8933a3e99bde9aa20acb6b5361dc1fbe68`.
-- The local branch is one commit ahead of its upstream. The Phase 9 correction
-  has not been published and has no hosted run.
+  `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`.
+- Local HEAD, the Git remote ref, and the GitHub API all resolve to exact
+  commit `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`. Hosted run
+  `30213925614`, job `89824690052`, passed on that exact commit. The
+  worktree contains only the current Phase 9 closure and Phase 10 input state
+  update to `STATUS.md`; no release file exists yet.
 - Phase 8 published locked-fetch evidence-record commit:
   `141787ce8609569c77efbe6dcef252c56b107584`
 - Phase 8 published evidence-record commit:
@@ -2904,7 +3042,7 @@ Phase 3 canonical-verifier authority-funding correction record:
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`
 - Public `main`: `4121271b4ba86f4e915a90da885f06494288a905`
 - The v3 branch is published at
-  `92b92b8933a3e99bde9aa20acb6b5361dc1fbe68`. No pull request, merge, tag, or
+  `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`. No pull request, merge, tag, or
   default-branch change has occurred.
 - The Phase 8 workflow commit and its complete development and clean-clone
   evidence use exact author and committer
@@ -2928,9 +3066,12 @@ Phase 3 canonical-verifier authority-funding correction record:
   `programs/alignment-liquidity/src/features/meteora/{fee,mod,validation}.rs`,
   `tests/src/meteora_integration.rs`,
   `tests/src/support/transaction.rs`, and
-  `scripts/verify-phase6-deployed-suite.sh`. The current worktree contains
-  only this Phase 9 evidence update to `STATUS.md`; it has not changed any
-  fixture, workflow, IDL, lockfile, dependency version, or release file.
+  `scripts/verify-phase6-deployed-suite.sh`. Status-only descendant
+  `e52a9ed8308a76ae2acc46d81e4ebba967c73e94` records the complete Phase 9
+  development and clean-clone evidence. The current worktree contains only
+  the hosted Phase 9 closure and Phase 10 input state update to `STATUS.md`;
+  it has not changed any fixture, workflow, IDL, lockfile, dependency version,
+  or release file.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -3043,7 +3184,8 @@ Phase 3 canonical-verifier authority-funding correction record:
   changed broad-harness hash so the same seven functions and event assertions
   remain pinned for both fixtures.
 - `STATUS.md` — Phase 8 hosted closure, Phase 9 review findings, corrections,
-  command incidents, and current verification evidence.
+  development and clean-clone evidence, exact hosted success, Phase 9 closure,
+  command incidents, and current Phase 10 input state.
 
 No release file has changed.
 
@@ -4352,6 +4494,42 @@ Phase 4 implementation and verifier review:
   one exact workflow; clean checkouts before the status-only record; and all
   verifier port ranges clear. It reported no evidence discrepancy and changed
   no file.
+- Phase 9 hosted-evidence helper incident, resolved — the first reusable
+  helper invocation exited `2` after its metadata and zero-artifact checks
+  passed. Classification: local evidence-helper compatibility. Narrow root
+  cause: host Bash `3.2` did not expand the zero-padded `{01..23}` numeric
+  range, so the first gate count was empty. Correction: use an explicit
+  `01`–`23` gate list without changing any evidence assertion. The identical
+  smallest rerun exited `0` and printed `PHASE9_HOSTED_EVIDENCE_OK`.
+  Preserved failed helper/log/status SHA-256 values are
+  `f3bab09dfeb9153442b87596d4bec52e6f9e948c6e2ee950c7a647be37c74093`,
+  `c0aadaa4065c01128e13b70b178a73dda499bb4c05fcddf53f408697bf5fa6c2`,
+  and
+  `53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3`.
+  Corrected helper/log/status SHA-256 values are
+  `f1285bd68b098457ec763ca153bf05ecc7e0db72def66e7555575ba8118ed40e`,
+  `0425b46629cd6f00144c156a659dc0226f4ddff23c8362653c62de472506cd7f`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  The hosted workflow itself had already passed and was unaffected.
+- Phase 9 closure-status helper incident, resolved — the first helper
+  invocation exited `1` before its evidence assertions because Bash rejected
+  two input redirections whose paths began on the following physical lines.
+  Classification: local evidence-helper syntax. Narrow root cause: the helper
+  split each redirection operator and path across incompatible line breaks.
+  Correction: keep each input path on the same logical redirection line. The
+  identical smallest rerun exited `0` and printed
+  `PHASE9_HOSTED_CLOSURE_STATUS_OK`. Preserved failed helper/log/status
+  SHA-256 values are
+  `7f1b955bb6db435034721f185a3e19bac1b82903a37b35297e1893099b7c6f1f`,
+  `572e87376011578bc4e2861ed5009ab4f8048d8494be4ce37179e1ff868b50ee`,
+  and
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`.
+  Corrected helper/log/status SHA-256 values are
+  `80de3289ec86407b2e6fe007ac5cc5be12de0d287e9c445ebba207db4b978370`,
+  `7467ef956f368ddf8cf6c9825ea18f9b121f2bef7321b6430272d8dc72574bc8`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
 
 ## Open implementation risks
 
@@ -4365,16 +4543,19 @@ Phase 4 implementation and verifier review:
 - The separate Phase 9 final review has zero unresolved Critical, High,
   Medium, or Low finding. Exact correction commit
   `5ae530c54a0122e79f34d5a5135246255f95d923` passes complete development and
-  clean-clone verification. A hosted rerun remains required because that
-  commit changes code and tests after the published Phase 8 run. The Phase 10
-  release/canary package does not yet exist and cannot begin until Phase 9
-  receives its hosted result.
+  clean-clone verification. Exact published status-only descendant
+  `e52a9ed8308a76ae2acc46d81e4ebba967c73e94` passed hosted run
+  `30213925614`, closing Phase 9.
+- The Phase 10 release/canary package does not yet exist. Its exact intended
+  operational-authority public key, stored minimum reserve, protocol-authority
+  funding target, and initialization rent ceiling are operator-selected
+  deployment inputs and are not frozen elsewhere in the repository.
 
 ## Exact next action
 
-Commit this Phase 9 evidence record with the required identity. Obtain separate
-explicit authority to publish the resulting exact commit to
-`origin/agent/meteora-wsol-production-closure-v3`, then monitor its sole
-canonical GitHub Actions run. If that hosted run passes, record the exact run
-and begin Phase 10. Do not create a pull request, merge, tag, or default-branch
-change.
+Obtain the four exact operator-selected Phase 10 values recorded under
+`Current blocker`. Then add the bounded release/canary package and its
+verification assertions, execute the local deployed-fixture canary, audit all
+300 acceptance items, and continue the Phase 10 development, clean-clone,
+review, and final-hosted sequence. Publication of any new exact Phase 10
+candidate requires separate explicit authority.
