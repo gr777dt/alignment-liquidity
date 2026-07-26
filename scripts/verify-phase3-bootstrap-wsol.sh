@@ -348,6 +348,7 @@ wait_for_validator \
 test "$(
   "$solana_cli" program show \
     EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv \
+    --keypair "$phase3_immutable_wallet" \
     --url "$phase3_immutable_rpc_url" \
     --output json \
     | jq -r .authority
