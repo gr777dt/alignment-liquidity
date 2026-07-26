@@ -21,23 +21,22 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-Current local branch head:
-`923ed34b34ee8d468bf1dd67197abfa5ee3b61b3`.
+Current local branch head and Phase 4 closure commit:
+`2f539ddd95583a172029036846800293d1561bc6`.
 
-Verified Phase 4 implementation checkpoint:
+Pre-amendment Phase 4 implementation checkpoint:
 `9f775d9f31a8bc6346590e14f006227acfebeaa9`.
 
-This local, unpushed commit contains the reviewed Phase 4 production changes,
-Broad Tests 1 and 3, the post-review verifier, and the frozen compatibility
-result. Documentation-only child commits record the compatibility evidence;
-the current worktree contains the authorized Option 1 amendment in progress.
+The local, unpushed closure commit contains the reviewed Option 1 definition,
+production changes, focused checks, five-case Broad Test 1 proof, retained
+Broad Test 3 proof, final verifier, and durable evidence. The current worktree
+has begun the Phase 5 status transition.
 
 ## Phase
 
-Phase 4 closure commit — the authorized Option 1 implementation, final
-complete Phase 4 verifier, and independent production/test/verifier reviews
-all pass with no unresolved finding. The attributed closure commit is the only
-remaining Phase 4 action before Phase 5 begins.
+Phase 5 — final seven-test canonical-WSOL suite against the reproducible
+source-built Meteora fixture. Phase 4 is closed at
+`2f539ddd95583a172029036846800293d1561bc6`.
 
 ## Frozen product definition
 
@@ -386,17 +385,77 @@ lamport surplus.
   Broad Test 1 log
   `.codex-logs/v3-phase4-runtime.G9YFTW/broad-test-1.log`, SHA-256
   `66f27d66f1ba6648b729e561f1b42a3847cd13a6f95f00b01b75f7c0bfafe106`.
+- Committed the reviewed Phase 4 closure as
+  `2f539ddd95583a172029036846800293d1561bc6` with author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`. The seven intended
+  files were staged explicitly, the staged diff check passed, the commit
+  created successfully, and the worktree was clean immediately afterward.
+  No branch or commit was pushed.
+- Completed the read-only Phase 5 suite and runner maps. Broad Tests 1 and 3
+  were already canonical-WSOL cases; Tests 2 and 4–7 required conversion.
+  The runner map confirmed that a fresh source-fixture validator must also
+  load the two committed badge-required fixture accounts and use a separately
+  selectable RPC URL.
+- Converted all seven broad functions to the canonical-WSOL product while
+  retaining the four required base profiles: permissionless Token-2022 in
+  Broad Test 1, legacy SPL Token in Broad Tests 2/3/6/7, badge-required
+  Token-2022 in Broad Test 4, and transfer-fee Token-2022 in Broad Test 5.
+  Test 2 now covers fixed quote identity, base/quote orientation, duplicate
+  initialization, and a separately initialized canonical-pool collision.
+  Test 4 covers every frozen canonical substitution. Tests 5–7 now use native
+  WSOL for rollback, swap/post-swap add, and permanent-lock state evidence.
+- Added `scripts/verify-phase5-source-suite.sh`. It reuses the complete Phase 4
+  gates, builds the wrapper, validates the pinned source fixture and badge
+  hashes, starts a fresh Agave validator on the Phase 5 port range, loads the
+  source-built Meteora fixture and badge accounts, runs the seven exact test
+  names serially with individual logs/statuses, hashes the evidence, and
+  cleans up the validator.
+- Ran formatting, script syntax, diff, and locked integration-library compile
+  checks after the Phase 5 implementation. They exited `0`; the integration
+  test binary compiled successfully without executing a broad test.
+- Completed the first seven-test source-fixture pass after correcting the
+  Test 4 alternate-mint decimals. All seven exact broad tests exited `0`
+  serially against one fresh source-built Meteora fixture. This is retained as
+  pre-review evidence; two review findings require a narrow test assertion and
+  verifier-evidence correction before the clean Phase 5 closure run.
+- Added the review corrections. Broad Test 5 now proves the exact `1,010,000`
+  transfer-fee-inclusive base source debit, `1,000,000` tracked/physical base
+  vault amount, zero protocol A fee, matching Launch cumulative deposits,
+  exact WSOL debit/reserve, and unchanged native source surplus. The Phase 5
+  verifier now requires the exact unique seven-name set, one named passing
+  execution per filter, a tracked verifier file, `git diff HEAD --check`,
+  immediate runtime-directory output, and available runtime log/status hashes
+  on every exit. It also requires a clean tracked worktree both before and
+  after the closure run.
+- The post-correction formatting check, script syntax check, HEAD diff check,
+  and exact seven-declaration check exited `0` and printed
+  `PHASE5_REVIEW_CORRECTION_STATIC_OK`. No persistent log was created.
+- The combined post-review formatting, verifier syntax, locked integration
+  compile, document proof, acceptance-count, exact-seven-test, heading-order,
+  and HEAD diff checks exited `0` and printed
+  `PHASE5_REVIEW_STATIC_AND_COMPILE_OK`. Log
+  `.codex-logs/v3-phase5-review-static.log` has SHA-256
+  `a327804a711b5f13e7011ea9af16b91919e1263302f0a862bf21661f28554f8c`;
+  its status contains `0`, SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The final verifier syntax, HEAD diff, and exact-seven declaration check after
+  adding the clean-worktree assertions exited `0` and printed
+  `PHASE5_RUNNER_FINAL_STATIC_OK`. No persistent log was created.
+- Staged exactly `STATUS.md`, the four-line pool-collision log addition,
+  `scripts/verify-phase5-source-suite.sh`, and the broad integration harness.
+  The staged diff check exited `0`; the staged summary contains four files,
+  `1,229` insertions, and `143` deletions with no unrelated path.
 
 ## In progress
 
-- Create the attributed Phase 4 closure commit, record its exact identity, and
-  begin Phase 5.
+- Commit the reviewed Phase 5 source-suite tree with the required identity,
+  then execute the complete verifier from that clean exact commit.
 
 ## Remaining
 
-- Commit Phase 4 now. Then execute Phases 5–10: the final
-  seven-test suites against both fixtures, metrics and final canonical
-  verification, clean-clone proof, CI, final review, and release/canary freeze.
+- Complete Phase 5, then execute Phases 6–10: the deployed-fixture suite,
+  metrics and final canonical verification, clean-clone proof, CI, final
+  review, and release/canary freeze.
 
 ## Current blocker
 
@@ -456,35 +515,52 @@ the literal transfer ordering.
 ## Last verified command
 
 ```text
-env -u RUSTUP_TOOLCHAIN AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor bash scripts/verify-phase4-liveness.sh > .codex-logs/v3-phase4-option1-final-verifier.log 2>&1
+env -u RUSTUP_TOOLCHAIN AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor bash scripts/verify-phase5-source-suite.sh > .codex-logs/v3-phase5-source-suite.log 2>&1
 ```
 
 ## Last verified result
 
-Exit `0`. The complete verifier passed `48/48` program tests, `9/9` focused
-support tests, all Phase 2/3 gates, locked build and strict Clippy, Broad Test
-1 with exact observed surpluses `0`, `0`, `0`, `1`, and `777,777`, and Broad
-Test 3 with later surplus preservation. It printed all three required phase
-success markers. The log
-`.codex-logs/v3-phase4-option1-final-verifier.log` has SHA-256
-`78202678f5b2da6331cfa3edda9c92dbc14bbe1f410026ec932a9636dcd0785e`.
-The status file contains `0`, SHA-256
+Exit `0`. The complete Phase 4 prerequisite passed, then all seven exact
+Phase 5 broad tests passed serially against the fresh source-built fixture.
+The outer log
+`.codex-logs/v3-phase5-source-suite.log` has SHA-256
+`ab034ffde095919fc327b166c860c2c09f52437e30b2d4e119839c3da69dc11f`;
+the status file contains `0`, SHA-256
 `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
-The fresh validator log
-.codex-logs/v3-phase4-runtime.G9YFTW/validator.log` has SHA-256
-`923a2d6473068d940080d565679db6c43d64735040117a1ffd99875758c6bd51`.
-The preserved Broad Test 1 output
-.codex-logs/v3-phase4-runtime.G9YFTW/broad-test-1.log` has SHA-256
-`66f27d66f1ba6648b729e561f1b42a3847cd13a6f95f00b01b75f7c0bfafe106`.
+The runtime directory is `.codex-logs/v3-phase5-source.hXB1O3`; its validator
+log has SHA-256
+`f83e32dc02fc1c0bb1b5dd6738de65b27542fe5c35862c1794cd88f24907aa5f`.
+The seven test-log SHA-256 values, in test order, are
+`5ffb3c0230bd8166fcdb3a6282f6dc61de64b2817f09885e16d7cfa8b389b110`,
+`ab76ebe2965dfc22229ca7e8bc9f269944a49ff6e1d275f53e41d8f17a4b45bf`,
+`2948c632f1ba2ddc5f84b89bd976d0e0abfc0cd8a2e91a1c8a41fb9b68b85be2`,
+`b0b6aa2a1ecbf5caafa8fd299cfdafa1933a6cacf66c7af05d9a1f4f877af2e0`,
+`0d470905782fec74d5d70094a9a2067919607249bb5a0a97cacee7e2ee8ed5b7`,
+`482eb0983c346542c987cbfda9b56bb57f0a3ef4b3baab514f7887f10842511e`,
+and
+`b5c28ef2262f209150772525aaf33b623f6dc80a4e2d1595e9d3dd654a06402f`.
+Every per-test status contains `0` and has SHA-256
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+The observed test durations were `15.59`, `13.17`, `9.08`, `6.17`, `4.06`,
+`6.57`, and `4.05` seconds.
 
-The preceding wrapper build exited `0`. Its 699,288-byte ELF has SHA-256
-`bd791f56ab4326be0b27c3f518e3c17f9f54ce8dbb501a932b2d7dd713d23a2e`.
-The generated and tracked IDLs are byte-identical at 29,969 bytes and SHA-256
+The run used source fixture commit
+`bdd8a1e355f484b3cff131578a662c560b97b72f`, tree
+`7102a49d2324e84ac7c339b7f55e7d156b2dea72`, ELF SHA-256
+`b25ffdcbd984891d937500cddbcb8f1a7c29d13d92d4e40f1acdbb86c0ff2d63`,
+and IDL SHA-256
+`77dbfc4eb160873fc0e3a6d793765bdd4d8a41abd025907ed0defc0dd09db4c7`.
+The badge-required mint/account fixture SHA-256 values were
+`83b67810450fb6a947b8b220ac5f21dec1fcb89034cc7041abb6d67e9b6215cd`
+and
+`bdffb3b6b8e28946475161f15cec3aeb99ac9e926360f0b58560d404683b637a`.
+The 699,664-byte wrapper ELF has SHA-256
+`e29fc1cbeb5ad0fe8ff881c333200dff9393a3cc887cd30ad800ffe2fa8767fc`;
+the generated and tracked 29,969-byte IDLs are byte-identical at SHA-256
 `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
-The build log is `.codex-logs/v3-phase4-option1-anchor-build.log`, SHA-256
-`bb469703e5b5e5a2e033d5290704809b6a8fd2f5039c40c525095ac5b8d8cc78`.
-The status file contains `0`, SHA-256
-`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+This successful run tested the Phase 5 working tree while HEAD remained the
+Phase 4 commit, so it is evidence before review closure rather than the final
+clean-commit result.
 
 The complete integration-test library compilation also exited `0`, and the
 integration harness still declares exactly seven broad tests. Its log is
@@ -1018,20 +1094,22 @@ Phase 3 canonical-verifier authority-funding correction record:
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
 - Current local HEAD:
-  `923ed34b34ee8d468bf1dd67197abfa5ee3b61b3`
-- Verified Phase 4 implementation checkpoint:
+  `2f539ddd95583a172029036846800293d1561bc6`
+- Phase 4 closure commit:
+  `2f539ddd95583a172029036846800293d1561bc6`
+- Pre-amendment Phase 4 implementation checkpoint:
   `9f775d9f31a8bc6346590e14f006227acfebeaa9`
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`
 - Public `main`: `4121271b4ba86f4e915a90da885f06494288a905`
 - The Phase 1 through Phase 4 v3.0 commits are local and unpushed.
-- The worktree was clean when the exact Phase 3 commit verifier passed.
-- The Phase 4 checkpoint was committed with the exact author and committer
-  `gr777dt <302641503+gr777dt@users.noreply.github.com>`. All descendants after
-  that checkpoint contain durable `STATUS.md` evidence only.
-- The current worktree modifies only `SPEC.md`, `ACCEPTANCE.md`, `STATUS.md`,
-  `features/meteora/{fee,flow}.rs`, Broad Test 1 in
-  `tests/src/meteora_integration.rs`, and
-  `scripts/verify-phase4-liveness.sh` for the authorized Option 1 amendment.
+- The Phase 4 closure was committed with exact author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`, and the worktree was
+  clean immediately afterward.
+- The current Phase 5 worktree modifies `STATUS.md`,
+  `features/meteora/validation.rs`, and
+  `tests/src/meteora_integration.rs`, and adds
+  `scripts/verify-phase5-source-suite.sh`. No workflow or release file has
+  changed.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -1095,6 +1173,10 @@ Phase 3 canonical-verifier authority-funding correction record:
   `scripts/verify-phase4-liveness.sh` — the directly affected Option 1
   definition, implementation, five-case Broad Test 1 proof, focused checks,
   verifier evidence, and durable status record.
+- `programs/alignment-liquidity/src/features/meteora/validation.rs`,
+  `tests/src/meteora_integration.rs`, and
+  `scripts/verify-phase5-source-suite.sh` — Phase 5 collision context, the
+  final canonical-WSOL seven-test suite, and its fresh source-fixture runner.
 
 No workflow or release file has changed through this Phase 4 checkpoint.
 
@@ -1461,16 +1543,204 @@ Phase 4 implementation and verifier review:
 - The complete post-review Phase 4 rerun exited `0` with all five Option 1
   cases and the later-preservation case passing. Its exact log and validator
   hashes are recorded under `Last verified result`; no correction was needed.
+- Phase 5 runner-map inspection correction: one read-only composite inspection
+  used `rg -n "..." . --glob '!target/**' --glob '!.codex-logs/**'`, placing
+  both `--glob` options after the search path. That subcommand printed its
+  usage error, while the composite shell cell exited `0` because later hash
+  and JSON reads succeeded. Classification: read-only planning command. Narrow
+  cause: option order. The corrected smallest command
+  `rg -n --glob '!target/**' --glob '!.codex-logs/**' -- '...' .` exited `0`.
+  No repository file changed and no persistent log was created.
+- First complete Phase 5 source-suite command:
+  `env -u RUSTUP_TOOLCHAIN
+  AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin
+  ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor
+  bash scripts/verify-phase5-source-suite.sh >
+  .codex-logs/v3-phase5-source-suite.log 2>&1`. It exited `101` during the
+  Phase 4 Broad Test 1 prerequisite. Preserved failure log
+  `.codex-logs/v3-phase5-source-suite.failure-broad1-layout.log`, SHA-256
+  `381844b2ddc29a8d8edd746e8c2efa5e3f7e1ed423e5fb5dda15a8aaba6eb008`;
+  status SHA-256
+  `39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c`.
+  Classification: integration expectation. Narrow root cause: Broad Test 1
+  retained the 178-byte transfer-fee vault-layout assertion after Phase 5
+  changed its required base profile to permissionless Token-2022, whose vault
+  is 165 bytes. Correction: derive the expected base-vault length from the
+  actual base-mint extensions. A separate pre-execution review also corrected
+  one mistyped badge-fixture SHA-256 literal in the new runner. Formatting,
+  script syntax, diff, and the smallest compile check then exited `0`; the
+  fresh runtime rerun is in progress.
+- Phase 5 rerun orchestration correction: after preserving the failure log,
+  `rm .codex-logs/v3-phase5-source-suite.status && tmux send-keys -t
+  alignment-liquidity-v3:22 './.codex-logs/run-v3-phase5-source-suite.sh'
+  C-m` exited `1` because the completed tmux window had already closed. The
+  intended stale status file was removed; no repository file changed.
+  Classification: local session orchestration. Narrow cause: the target window
+  no longer existed. The corrected `tmux new-window -d -t
+  alignment-liquidity-v3 -n phase5-source
+  './.codex-logs/run-v3-phase5-source-suite.sh'` command exited `0` and started
+  the rerun in a new window. No persistent orchestration log was created.
+- Second complete Phase 5 source-suite command exited `1` after Broad Test 1
+  passed and Broad Test 2 reached the exact canonical-pool collision. Preserved
+  outer log
+  `.codex-logs/v3-phase5-source-suite.failure-test2-code-format.log`, SHA-256
+  `eb0dbe2b792b5e693460cead45663458771189cf36e1ee74e033b2074caf6cf7`;
+  status SHA-256
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`.
+  Broad Test 1 log/status SHA-256 values were
+  `078717ffc920f98f45fe8a979505279b5a60d95b7ff812190b9b106c8a8f1f47`
+  / `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`;
+  Broad Test 2 log/status SHA-256 values were
+  `f5b994288153d179df6b517f270350857dd0ae27b4f547a601fce37c820baa55`
+  / `39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c`.
+  Classification: test result rendering. Narrow root cause: the assertion
+  searched the RPC client's rendered error for decimal text `Custom(6042)`,
+  while that client renders the value in hexadecimal; the program log already
+  contained `Error Number: 6042` and the exact collision message/address.
+  Correction: assert the stable decimal error number from the program log.
+  The ordered rerun will treat the exact Broad Test 2 log as the smallest
+  affected result before continuing to Tests 3–7.
+- Third complete Phase 5 source-suite command passed Broad Tests 1–3 and exited
+  `1` in the WSOL-mint substitution row of Broad Test 4. Preserved outer
+  log/status SHA-256 values:
+  `c8810d65c5a18e25fbe2b27309931e9c3c632ee8612eedaf382ee7e742f2b88b`
+  / `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`.
+  Broad Test 4 log/status SHA-256 values:
+  `d801b757f2e24259fd9f3e59e413ea7b7ea3a7daa91c7b699fb5c92e513b9cbb`
+  / `39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c`.
+  Classification: test fixture specificity. Narrow root cause: the alternate
+  non-WSOL legacy mint used six decimals, so the account constraint returned
+  the exact decimals result before the intended noncanonical-mint result.
+  Correction: create the alternate mint with nine decimals so only its address
+  differs. The ordered rerun will treat Broad Test 4 as the smallest affected
+  result before continuing.
+- Fourth complete Phase 5 source-suite command exited `0`. It passed all seven
+  exact broad tests serially against the source fixture. The exact outer,
+  validator, per-test, fixture, harness, wrapper, and IDL hashes are recorded
+  under `Last verified result`.
+- Phase 5 implementation review found one Medium item, now resolved: Broad Test 5
+  retained the transfer-fee mint profile but did not yet assert the exact
+  `1,010,000` gross source debit, `1,000,000` tracked pool reserve, and matching
+  Launch cumulative base deposit after successful initialization.
+- Phase 5 verifier review found two Medium items and one overlapping Low item,
+  now resolved. The runner accepted Cargo exit `0` without proving each exact
+  filter ran and passed one test; failure output was finalized only after all
+  seven tests; and the successful pre-review run identified Phase 4 HEAD while
+  testing uncommitted Phase 5 files. The correction must require the exact
+  seven-name set, one passing execution per name, early runtime-directory
+  output, available log/status hashes on every exit, tracked runner state, and
+  `git diff HEAD --check`. The final closure run must execute from the clean
+  Phase 5 commit.
+- Final runner review found one additional Medium output-matching item. Tests 1
+  and 7 print their evidence marker on the named-test line under
+  `--nocapture`, so requiring that line to end in `ok` would reject their valid
+  output even though the separate result line proves `1 passed`. The retained
+  passing logs confirm this shape. Correction: require exactly one line
+  beginning with the exact named-test prefix and retain the separate exact
+  one-pass result-line check.
+- The corrected matcher was applied to all seven retained passing logs. Every
+  exact name had one named-test prefix and one exact one-pass result line; the
+  check exited `0` and printed `PHASE5_SAVED_SEVEN_LOG_PROOF_OK`. Log
+  `.codex-logs/v3-phase5-saved-seven-log-proof.log` has SHA-256
+  `0258d00e98d251c4900e504e0a9bfa99da87b87e63206614b2682483d10f529b`;
+  its status contains `0`, SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The production-test and verifier corrections for those findings are now
+  implemented. Their formatting, shell syntax, HEAD diff, and seven-test
+  declaration checks exited `0`; runtime confirmation and the final clean
+  source-suite rerun remain pending.
+- The first focused post-review Test 5 helper command was
+  `bash .codex-logs/run-v3-phase5-test5-review.sh >
+  .codex-logs/v3-phase5-test5-review.log 2>&1`. The broad test itself passed
+  `1/1` in `5.30s` and its status contains `0`, but the helper exited `2`
+  while checking the passing output. Preserved outer log/status SHA-256 values
+  are
+  `2481c805f6af0eaaae6bc25c39e6397477388155b15bc32f03708bc5b774bad4`
+  /
+  `53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3`.
+  Runtime directory
+  `.codex-logs/v3-phase5-test5-review.HDd9Ce` contains validator/test/status
+  SHA-256 values
+  `55c8138c3c82a368b6d814b222da65c2d40dbeae29cb56004a2eeb39b7582c60`,
+  `ec15148330276d2b88d9bd037598a670096f044843a4c0bf467481ab725e630d`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Classification: verifier output matching. Narrow root cause: both new
+  ripgrep expressions used two backslashes before literal dots inside
+  single-quoted shell strings, so they did not match the ordinary Cargo output
+  and supplied an empty integer operand. Correction: use an exact fixed-string
+  match for the named test line and single-backslash regex escapes for the
+  result line, then rerun only Test 5.
+- The corrected smallest saved-log matcher check exited `0` and printed
+  `PHASE5_RESULT_MATCH_CORRECTION_OK`. The focused Test 5 rerun then exited
+  `0`, passed `1/1` in `5.23s`, and printed
+  `PHASE5_TEST5_TRANSFER_FEE_ACCOUNTING_OK`. Outer log/status SHA-256 values
+  are
+  `1c961d6641a53284c6a93421fed6c5d9d68ef1770cfc717ddfaf55e6e4ce2efb`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Runtime directory
+  `.codex-logs/v3-phase5-test5-review.UENFzM` contains validator/test/status
+  SHA-256 values
+  `72f3c3e4ac31c5652fc484c7e6750b4d09a1101d7683ec29691757461abe1c62`,
+  `719fad2f9aa5d6f032be9b6890bc68bb83261069950420b067a7938c344c53e4`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The immediate focused-run port check exited `1` only for TCP port `32800`;
+  all other checked TCP/UDP bindings were available. Classification:
+  validator/runtime observation. Narrow cause: the recently closed RPC
+  binding was not yet available to the no-reuse probe. No persistent log or
+  repository mutation was created. The identical smallest check must be
+  repeated after the binding becomes available.
+- The immediate identical retry also exited `1` only for TCP port `32800`.
+  `lsof`, process, and socket-state inspection found no listening validator or
+  retained process. Classification and narrow cause remain the recently closed
+  TCP binding interval. No persistent log or repository mutation was created.
+  The same complete TCP/UDP port check after ten seconds exited `0` with an
+  empty failure list. Its log/status SHA-256 values are
+  `250f7d5ab1899b5b8c67375930c5aa08064b7bbcf1fcfb8c1fd69f73daf0da6d`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The final independent Phase 5 implementation/test review reported no
+  unresolved Critical, High, Medium, or Low finding. It confirmed the exact
+  transfer-fee gross/net/cumulative accounting, separate later base and WSOL
+  rollback rows, exactly seven broad declarations, collision context, runner
+  execution/evidence logic, and the focused Test 5 `1/1` result. Its read-only
+  diff, syntax, declaration-count, and evidence checks passed; it changed no
+  file and ran no long test.
+- The final independent runner review reported no unresolved Critical, High,
+  Medium, or Low finding after the named-test-prefix correction. It confirmed
+  exact seven-test proof, failure evidence and original exit preservation,
+  cleanup on both paths, fixture identities, artifact hashing, and tracked
+  clean-tree checks at both ends. Current runner SHA-256:
+  `c007a19ea74abe6c900696b41c3d02587cece16fdbcaa9507ec931f5d1bcb263`.
+- During that final runner review, the exact read-only command
+  `bash -n scripts/verify-phase5-source-suite.sh && git diff HEAD --check &&
+  git ls-files --error-unmatch scripts/verify-phase5-source-suite.sh &&
+  printf 'branch=%s\nhead=%s\n' "$(git branch --show-current)" "$(git rev-parse
+  HEAD)" && git status --short && rg -n '^#\[test\]$|^fn test_[1-7]_'
+  tests/src/meteora_integration.rs` exited `1` at `git ls-files` after the
+  preceding syntax and diff checks passed. Classification: review-state check.
+  Narrow cause: the new runner is intentionally untracked until the Phase 5
+  commit. Correction: include it in the exact Phase 5 commit, then execute the
+  clean closure run. Later separate read-only checks passed; no file changed
+  and no persistent log was created.
+- The final precommit formatting, verifier syntax, document proof,
+  `300/0/300` acceptance count, exact-seven-test count, heading-order, and HEAD
+  diff checks exited `0` and printed `PHASE5_PRECOMMIT_STRUCTURE_OK`. No
+  persistent log was created.
 
 ## Open implementation risks
 
-- The same seven final WSOL tests have not passed against both Meteora
-  fixtures.
-- Required metrics, the remaining Phase 4–10 canonical-verifier gates,
+- The converted seven-test WSOL suite passes against the source-built fixture,
+  and the corrected transfer-fee case passes its smallest affected check. The
+  full corrected suite still requires its clean-commit closure run.
+- The seven-test suite has not yet passed against the deployed Meteora fixture.
+- Required metrics, the remaining Phase 5–10 canonical-verifier gates,
   clean-clone proof, CI, final review, and canary package do not exist.
 
 ## Exact next action
 
-Commit the reviewed and fully verified Phase 4 closure with exact attribution,
-record the closure commit, and begin the source-fixture seven-test conversion
-in Phase 5.
+Stage exactly the four intended Phase 5 files, review the staged diff, commit
+with the required author and committer identity, and run
+`scripts/verify-phase5-source-suite.sh` from that clean exact commit.

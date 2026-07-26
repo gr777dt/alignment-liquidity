@@ -298,6 +298,10 @@ pub fn validate_uninitialized_pool_account(
 ) -> Result<()> {
     pda::validate_pool_address(pool_account.key, base_mint, quote_mint)?;
     if *pool_account.owner == cp_amm::ID {
+        msg!(
+            "canonical Meteora pool already initialized: {}",
+            pool_account.key()
+        );
         return err!(AlignmentError::MeteoraPoolAlreadyInitialized);
     }
     validate_creation_account(pool_account, AlignmentError::InvalidMeteoraPool)

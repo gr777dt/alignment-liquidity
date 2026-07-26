@@ -1,0 +1,270 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repository_root"
+mkdir -p .codex-logs
+
+agave_bin_dir="${AGAVE_BIN_DIR:-}"
+if test -z "$agave_bin_dir"; then
+  agave_bin_dir="$(dirname "$(command -v solana-test-validator)")"
+fi
+solana_test_validator="$agave_bin_dir/solana-test-validator"
+solana_keygen="$agave_bin_dir/solana-keygen"
+solana_cli="$agave_bin_dir/solana"
+
+anchor_cli="${ANCHOR_BIN:-}"
+if test -z "$anchor_cli"; then
+  anchor_cli="$(command -v anchor)"
+fi
+
+test "$("$solana_test_validator" --version)" = \
+  "solana-test-validator 3.1.10 (src:7bc9c805; feat:1620780344, client:Agave)"
+test "$("$solana_keygen" --version)" = \
+  "solana-keygen 3.1.10 (src:7bc9c805; feat:1620780344, client:Agave)"
+test "$("$solana_cli" --version)" = \
+  "solana-cli 3.1.10 (src:7bc9c805; feat:1620780344, client:Agave)"
+test "$("$anchor_cli" --version)" = "anchor-cli 1.0.2"
+test -z "${RUSTUP_TOOLCHAIN:-}"
+
+AGAVE_BIN_DIR="$agave_bin_dir" \
+ANCHOR_BIN="$anchor_cli" \
+  bash scripts/verify-phase4-liveness.sh
+
+test "$(rg -c '^#\[test\]$' tests/src/meteora_integration.rs)" -eq 7
+phase5_tests=(
+  test_1_initialize_and_permanently_lock
+  test_2_reject_duplicate_initialization
+  test_3_add_and_permanently_lock
+  test_4_reject_canonical_account_substitution
+  test_5_atomic_rollback
+  test_6_compounding_configuration_and_fee_behavior
+  test_7_permanent_liquidity_cannot_be_removed
+)
+test "${#phase5_tests[@]}" -eq 7
+test "$(
+  printf '%s\n' "${phase5_tests[@]}" | sort -u | wc -l | tr -d ' '
+)" -eq 7
+for test_name in "${phase5_tests[@]}"; do
+  test "$(
+    rg -c "^fn ${test_name}\\(\\) \\{$" tests/src/meteora_integration.rs
+  )" -eq 1
+done
+! rg -q 'prepare_case\(' tests/src/meteora_integration.rs
+git ls-files --error-unmatch scripts/verify-phase5-source-suite.sh >/dev/null
+git diff HEAD --check
+test -z "$(git status --porcelain --untracked-files=all)"
+
+CARGO_NET_OFFLINE=true "$anchor_cli" build --ignore-keys
+cmp target/idl/alignment_liquidity.json idls/alignment_liquidity.json
+
+source_fixture="tests/fixtures/cp_amm.so"
+source_idl="idls/cp_amm.json"
+test "$(stat -f '%z' "$source_fixture")" -eq 1523720
+test "$(shasum -a 256 "$source_fixture" | awk '{print $1}')" = \
+  "b25ffdcbd984891d937500cddbcb8f1a7c29d13d92d4e40f1acdbb86c0ff2d63"
+test "$(stat -f '%z' "$source_idl")" -eq 153207
+test "$(shasum -a 256 "$source_idl" | awk '{print $1}')" = \
+  "77dbfc4eb160873fc0e3a6d793765bdd4d8a41abd025907ed0defc0dd09db4c7"
+test "$(shasum -a 256 tests/fixtures/unsupported_token_2022_mint.json | awk '{print $1}')" = \
+  "83b67810450fb6a947b8b220ac5f21dec1fcb89034cc7041abb6d67e9b6215cd"
+test "$(shasum -a 256 tests/fixtures/unsupported_token_2022_badge.json | awk '{print $1}')" = \
+  "bdffb3b6b8e28946475161f15cec3aeb99ac9e926360f0b58560d404683b637a"
+
+preflight_ports() {
+  python3 - "$1" "$2" "$3" "$4" "$5" <<'PY'
+import socket
+import sys
+
+ports = [int(value) for value in sys.argv[1:5]]
+dynamic_start, dynamic_end = (int(value) for value in sys.argv[5].split("-", 1))
+ports.extend(range(dynamic_start, dynamic_end + 1))
+for port in ports:
+    for socket_type in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+        probe = socket.socket(socket.AF_INET, socket_type)
+        try:
+            probe.bind(("127.0.0.1", port))
+        finally:
+            probe.close()
+print("PHASE5_SOURCE_PORT_PREFLIGHT_OK")
+PY
+}
+
+wait_for_validator() {
+  local validator_pid="$1"
+  local rpc_url="$2"
+  local validator_log="$3"
+  local ready=0
+
+  for _ in $(seq 1 120); do
+    if ! kill -0 "$validator_pid" 2>/dev/null; then
+      sed -n '1,200p' "$validator_log" >&2
+      return 1
+    fi
+    if "$solana_cli" cluster-version --url "$rpc_url" >/dev/null 2>&1; then
+      ready=1
+      break
+    fi
+    sleep 0.25
+  done
+
+  test "$ready" -eq 1
+  kill -0 "$validator_pid"
+  "$solana_cli" cluster-version --url "$rpc_url"
+}
+
+phase5_validator_pid=""
+phase5_runtime_dir=""
+phase5_validator_log=""
+phase5_runtime_evidence_finalized=0
+cleanup_phase5_validator() {
+  if test -n "$phase5_validator_pid"; then
+    kill "$phase5_validator_pid" 2>/dev/null || true
+    wait "$phase5_validator_pid" 2>/dev/null || true
+    phase5_validator_pid=""
+  fi
+}
+
+finalize_phase5_runtime_evidence() {
+  local evidence_files=()
+
+  if test -z "$phase5_runtime_dir"; then
+    return
+  fi
+  shopt -s nullglob
+  evidence_files=(
+    "$phase5_runtime_dir"/*.log
+    "$phase5_runtime_dir"/*.status
+  )
+  shopt -u nullglob
+  if test "${#evidence_files[@]}" -gt 0; then
+    printf 'PHASE5_SOURCE_RUNTIME_EVIDENCE %s\n' "$phase5_runtime_dir"
+    shasum -a 256 "${evidence_files[@]}"
+  else
+    printf 'PHASE5_SOURCE_RUNTIME_EVIDENCE_EMPTY %s\n' "$phase5_runtime_dir"
+  fi
+}
+
+phase5_exit_handler() {
+  local exit_code=$?
+
+  trap - EXIT
+  set +e
+  cleanup_phase5_validator
+  if test "$phase5_runtime_evidence_finalized" -eq 0; then
+    finalize_phase5_runtime_evidence
+  fi
+  if test "$exit_code" -ne 0; then
+    printf 'PHASE5_SOURCE_RUN_FAILED exit=%s\n' "$exit_code"
+  fi
+  exit "$exit_code"
+}
+trap phase5_exit_handler EXIT
+
+phase5_runtime_dir="$(mktemp -d .codex-logs/v3-phase5-source.XXXXXX)"
+phase5_wallet="$phase5_runtime_dir/wallet.json"
+phase5_validator_log="$phase5_runtime_dir/validator.log"
+phase5_rpc_port=32600
+phase5_websocket_port=32601
+phase5_faucet_port=32602
+phase5_gossip_port=32603
+phase5_dynamic_ports=32604-32700
+phase5_rpc_url="http://127.0.0.1:${phase5_rpc_port}"
+printf 'PHASE5_SOURCE_RUNTIME_DIR %s\n' "$phase5_runtime_dir"
+
+preflight_ports \
+  "$phase5_rpc_port" \
+  "$phase5_websocket_port" \
+  "$phase5_faucet_port" \
+  "$phase5_gossip_port" \
+  "$phase5_dynamic_ports"
+"$solana_keygen" new --no-bip39-passphrase --silent --force \
+  --outfile "$phase5_wallet"
+"$solana_test_validator" \
+  --reset \
+  --ledger "$phase5_runtime_dir/ledger" \
+  --bind-address 127.0.0.1 \
+  --rpc-port "$phase5_rpc_port" \
+  --faucet-port "$phase5_faucet_port" \
+  --gossip-port "$phase5_gossip_port" \
+  --dynamic-port-range "$phase5_dynamic_ports" \
+  --limit-ledger-size 50000 \
+  --upgradeable-program \
+    EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv \
+    target/deploy/alignment_liquidity.so \
+    "$phase5_wallet" \
+  --upgradeable-program \
+    cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG \
+    "$source_fixture" \
+    "$phase5_wallet" \
+  --account \
+    Gx94yFBPZ4bQu5EtAqG6zPNuxEFpT2BtvWGYhMjSbC2c \
+    tests/fixtures/unsupported_token_2022_mint.json \
+  --account \
+    DWLtSWtFCF81ABs5cEAuUJKg5Cp5xrUoYBdJEwbHKxqf \
+    tests/fixtures/unsupported_token_2022_badge.json \
+  >"$phase5_validator_log" 2>&1 &
+phase5_validator_pid=$!
+
+wait_for_validator \
+  "$phase5_validator_pid" \
+  "$phase5_rpc_url" \
+  "$phase5_validator_log"
+
+for test_name in "${phase5_tests[@]}"; do
+  test_log="$phase5_runtime_dir/${test_name}.log"
+  test_status="$phase5_runtime_dir/${test_name}.status"
+  started_at="$(date +%s)"
+  set +e
+  LOCAL_VALIDATOR_RPC_URL="$phase5_rpc_url" \
+  ANCHOR_WALLET="$repository_root/$phase5_wallet" \
+    cargo +1.93.0 test --locked -p alignment-liquidity-tests --lib \
+      "meteora_integration::${test_name}" \
+      -- --exact --nocapture --test-threads=1 >"$test_log" 2>&1
+  result=$?
+  set -e
+  finished_at="$(date +%s)"
+  printf '%s\n' "$result" >"$test_status"
+  test "$result" -eq 0
+  named_test_count="$(
+    rg -c "^test meteora_integration::${test_name} \\.\\.\\." "$test_log" ||
+      true
+  )"
+  result_line_count="$(
+    rg -c \
+      '^test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; [0-9]+ filtered out; finished in [0-9.]+s$' \
+      "$test_log" ||
+      true
+  )"
+  test "${named_test_count:-0}" -eq 1
+  test "${result_line_count:-0}" -eq 1
+  printf 'PHASE5_SOURCE_TEST name=%s exit=%s duration_seconds=%s log=%s\n' \
+    "$test_name" \
+    "$result" \
+    "$((finished_at - started_at))" \
+    "$test_log"
+done
+
+cleanup_phase5_validator
+
+printf 'PHASE5_SOURCE_COMMIT %s\n' "$(git rev-parse HEAD)"
+printf 'PHASE5_SOURCE_FIXTURE_COMMIT %s\n' \
+  "bdd8a1e355f484b3cff131578a662c560b97b72f"
+printf 'PHASE5_SOURCE_FIXTURE_TREE %s\n' \
+  "7102a49d2324e84ac7c339b7f55e7d156b2dea72"
+shasum -a 256 \
+  "$source_fixture" \
+  "$source_idl" \
+  tests/fixtures/unsupported_token_2022_mint.json \
+  tests/fixtures/unsupported_token_2022_badge.json \
+  scripts/verify-phase5-source-suite.sh \
+  tests/src/meteora_integration.rs \
+  target/deploy/alignment_liquidity.so \
+  target/idl/alignment_liquidity.json \
+  idls/alignment_liquidity.json
+finalize_phase5_runtime_evidence
+phase5_runtime_evidence_finalized=1
+git diff HEAD --check
+test -z "$(git status --porcelain --untracked-files=all)"
+trap - EXIT
+printf 'PHASE5_SOURCE_SEVEN_TEST_SUITE_OK\n'

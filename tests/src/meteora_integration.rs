@@ -50,6 +50,7 @@ const INITIAL_LIQUIDITY: u128 = 1_000_000_u128 << 64;
 const INITIAL_LOCKED_LIQUIDITY: u128 = INITIAL_LIQUIDITY - cp_amm::DEAD_LIQUIDITY;
 const INITIAL_SOURCE_AMOUNT: u64 = 5_000_000;
 const MAX_INITIAL_TOKEN_DEBIT: u64 = 2_000_000;
+const EXPECTED_INITIAL_PERMISSIONLESS_BASE_DEBIT: u64 = 1_000_000;
 const EXPECTED_INITIAL_TRANSFER_FEE_BASE_DEBIT: u64 = 1_010_000;
 const EXPECTED_INITIAL_WSOL_DEBIT: u64 = 1_000_000;
 const ADD_LIQUIDITY_DELTA: u128 = 10_000_u128 << 64;
@@ -81,6 +82,8 @@ struct Asset {
 #[derive(Clone, Copy, Debug)]
 enum MintKind {
     Legacy(u8),
+    LegacyDecimals(u8, u8),
+    Token2022(u8),
     TransferFee(u8),
     UnsupportedFixture,
 }
@@ -98,6 +101,15 @@ struct PoolCase {
     quote_vault: Pubkey,
     base_badge: Pubkey,
     quote_badge: Pubkey,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct ExistingPoolFixture {
+    position_nft_mint: Pubkey,
+    position_nft_account: Pubkey,
+    position: Pubkey,
+    payer_base_source: Pubkey,
+    payer_wsol_source: Pubkey,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -127,10 +139,18 @@ struct InitOverrides {
     position: Option<Pubkey>,
     position_nft_mint: Option<Pubkey>,
     position_nft_account: Option<Pubkey>,
+    quote_mint: Option<Pubkey>,
     base_source: Option<Pubkey>,
+    quote_source: Option<Pubkey>,
     base_token_program: Option<Pubkey>,
+    quote_token_program: Option<Pubkey>,
     base_vault: Option<Pubkey>,
+    quote_vault: Option<Pubkey>,
     base_badge: Option<Pubkey>,
+    quote_badge: Option<Pubkey>,
+    meteora_program: Option<Pubkey>,
+    meteora_pool_authority: Option<Pubkey>,
+    meteora_event_authority: Option<Pubkey>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -186,16 +206,20 @@ fn initialize_pool_instruction(
             operational_authority: harness.payer.pubkey(),
             launch: case.launch,
             base_mint: case.base.mint,
-            quote_mint: case.quote.mint,
+            quote_mint: overrides.quote_mint.unwrap_or(case.quote.mint),
             base_source: overrides.base_source.unwrap_or(case.base.source),
-            quote_source: case.quote.source,
+            quote_source: overrides.quote_source.unwrap_or(case.quote.source),
             base_token_program: overrides
                 .base_token_program
                 .unwrap_or(case.base.token_program),
-            quote_token_program: case.quote.token_program,
+            quote_token_program: overrides
+                .quote_token_program
+                .unwrap_or(case.quote.token_program),
             protocol_authority: harness.protocol_authority,
-            meteora_program: CP_AMM_ID,
-            meteora_pool_authority: CP_AMM_POOL_AUTHORITY,
+            meteora_program: overrides.meteora_program.unwrap_or(CP_AMM_ID),
+            meteora_pool_authority: overrides
+                .meteora_pool_authority
+                .unwrap_or(CP_AMM_POOL_AUTHORITY),
             meteora_pool: overrides.pool.unwrap_or(case.pool),
             position_nft_mint: overrides
                 .position_nft_mint
@@ -205,10 +229,12 @@ fn initialize_pool_instruction(
                 .unwrap_or(case.position_nft_account),
             meteora_position: overrides.position.unwrap_or(case.position),
             base_vault: overrides.base_vault.unwrap_or(case.base_vault),
-            quote_vault: case.quote_vault,
+            quote_vault: overrides.quote_vault.unwrap_or(case.quote_vault),
             base_badge: overrides.base_badge.unwrap_or(case.base_badge),
-            quote_badge: case.quote_badge,
-            meteora_event_authority: CP_AMM_EVENT_AUTHORITY,
+            quote_badge: overrides.quote_badge.unwrap_or(case.quote_badge),
+            meteora_event_authority: overrides
+                .meteora_event_authority
+                .unwrap_or(CP_AMM_EVENT_AUTHORITY),
             token_2022_program: spl_token_2022::ID,
             system_program: anchor_lang::system_program::ID,
         }
@@ -363,7 +389,9 @@ fn send_wrapper_failure(harness: &Harness, instruction: Instruction) -> Transact
 }
 
 fn harness() -> SupportResult<Harness> {
-    let rpc = rpc::wait_for_validator(LOCAL_RPC_URL, Duration::from_secs(30))?;
+    let rpc_url =
+        std::env::var("LOCAL_VALIDATOR_RPC_URL").unwrap_or_else(|_| LOCAL_RPC_URL.to_string());
+    let rpc = rpc::wait_for_validator(&rpc_url, Duration::from_secs(30))?;
     let payer = read_keypair_file(wallet_path())
         .map_err(|error| format!("failed to read Anchor wallet: {error}"))?;
 
@@ -460,7 +488,32 @@ fn create_transfer_fee_mint(harness: &Harness, mint: &Keypair, decimals: u8) -> 
 
 fn create_asset(harness: &Harness, kind: MintKind) -> SupportResult<Asset> {
     let (mint, token_program, mint_authority) = match kind {
-        MintKind::Legacy(tag) => {
+        MintKind::Legacy(tag) | MintKind::LegacyDecimals(tag, _) => {
+            let decimals = match kind {
+                MintKind::Legacy(_) => 6,
+                MintKind::LegacyDecimals(_, decimals) => decimals,
+                _ => unreachable!("legacy match arm"),
+            };
+            let mint = deterministic_keypair(tag);
+            if rpc::account_exists(&harness.rpc, &mint.pubkey())? {
+                return Err(format!(
+                    "deterministic mint {} already exists; reset the validator ledger",
+                    mint.pubkey()
+                )
+                .into());
+            }
+            token::create_mint(
+                &harness.rpc,
+                &harness.payer,
+                &mint,
+                &harness.payer.pubkey(),
+                None,
+                decimals,
+                &spl_token::ID,
+            )?;
+            (mint.pubkey(), spl_token::ID, None)
+        }
+        MintKind::Token2022(tag) => {
             let mint = deterministic_keypair(tag);
             if rpc::account_exists(&harness.rpc, &mint.pubkey())? {
                 return Err(format!(
@@ -476,9 +529,9 @@ fn create_asset(harness: &Harness, kind: MintKind) -> SupportResult<Asset> {
                 &harness.payer.pubkey(),
                 None,
                 6,
-                &spl_token::ID,
+                &spl_token_2022::ID,
             )?;
-            (mint.pubkey(), spl_token::ID, None)
+            (mint.pubkey(), spl_token_2022::ID, None)
         }
         MintKind::TransferFee(tag) => {
             let mint = deterministic_keypair(tag);
@@ -581,16 +634,6 @@ fn create_launch(harness: &Harness, base: Asset, quote: Asset) -> SupportResult<
     Ok(case)
 }
 
-fn prepare_case(
-    harness: &Harness,
-    base_kind: MintKind,
-    quote_kind: MintKind,
-) -> SupportResult<PoolCase> {
-    let base = create_asset(harness, base_kind)?;
-    let quote = create_asset(harness, quote_kind)?;
-    create_launch(harness, base, quote)
-}
-
 fn prepare_wsol_case(harness: &Harness, base_kind: MintKind) -> SupportResult<PoolCase> {
     let base = create_asset(harness, base_kind)?;
     let quote = create_wsol_asset(harness)?;
@@ -600,6 +643,96 @@ fn prepare_wsol_case(harness: &Harness, base_kind: MintKind) -> SupportResult<Po
     assert_eq!(case.quote.source, PROTOCOL_AUTHORITY_WSOL_ATA);
     assert_eq!(case.quote_badge, WSOL_BADGE_SENTINEL);
     Ok(case)
+}
+
+fn create_existing_canonical_pool(
+    harness: &Harness,
+    case: &PoolCase,
+) -> SupportResult<ExistingPoolFixture> {
+    assert_eq!(case.quote.mint, WSOL_MINT);
+    assert_eq!(case.quote.token_program, LEGACY_TOKEN_PROGRAM);
+    let position_mint = deterministic_keypair(220);
+    let (position_nft_account, _) = pda::position_nft_account(&position_mint.pubkey());
+    let (position, _) = pda::position(&position_mint.pubkey());
+    let payer_base_source = token::create_associated_token_account(
+        &harness.rpc,
+        &harness.payer,
+        &harness.payer.pubkey(),
+        &case.base.mint,
+        &case.base.token_program,
+    )?;
+    let payer_wsol_source = token::create_associated_token_account(
+        &harness.rpc,
+        &harness.payer,
+        &harness.payer.pubkey(),
+        &WSOL_MINT,
+        &LEGACY_TOKEN_PROGRAM,
+    )?;
+    token::mint_to(
+        &harness.rpc,
+        &harness.payer,
+        &case.base.mint,
+        &payer_base_source,
+        &harness.payer,
+        INITIAL_SOURCE_AMOUNT,
+        &case.base.token_program,
+    )?;
+    token::fund_and_sync_native_wsol(
+        &harness.rpc,
+        &harness.payer,
+        &payer_wsol_source,
+        INITIAL_SOURCE_AMOUNT,
+    )?;
+
+    let mut accounts = cp_amm::accounts::InitializeCustomizablePoolCtx {
+        creator: harness.payer.pubkey(),
+        position_nft_mint: position_mint.pubkey(),
+        position_nft_account,
+        payer: harness.payer.pubkey(),
+        pool_authority: CP_AMM_POOL_AUTHORITY,
+        pool: case.pool,
+        position,
+        token_a_mint: case.base.mint,
+        token_b_mint: WSOL_MINT,
+        token_a_vault: case.base_vault,
+        token_b_vault: case.quote_vault,
+        payer_token_a: payer_base_source,
+        payer_token_b: payer_wsol_source,
+        token_a_program: case.base.token_program,
+        token_b_program: LEGACY_TOKEN_PROGRAM,
+        token_2022_program: spl_token_2022::ID,
+        system_program: anchor_lang::system_program::ID,
+        event_authority: CP_AMM_EVENT_AUTHORITY,
+        program: CP_AMM_ID,
+    }
+    .to_account_metas(None);
+    accounts.push(AccountMeta::new_readonly(case.base_badge, false));
+    accounts.push(AccountMeta::new_readonly(WSOL_BADGE_SENTINEL, false));
+    let initialize = Instruction {
+        program_id: CP_AMM_ID,
+        accounts,
+        data: cp_amm::instruction::InitializeCustomizablePool {
+            params: alignment_liquidity::features::meteora::fee::fixed_initialize_parameters(
+                SQRT_PRICE_ONE,
+                INITIAL_LIQUIDITY,
+            ),
+        }
+        .data(),
+    };
+    transaction::send_transaction(
+        &harness.rpc,
+        &harness.payer,
+        &[compute_budget_instruction(), initialize],
+        &[&position_mint],
+    )?;
+
+    Ok(ExistingPoolFixture {
+        position_nft_mint: position_mint.pubkey(),
+        position_nft_account,
+        position,
+        payer_base_source,
+        payer_wsol_source,
+    })
 }
 
 fn initialize_case(harness: &Harness, case: &PoolCase) -> SupportResult<()> {
@@ -691,8 +824,13 @@ fn assert_vault_coherence(
         token_amount(&harness.rpc, &case.base_vault)?,
         pool.token_a_amount + pool.protocol_a_fee
     );
+    assert_eq!(case.quote.mint, WSOL_MINT);
+    assert_eq!(case.quote.token_program, LEGACY_TOKEN_PROGRAM);
+    let quote_vault = token::read_native_token_account(&harness.rpc, &case.quote_vault)?;
+    assert_eq!(quote_vault.token.mint, WSOL_MINT);
+    assert_eq!(quote_vault.token.authority, CP_AMM_POOL_AUTHORITY);
     assert_eq!(
-        token_amount(&harness.rpc, &case.quote_vault)?,
+        quote_vault.token.amount,
         pool.token_b_amount + pool.protocol_b_fee
     );
     Ok(())
@@ -704,6 +842,18 @@ fn assert_failure_has_logs(failure: &TransactionFailure) {
         "expected preflight program logs; error: {}",
         failure.error
     );
+}
+
+fn assert_anchor_error_name<T: std::fmt::Debug>(
+    result: anchor_lang::Result<T>,
+    expected_name: &str,
+) {
+    match result.expect_err("validation must fail") {
+        anchor_lang::error::Error::AnchorError(error) => {
+            assert_eq!(error.error_name, expected_name);
+        }
+        error => panic!("expected Anchor error {expected_name}, received {error:?}"),
+    }
 }
 
 fn assert_profile_kind(launch: &Launch, base: TokenProgramKind, quote: TokenProgramKind) {
@@ -806,11 +956,25 @@ fn assert_initialized_creation_accounts(
             .len(),
         spl_token_2022::state::Account::LEN
     );
+    let expected_base_vault_len = if case.base.token_program == spl_token_2022::ID {
+        let base_mint_account = rpc::account(&harness.rpc, &case.base.mint)?;
+        let base_mint = StateWithExtensions::<Mint>::unpack(base_mint_account.data.as_slice())?;
+        if base_mint
+            .get_extension_types()?
+            .contains(&ExtensionType::TransferFeeConfig)
+        {
+            ExtensionType::try_calculate_account_len::<spl_token_2022::state::Account>(&[
+                ExtensionType::TransferFeeAmount,
+            ])?
+        } else {
+            spl_token_2022::state::Account::LEN
+        }
+    } else {
+        spl_token::state::Account::LEN
+    };
     assert_eq!(
         rpc::account(&harness.rpc, &case.base_vault)?.data.len(),
-        ExtensionType::try_calculate_account_len::<spl_token_2022::state::Account>(&[
-            ExtensionType::TransferFeeAmount,
-        ])?
+        expected_base_vault_len
     );
     assert_eq!(
         rpc::account(&harness.rpc, &case.quote_vault)?.data.len(),
@@ -839,7 +1003,7 @@ fn run_wsol_vault_prefund_initialization_case(
     boundary: WsolVaultPrefundCase,
     native_rent_reserve: u64,
 ) -> SupportResult<()> {
-    let base = create_asset(harness, MintKind::TransferFee(boundary.base_tag))?;
+    let base = create_asset(harness, MintKind::Token2022(boundary.base_tag))?;
     let case = create_launch(harness, base, quote)?;
     assert_eq!(case.quote.mint, WSOL_MINT);
     assert_eq!(case.quote.token_program, LEGACY_TOKEN_PROGRAM);
@@ -867,8 +1031,6 @@ fn run_wsol_vault_prefund_initialization_case(
         quote_source_before.token.authority,
         harness.protocol_authority
     );
-    assert_eq!(quote_source_before.unsynchronized_lamport_surplus, 0);
-
     let mut initialization_instructions =
         Vec::with_capacity(prefunded_accounts.len().saturating_add(2));
     initialization_instructions.push(compute_budget_instruction());
@@ -918,7 +1080,7 @@ fn run_wsol_vault_prefund_initialization_case(
         TokenProgramKind::Token2022,
         TokenProgramKind::Legacy,
     );
-    assert_ne!(launch.base_mint_profile.extension_flags, 0);
+    assert_eq!(launch.base_mint_profile.extension_flags, 0);
     assert!(!launch.base_mint_profile.requires_badge);
     assert_eq!(launch.quote_mint_profile.extension_flags, 0);
     assert!(!launch.quote_mint_profile.requires_badge);
@@ -928,9 +1090,9 @@ fn run_wsol_vault_prefund_initialization_case(
     assert_eq!(launch.cumulative_base_deposited, base_debit);
     assert_eq!(launch.cumulative_quote_deposited, quote_debit);
     assert_eq!(launch.cumulative_liquidity_locked, INITIAL_LOCKED_LIQUIDITY);
-    assert_eq!(base_debit, EXPECTED_INITIAL_TRANSFER_FEE_BASE_DEBIT);
+    assert_eq!(base_debit, EXPECTED_INITIAL_PERMISSIONLESS_BASE_DEBIT);
     assert_eq!(quote_debit, EXPECTED_INITIAL_WSOL_DEBIT);
-    assert!(base_debit > pool.token_a_amount);
+    assert_eq!(base_debit, pool.token_a_amount);
     assert_eq!(quote_debit, pool.token_b_amount);
     assert!(base_debit <= MAX_INITIAL_TOKEN_DEBIT);
     assert!(quote_debit <= MAX_INITIAL_TOKEN_DEBIT);
@@ -1073,8 +1235,132 @@ fn run_test_1_initialize_and_permanently_lock() -> SupportResult<()> {
 }
 
 fn run_test_2_reject_duplicate_initialization() -> SupportResult<()> {
+    use anchor_lang::solana_program::{program_option::COption, program_pack::Pack as SolanaPack};
+    use spl_token::state::Mint as LegacyMint;
+
     let harness = harness()?;
-    let case = prepare_case(&harness, MintKind::Legacy(21), MintKind::Legacy(22))?;
+    let quote = create_wsol_asset(&harness)?;
+
+    let identity_base = create_asset(&harness, MintKind::Legacy(23))?;
+    let alternate_quote = create_asset(&harness, MintKind::LegacyDecimals(24, WSOL_DECIMALS))?;
+    let identity_case = pool_case(identity_base, quote);
+    let identity_snapshots =
+        capture_accounts(&harness.rpc, &[identity_case.launch, identity_base.source])?;
+    let wrong_mint = send_wrapper_failure(
+        &harness,
+        wrapper_instruction::initialize_launch(InitializeLaunchAccounts {
+            config: harness.config,
+            operational_authority: harness.payer.pubkey(),
+            base_mint: identity_base.mint,
+            quote_mint: alternate_quote.mint,
+            base_token_program: identity_base.token_program,
+            quote_token_program: alternate_quote.token_program,
+            base_badge: identity_case.base_badge,
+            launch: identity_case.launch,
+        }),
+    );
+    assert_failure_has_logs(&wrong_mint);
+    assert_log_contains(&wrong_mint, "WSOL mint is not canonical");
+    assert_accounts_unchanged(&harness.rpc, &identity_snapshots)?;
+
+    let wrong_program = send_wrapper_failure(
+        &harness,
+        wrapper_instruction::initialize_launch(InitializeLaunchAccounts {
+            config: harness.config,
+            operational_authority: harness.payer.pubkey(),
+            base_mint: identity_base.mint,
+            quote_mint: WSOL_MINT,
+            base_token_program: identity_base.token_program,
+            quote_token_program: spl_token_2022::ID,
+            base_badge: identity_case.base_badge,
+            launch: identity_case.launch,
+        }),
+    );
+    assert_failure_has_logs(&wrong_program);
+    assert_log_contains(
+        &wrong_program,
+        "WSOL token program is not the legacy SPL Token program",
+    );
+    assert_accounts_unchanged(&harness.rpc, &identity_snapshots)?;
+
+    let (wsol_base_launch, _) = pda::launch(&WSOL_MINT);
+    let wsol_base_snapshots = capture_accounts(&harness.rpc, &[wsol_base_launch])?;
+    let wsol_as_base = send_wrapper_failure(
+        &harness,
+        wrapper_instruction::initialize_launch(InitializeLaunchAccounts {
+            config: harness.config,
+            operational_authority: harness.payer.pubkey(),
+            base_mint: WSOL_MINT,
+            quote_mint: WSOL_MINT,
+            base_token_program: LEGACY_TOKEN_PROGRAM,
+            quote_token_program: LEGACY_TOKEN_PROGRAM,
+            base_badge: WSOL_BADGE_SENTINEL,
+            launch: wsol_base_launch,
+        }),
+    );
+    assert_failure_has_logs(&wsol_as_base);
+    assert_log_contains(&wsol_as_base, "base mint must differ from canonical WSOL");
+    assert_accounts_unchanged(&harness.rpc, &wsol_base_snapshots)?;
+
+    let reversed_registration = send_wrapper_failure(
+        &harness,
+        wrapper_instruction::initialize_launch(InitializeLaunchAccounts {
+            config: harness.config,
+            operational_authority: harness.payer.pubkey(),
+            base_mint: WSOL_MINT,
+            quote_mint: identity_base.mint,
+            base_token_program: LEGACY_TOKEN_PROGRAM,
+            quote_token_program: identity_base.token_program,
+            base_badge: WSOL_BADGE_SENTINEL,
+            launch: wsol_base_launch,
+        }),
+    );
+    assert_failure_has_logs(&reversed_registration);
+    assert_log_contains(
+        &reversed_registration,
+        "base mint must differ from canonical WSOL",
+    );
+    assert_accounts_unchanged(&harness.rpc, &wsol_base_snapshots)?;
+
+    let mut wrong_decimal_lamports = 1_u64;
+    let mut wrong_decimal_data = vec![0_u8; LegacyMint::LEN];
+    LegacyMint::pack(
+        LegacyMint {
+            mint_authority: COption::None,
+            supply: 0,
+            decimals: WSOL_DECIMALS - 1,
+            is_initialized: true,
+            freeze_authority: COption::None,
+        },
+        &mut wrong_decimal_data,
+    )?;
+    let wrong_decimal_mint = anchor_lang::prelude::AccountInfo::new(
+        &WSOL_MINT,
+        false,
+        false,
+        &mut wrong_decimal_lamports,
+        &mut wrong_decimal_data,
+        &LEGACY_TOKEN_PROGRAM,
+        false,
+    );
+    assert_anchor_error_name(
+        alignment_liquidity::core::wsol::validate_canonical_wsol_mint(
+            &wrong_decimal_mint,
+            &LEGACY_TOKEN_PROGRAM,
+        ),
+        "InvalidWsolDecimals",
+    );
+
+    let case = create_launch(
+        &harness,
+        create_asset(&harness, MintKind::Legacy(21))?,
+        quote,
+    )?;
+    let registered = read_launch(&harness.rpc, &case.launch)?;
+    assert_eq!(registered.status, LaunchStatus::Uninitialized);
+    assert_eq!(registered.quote_mint, WSOL_MINT);
+    assert_eq!(registered.quote_token_program, LEGACY_TOKEN_PROGRAM);
+    assert_eq!(registered.quote_decimals, WSOL_DECIMALS);
     initialize_case(&harness, &case)?;
 
     let original_snapshots = capture_accounts(
@@ -1104,24 +1390,66 @@ fn run_test_2_reject_duplicate_initialization() -> SupportResult<()> {
     assert_log_contains(&duplicate, "launch must be uninitialized");
     assert_accounts_unchanged(&harness.rpc, &original_snapshots)?;
 
-    let reversed = create_launch(&harness, case.quote, case.base)?;
-    assert_eq!(reversed.pool, case.pool);
-    let reversed_snapshots = capture_accounts(
+    let mut reversed_pool = read_pool(&harness.rpc, &case.pool)?;
+    std::mem::swap(
+        &mut reversed_pool.token_a_mint,
+        &mut reversed_pool.token_b_mint,
+    );
+    assert_anchor_error_name(
+        alignment_liquidity::features::meteora::fee::validate_frozen_pool(
+            &reversed_pool,
+            alignment_liquidity::features::meteora::fee::FrozenPoolExpectations {
+                creator: harness.protocol_authority,
+                base_mint: case.base.mint,
+                quote_mint: WSOL_MINT,
+                base_vault: case.base_vault,
+                quote_vault: case.quote_vault,
+                base_token_program: case.base.token_program,
+                quote_token_program: LEGACY_TOKEN_PROGRAM,
+                activation_point_floor: 0,
+                activation_point_ceiling: u64::MAX,
+            },
+        ),
+        "InvalidTokenOrientation",
+    );
+
+    let collision = create_launch(
+        &harness,
+        create_asset(&harness, MintKind::Legacy(22))?,
+        quote,
+    )?;
+    assert_eq!(
+        read_launch(&harness.rpc, &collision.launch)?.status,
+        LaunchStatus::Uninitialized
+    );
+    let external = create_existing_canonical_pool(&harness, &collision)?;
+    let collision_snapshots = capture_accounts(
         &harness.rpc,
         &[
-            reversed.launch,
+            harness.config,
+            harness.protocol_authority,
+            collision.launch,
+            collision.pool,
+            collision.base_vault,
+            collision.quote_vault,
+            collision.position,
+            collision.position_nft_mint,
+            collision.position_nft_account,
+            collision.base.source,
+            collision.quote.source,
+            external.position,
+            external.position_nft_mint,
+            external.position_nft_account,
+            external.payer_base_source,
+            external.payer_wsol_source,
             case.launch,
-            case.pool,
-            case.position,
-            case.base.source,
-            case.quote.source,
         ],
     )?;
     let pool_exists = send_wrapper_failure(
         &harness,
         initialize_pool_instruction(
             &harness,
-            &reversed,
+            &collision,
             InitArgs::default(),
             InitOverrides::default(),
         ),
@@ -1131,9 +1459,11 @@ fn run_test_2_reject_duplicate_initialization() -> SupportResult<()> {
         &pool_exists,
         "canonical Meteora pool is already initialized",
     );
-    assert_accounts_unchanged(&harness.rpc, &reversed_snapshots)?;
+    assert_log_contains(&pool_exists, &collision.pool.to_string());
+    assert_log_contains(&pool_exists, "Error Number: 6042");
+    assert_accounts_unchanged(&harness.rpc, &collision_snapshots)?;
     assert_eq!(
-        read_launch(&harness.rpc, &reversed.launch)?.status,
+        read_launch(&harness.rpc, &collision.launch)?.status,
         LaunchStatus::Uninitialized
     );
     Ok(())
@@ -1143,6 +1473,12 @@ fn run_test_3_add_and_permanently_lock() -> SupportResult<()> {
     let harness = harness()?;
     let case = prepare_wsol_case(&harness, MintKind::Legacy(31))?;
     initialize_case(&harness, &case)?;
+    let initialized_launch = read_launch(&harness.rpc, &case.launch)?;
+    assert_profile_kind(
+        &initialized_launch,
+        TokenProgramKind::Legacy,
+        TokenProgramKind::Legacy,
+    );
 
     let base_donor = token::create_associated_token_account(
         &harness.rpc,
@@ -1351,12 +1687,30 @@ fn run_test_3_add_and_permanently_lock() -> SupportResult<()> {
 
 fn run_test_4_reject_canonical_account_substitution() -> SupportResult<()> {
     let harness = harness()?;
-    let case = prepare_case(&harness, MintKind::UnsupportedFixture, MintKind::Legacy(42))?;
+    let case = prepare_wsol_case(&harness, MintKind::UnsupportedFixture)?;
     assert_eq!(case.base_badge, UNSUPPORTED_TOKEN_2022_BADGE);
+    let alternate_quote = create_asset(&harness, MintKind::LegacyDecimals(42, WSOL_DECIMALS))?;
+    let alternate_base_source = token::create_associated_token_account(
+        &harness.rpc,
+        &harness.payer,
+        &harness.payer.pubkey(),
+        &case.base.mint,
+        &case.base.token_program,
+    )?;
+    let alternate_wsol_source = token::create_associated_token_account(
+        &harness.rpc,
+        &harness.payer,
+        &harness.payer.pubkey(),
+        &WSOL_MINT,
+        &LEGACY_TOKEN_PROGRAM,
+    )?;
+    assert_ne!(alternate_base_source, case.base.source);
+    assert_ne!(alternate_wsol_source, case.quote.source);
 
     let substitutions = [
         (
             "pool",
+            "supplied Meteora customizable pool is not canonical",
             InitOverrides {
                 pool: Some(wrong_address(201)),
                 ..InitOverrides::default()
@@ -1364,6 +1718,7 @@ fn run_test_4_reject_canonical_account_substitution() -> SupportResult<()> {
         ),
         (
             "position",
+            "supplied Meteora position is not canonical",
             InitOverrides {
                 position: Some(wrong_address(202)),
                 ..InitOverrides::default()
@@ -1371,6 +1726,7 @@ fn run_test_4_reject_canonical_account_substitution() -> SupportResult<()> {
         ),
         (
             "position NFT mint",
+            "position-NFT mint is not canonical",
             InitOverrides {
                 position_nft_mint: Some(wrong_address(203)),
                 ..InitOverrides::default()
@@ -1378,46 +1734,120 @@ fn run_test_4_reject_canonical_account_substitution() -> SupportResult<()> {
         ),
         (
             "position NFT account",
+            "position-NFT token account is not canonical",
             InitOverrides {
                 position_nft_account: Some(wrong_address(204)),
                 ..InitOverrides::default()
             },
         ),
         (
-            "source ATA",
+            "base source ATA",
+            "base source account is not the canonical",
             InitOverrides {
-                base_source: Some(case.quote.source),
+                base_source: Some(alternate_base_source),
                 ..InitOverrides::default()
             },
         ),
         (
-            "token program",
+            "WSOL source ATA",
+            "WSOL source account is not the canonical",
+            InitOverrides {
+                quote_source: Some(alternate_wsol_source),
+                ..InitOverrides::default()
+            },
+        ),
+        (
+            "base token program",
+            "base mint is not owned by its supplied token program",
             InitOverrides {
                 base_token_program: Some(spl_token::ID),
                 ..InitOverrides::default()
             },
         ),
         (
-            "vault",
+            "WSOL token program",
+            "WSOL token program is not the legacy SPL Token program",
+            InitOverrides {
+                quote_token_program: Some(spl_token_2022::ID),
+                ..InitOverrides::default()
+            },
+        ),
+        (
+            "base vault",
+            "Meteora token vault is not canonical",
             InitOverrides {
                 base_vault: Some(wrong_address(205)),
                 ..InitOverrides::default()
             },
         ),
         (
+            "WSOL vault",
+            "Meteora WSOL vault is not canonical",
+            InitOverrides {
+                quote_vault: Some(wrong_address(206)),
+                ..InitOverrides::default()
+            },
+        ),
+        (
             "required badge",
+            "token badge address is not canonical",
             InitOverrides {
                 base_badge: Some(case.quote_badge),
                 ..InitOverrides::default()
             },
         ),
+        (
+            "WSOL badge sentinel",
+            "WSOL badge sentinel is not canonical",
+            InitOverrides {
+                quote_badge: Some(case.base_badge),
+                ..InitOverrides::default()
+            },
+        ),
+        (
+            "WSOL mint",
+            "WSOL mint is not canonical",
+            InitOverrides {
+                quote_mint: Some(alternate_quote.mint),
+                ..InitOverrides::default()
+            },
+        ),
+        (
+            "pool authority",
+            "Meteora pool authority is not canonical",
+            InitOverrides {
+                meteora_pool_authority: Some(wrong_address(207)),
+                ..InitOverrides::default()
+            },
+        ),
+        (
+            "event authority",
+            "Meteora event authority is not canonical",
+            InitOverrides {
+                meteora_event_authority: Some(wrong_address(208)),
+                ..InitOverrides::default()
+            },
+        ),
+        (
+            "Meteora program",
+            "Meteora program ID is invalid",
+            InitOverrides {
+                meteora_program: Some(ALIGNMENT_LIQUIDITY_ID),
+                ..InitOverrides::default()
+            },
+        ),
     ];
 
-    for (name, overrides) in substitutions {
+    for (name, expected_log, overrides) in substitutions {
         let snapshots = capture_accounts(
             &harness.rpc,
             &[
+                harness.config,
+                harness.protocol_authority,
                 case.launch,
+                case.base.mint,
+                case.quote.mint,
+                case.base_badge,
                 case.pool,
                 case.position,
                 case.position_nft_mint,
@@ -1437,6 +1867,7 @@ fn run_test_4_reject_canonical_account_substitution() -> SupportResult<()> {
             "{name} substitution failed without program logs: {}",
             failure.error
         );
+        assert_log_contains(&failure, expected_log);
         assert_accounts_unchanged(&harness.rpc, &snapshots)?;
         assert_eq!(
             read_launch(&harness.rpc, &case.launch)?.status,
@@ -1459,6 +1890,12 @@ fn run_test_4_reject_canonical_account_substitution() -> SupportResult<()> {
     );
     assert!(launch.base_mint_profile.requires_badge);
     assert_ne!(launch.base_mint_profile.extension_flags, 0);
+    let pool = read_pool(&harness.rpc, &case.pool)?;
+    assert_eq!(pool.token_a_mint, case.base.mint);
+    assert_eq!(pool.token_b_mint, WSOL_MINT);
+    let native_vault = token::read_native_token_account(&harness.rpc, &case.quote_vault)?;
+    assert_eq!(native_vault.token.mint, WSOL_MINT);
+    assert_eq!(native_vault.token.authority, CP_AMM_POOL_AUTHORITY);
     assert_fully_locked(
         &read_position(&harness.rpc, &case.position)?,
         INITIAL_LOCKED_LIQUIDITY,
@@ -1468,7 +1905,7 @@ fn run_test_4_reject_canonical_account_substitution() -> SupportResult<()> {
 
 fn run_test_5_atomic_rollback() -> SupportResult<()> {
     let harness = harness()?;
-    let case = prepare_case(&harness, MintKind::Legacy(51), MintKind::Legacy(52))?;
+    let case = prepare_wsol_case(&harness, MintKind::TransferFee(51))?;
     let init_snapshots = capture_accounts(
         &harness.rpc,
         &[
@@ -1506,36 +1943,93 @@ fn run_test_5_atomic_rollback() -> SupportResult<()> {
     assert!(!rpc::account_exists(&harness.rpc, &case.pool)?);
     assert!(!rpc::account_exists(&harness.rpc, &case.position)?);
 
+    let base_source_before = token_amount(&harness.rpc, &case.base.source)?;
+    let quote_source_before = token::read_native_token_account(&harness.rpc, &case.quote.source)?;
     initialize_case(&harness, &case)?;
-    let add_snapshots = capture_accounts(
-        &harness.rpc,
-        &[
-            case.launch,
-            case.pool,
-            case.position,
-            case.base.source,
-            case.quote.source,
-            case.base_vault,
-            case.quote_vault,
-        ],
-    )?;
-    let add_failure = send_wrapper_failure(
-        &harness,
-        add_and_lock_instruction(&harness, &case, ADD_LIQUIDITY_DELTA, 0, 0),
+    let launch = read_launch(&harness.rpc, &case.launch)?;
+    let pool = read_pool(&harness.rpc, &case.pool)?;
+    let actual_base_debit = debit(
+        base_source_before,
+        token_amount(&harness.rpc, &case.base.source)?,
     );
-    assert_failure_has_logs(&add_failure);
-    assert_log_contains(&add_failure, "Exceeded slippage tolerance");
-    assert_accounts_unchanged(&harness.rpc, &add_snapshots)?;
-    assert_fully_locked(
-        &read_position(&harness.rpc, &case.position)?,
-        INITIAL_LOCKED_LIQUIDITY,
+    let quote_source_after = token::read_native_token_account(&harness.rpc, &case.quote.source)?;
+    let actual_quote_debit = debit(
+        quote_source_before.token.amount,
+        quote_source_after.token.amount,
     );
+    assert_profile_kind(
+        &launch,
+        TokenProgramKind::Token2022,
+        TokenProgramKind::Legacy,
+    );
+    assert_ne!(launch.base_mint_profile.extension_flags, 0);
+    assert_eq!(actual_base_debit, EXPECTED_INITIAL_TRANSFER_FEE_BASE_DEBIT);
+    assert_eq!(actual_quote_debit, EXPECTED_INITIAL_WSOL_DEBIT);
+    assert_eq!(launch.cumulative_base_deposited, actual_base_debit);
+    assert_eq!(launch.cumulative_quote_deposited, actual_quote_debit);
+    assert_eq!(
+        pool.token_a_amount,
+        EXPECTED_INITIAL_PERMISSIONLESS_BASE_DEBIT
+    );
+    assert_eq!(pool.protocol_a_fee, 0);
+    assert_eq!(
+        token_amount(&harness.rpc, &case.base_vault)?,
+        EXPECTED_INITIAL_PERMISSIONLESS_BASE_DEBIT
+    );
+    assert_eq!(pool.token_b_amount, EXPECTED_INITIAL_WSOL_DEBIT);
+    assert_eq!(pool.protocol_b_fee, 0);
+    assert_eq!(
+        quote_source_after.unsynchronized_lamport_surplus,
+        quote_source_before.unsynchronized_lamport_surplus
+    );
+    assert_vault_coherence(&harness, &case, &pool)?;
+    let threshold_cases = [
+        ("base threshold", 0, MAX_ADD_TOKEN_DEBIT),
+        ("WSOL threshold", MAX_ADD_TOKEN_DEBIT, 0),
+    ];
+    for (label, max_base_debit, max_quote_debit) in threshold_cases {
+        let add_snapshots = capture_accounts(
+            &harness.rpc,
+            &[
+                harness.protocol_authority,
+                case.launch,
+                case.pool,
+                case.position,
+                case.base.source,
+                case.quote.source,
+                case.base_vault,
+                case.quote_vault,
+            ],
+        )?;
+        let add_failure = send_wrapper_failure(
+            &harness,
+            add_and_lock_instruction(
+                &harness,
+                &case,
+                ADD_LIQUIDITY_DELTA,
+                max_base_debit,
+                max_quote_debit,
+            ),
+        );
+        assert_failure_has_logs(&add_failure);
+        assert_log_contains(&add_failure, "Exceeded slippage tolerance");
+        assert_accounts_unchanged(&harness.rpc, &add_snapshots)?;
+        assert_fully_locked(
+            &read_position(&harness.rpc, &case.position)?,
+            INITIAL_LOCKED_LIQUIDITY,
+        );
+        assert_eq!(
+            read_launch(&harness.rpc, &case.launch)?.status,
+            LaunchStatus::Active,
+            "{label} rollback changed Launch status"
+        );
+    }
     Ok(())
 }
 
 fn run_test_6_compounding_configuration_and_fee_behavior() -> SupportResult<()> {
     let harness = harness()?;
-    let case = prepare_case(&harness, MintKind::Legacy(61), MintKind::Legacy(62))?;
+    let case = prepare_wsol_case(&harness, MintKind::Legacy(61))?;
     initialize_case(&harness, &case)?;
 
     let pool_before = read_pool(&harness.rpc, &case.pool)?;
@@ -1588,49 +2082,73 @@ fn run_test_6_compounding_configuration_and_fee_behavior() -> SupportResult<()> 
         &case.base.token_program,
     )?;
     let payer_base_before = token_amount(&harness.rpc, &payer_base)?;
-    let payer_quote_before = token_amount(&harness.rpc, &payer_quote)?;
+    let payer_quote_before = token::read_native_token_account(&harness.rpc, &payer_quote)?;
+    assert_eq!(payer_quote_before.token.mint, WSOL_MINT);
+    assert_eq!(payer_quote_before.token.authority, harness.payer.pubkey());
     let base_vault_before = token_amount(&harness.rpc, &case.base_vault)?;
-    let quote_vault_before = token_amount(&harness.rpc, &case.quote_vault)?;
+    let quote_vault_before = token::read_native_token_account(&harness.rpc, &case.quote_vault)?;
+    assert_eq!(quote_vault_before.token.mint, WSOL_MINT);
+    assert_eq!(quote_vault_before.token.authority, CP_AMM_POOL_AUTHORITY);
+    let expected_swap_input = 10_000;
+    let expected_swap_output = 9_875;
+    let expected_lp_fee = 20;
+    let expected_protocol_fee = 5;
 
     transaction::send_transaction(
         &harness.rpc,
         &harness.payer,
         &[
             compute_budget_instruction(),
-            swap_instruction(&harness, &case, payer_base, payer_quote, 10_000),
+            swap_instruction(
+                &harness,
+                &case,
+                payer_base,
+                payer_quote,
+                expected_swap_input,
+            ),
         ],
         &[],
     )?;
 
     let pool_after_swap = read_pool(&harness.rpc, &case.pool)?;
     let position_after_swap = read_position(&harness.rpc, &case.position)?;
+    let payer_quote_after = token::read_native_token_account(&harness.rpc, &payer_quote)?;
+    let quote_vault_after_swap = token::read_native_token_account(&harness.rpc, &case.quote_vault)?;
     assert_eq!(
         debit(payer_base_before, token_amount(&harness.rpc, &payer_base)?),
-        10_000
+        expected_swap_input
     );
     assert_eq!(
-        token_amount(&harness.rpc, &payer_quote)? - payer_quote_before,
-        9_875
+        payer_quote_after.token.amount - payer_quote_before.token.amount,
+        expected_swap_output
     );
     assert_eq!(
         token_amount(&harness.rpc, &case.base_vault)? - base_vault_before,
-        10_000
+        expected_swap_input
     );
     assert_eq!(
-        quote_vault_before - token_amount(&harness.rpc, &case.quote_vault)?,
-        9_875
+        quote_vault_before.token.amount - quote_vault_after_swap.token.amount,
+        expected_swap_output
     );
     assert_eq!(
         pool_after_swap.metrics.total_lp_b_fee - pool_before.metrics.total_lp_b_fee,
-        20
+        expected_lp_fee
     );
     assert_eq!(
         pool_after_swap.protocol_b_fee - pool_before.protocol_b_fee,
-        5
+        expected_protocol_fee
     );
     assert_eq!(
         pool_after_swap.metrics.total_protocol_b_fee - pool_before.metrics.total_protocol_b_fee,
-        5
+        expected_protocol_fee
+    );
+    assert_eq!(
+        payer_quote_after.unsynchronized_lamport_surplus,
+        payer_quote_before.unsynchronized_lamport_surplus
+    );
+    assert_eq!(
+        quote_vault_after_swap.unsynchronized_lamport_surplus,
+        quote_vault_before.unsynchronized_lamport_surplus
     );
     assert_eq!(
         pool_after_swap.fee_b_per_liquidity,
@@ -1643,7 +2161,8 @@ fn run_test_6_compounding_configuration_and_fee_behavior() -> SupportResult<()> 
 
     let launch_before_add = read_launch(&harness.rpc, &case.launch)?;
     let base_source_before_add = token_amount(&harness.rpc, &case.base.source)?;
-    let quote_source_before_add = token_amount(&harness.rpc, &case.quote.source)?;
+    let quote_source_before_add =
+        token::read_native_token_account(&harness.rpc, &case.quote.source)?;
     send_wrapper_instruction(
         &harness,
         add_and_lock_instruction(
@@ -1669,8 +2188,10 @@ fn run_test_6_compounding_configuration_and_fee_behavior() -> SupportResult<()> 
         launch_after_add.cumulative_quote_deposited,
         launch_before_add.cumulative_quote_deposited
             + debit(
-                quote_source_before_add,
-                token_amount(&harness.rpc, &case.quote.source)?
+                quote_source_before_add.token.amount,
+                token::read_native_token_account(&harness.rpc, &case.quote.source)?
+                    .token
+                    .amount
             )
     );
     assert_eq!(
@@ -1688,15 +2209,27 @@ fn run_test_6_compounding_configuration_and_fee_behavior() -> SupportResult<()> 
     assert_eq!(position_after_add.fee_a_pending, 0);
     assert_eq!(position_after_add.fee_b_pending, 0);
     assert_vault_coherence(&harness, &case, &pool_after_add)?;
+    let quote_source_after_add =
+        token::read_native_token_account(&harness.rpc, &case.quote.source)?;
+    assert_eq!(
+        quote_source_after_add.unsynchronized_lamport_surplus,
+        quote_source_before_add.unsynchronized_lamport_surplus
+    );
     Ok(())
 }
 
 fn run_test_7_permanent_liquidity_cannot_be_removed() -> SupportResult<()> {
     let harness = harness()?;
-    let case = prepare_case(&harness, MintKind::Legacy(71), MintKind::Legacy(72))?;
+    let case = prepare_wsol_case(&harness, MintKind::Legacy(71))?;
     initialize_case(&harness, &case)?;
+    let pool_before = read_pool(&harness.rpc, &case.pool)?;
+    assert_eq!(pool_before.token_b_mint, WSOL_MINT);
     let position_before = read_position(&harness.rpc, &case.position)?;
     assert_fully_locked(&position_before, INITIAL_LOCKED_LIQUIDITY);
+    let quote_source_before = token::read_native_token_account(&harness.rpc, &case.quote.source)?;
+    let quote_vault_before = token::read_native_token_account(&harness.rpc, &case.quote_vault)?;
+    assert_eq!(quote_source_before.token.mint, WSOL_MINT);
+    assert_eq!(quote_vault_before.token.mint, WSOL_MINT);
 
     let snapshots = capture_accounts(
         &harness.rpc,
@@ -1738,9 +2271,22 @@ fn run_test_7_permanent_liquidity_cannot_be_removed() -> SupportResult<()> {
     assert_accounts_unchanged(&harness.rpc, &snapshots)?;
     let position_after = read_position(&harness.rpc, &case.position)?;
     assert_eq!(position_after.unlocked_liquidity, 0);
+    assert_eq!(position_after.vested_liquidity, 0);
     assert_eq!(
         position_after.permanent_locked_liquidity,
         position_before.permanent_locked_liquidity
+    );
+    assert_eq!(
+        token::read_native_token_account(&harness.rpc, &case.quote.source)?,
+        quote_source_before
+    );
+    assert_eq!(
+        token::read_native_token_account(&harness.rpc, &case.quote_vault)?,
+        quote_vault_before
+    );
+    println!(
+        "PHASE5_PERMANENT_LOCK_STATE_PROOF_OK pool={} position={} locked={}",
+        case.pool, case.position, position_after.permanent_locked_liquidity
     );
     Ok(())
 }
