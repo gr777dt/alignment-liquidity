@@ -60,6 +60,77 @@ PDA public key must be supplied as the `operational_authority` argument to
     "badge_sentinel": "8dnhmayAP3LA957YgSdP3Nw48ZJM6C4248qfFeyfnxTP",
     "pool_side": "token_b"
   },
+  "parameter_scope": {
+    "operator_approved_release_values": {
+      "minimum_authority_reserve_lamports": 500000000,
+      "authority_prefunding_target_lamports": 3000000000,
+      "initialization_rent_ceiling_lamports": 30000000
+    },
+    "operator_approved_instruction_args": {
+      "initialize_config": [
+        "min_authority_reserve_lamports"
+      ],
+      "initialize_meteora_compounding_pool": [
+        "max_rent_debit_lamports"
+      ]
+    },
+    "local_canary_only_instruction_args": {
+      "initialize_meteora_compounding_pool": [
+        "init_sqrt_price",
+        "initial_liquidity",
+        "max_base_debit",
+        "max_quote_debit"
+      ],
+      "add_and_lock_meteora_liquidity": [
+        "liquidity_delta",
+        "max_base_debit",
+        "max_quote_debit"
+      ]
+    },
+    "local_canary_operational_authority": "AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi",
+    "production_operational_authority": "deployment-time Alignment Controller authority PDA public key",
+    "production_market_values": "deployment-time inputs selected for the intended market within wrapper validation and operator-approved bounds"
+  },
+  "pool_configuration": {
+    "base_trading_fee_bps": 25,
+    "fee_denominator": 1000000000,
+    "base_fee_numerator": 2500000,
+    "base_fee_mode": "FeeTimeSchedulerLinear",
+    "base_fee_mode_value": 0,
+    "number_of_period": 0,
+    "period_frequency": 0,
+    "reduction_factor": 0,
+    "collect_fee_mode": 2,
+    "collect_fee_mode_name": "Compounding",
+    "compounding_fee_bps": 10000,
+    "dynamic_fee_input": null,
+    "dynamic_fee_stored_fields_all_zero": true,
+    "activation_type": "Timestamp",
+    "activation_type_value": 1,
+    "activation_point_input": null,
+    "activation_point_stored": "current runtime timestamp",
+    "has_alpha_vault": false,
+    "whitelisted_vault": "11111111111111111111111111111111",
+    "sqrt_min_price": "0",
+    "sqrt_max_price": "340282366920938463463374607431768211455",
+    "pool_type": 1,
+    "pool_type_name": "Customizable",
+    "fee_version": 1,
+    "layout_version": 1,
+    "pool_status": 0,
+    "pool_status_name": "Enable",
+    "protocol_fee_percent": 20,
+    "referral_fee_percent": 20,
+    "base_fee_padding_u64": 0,
+    "pool_fee_padding_0": 0,
+    "pool_fee_padding_1": [
+      0,
+      0,
+      0
+    ],
+    "token_a_program_flag_rule": "legacy SPL Token = 0; Token-2022 = 1; derived from validated base-token program",
+    "token_b_program_flag": 0
+  },
   "meteora_fixture": {
     "path": "tests/fixtures/cp_amm_live_deploy-428936648_capture-435283743.so",
     "capture_slot": 435283743,
@@ -74,14 +145,15 @@ PDA public key must be supplied as the `operational_authority` argument to
       "address": "522eYq37xfNsBW41zya4uX9EfVfff9sizcpmytkSdx6a",
       "bump": 248,
       "seeds": [
-        "config"
+        {"kind": "utf8", "value": "config"}
       ]
     },
     "protocol_authority": {
       "address": "6zdt5QKZiy2S5ZZWYREhYhLstWYMCp2KgMgR8VSbpssN",
       "bump": 255,
       "seeds": [
-        "protocol_authority"
+        {"kind": "utf8", "value": "protocol_authority"},
+        {"kind": "pubkey", "source": "authorities.config.address"}
       ]
     },
     "production_operational_authority": {
@@ -102,79 +174,112 @@ PDA public key must be supplied as the `operational_authority` argument to
     }
   },
   "derivations": {
+    "wrapper_program_data": {
+      "program": "upgradeable_loader",
+      "seeds": [
+        {"kind": "pubkey", "source": "programs.wrapper"}
+      ],
+      "bump": 255,
+      "address": "2CC1JVv9jJB6JetMWRqLLjLEpDuHdH5bc9D1K8SssGjs"
+    },
     "launch": {
       "program": "wrapper",
       "seeds": [
-        "launch",
-        "base_mint"
+        {"kind": "utf8", "value": "launch"},
+        {"kind": "pubkey", "source": "base_mint"}
       ]
     },
     "position_nft_mint": {
       "program": "wrapper",
       "seeds": [
-        "meteora_position_nft",
-        "launch"
+        {"kind": "utf8", "value": "meteora_position_nft"},
+        {"kind": "pubkey", "source": "derivations.launch.address"}
       ]
     },
     "pool": {
       "program": "meteora",
       "seeds": [
-        "cpool",
-        "max_bytes(base_mint,wsol_mint)",
-        "min_bytes(base_mint,wsol_mint)"
+        {"kind": "utf8", "value": "cpool"},
+        {"kind": "pubkey", "source": "lexicographically_greater(base_mint,wsol.mint)"},
+        {"kind": "pubkey", "source": "lexicographically_lesser(base_mint,wsol.mint)"}
       ]
     },
     "position": {
       "program": "meteora",
       "seeds": [
-        "position",
-        "position_nft_mint"
+        {"kind": "utf8", "value": "position"},
+        {"kind": "pubkey", "source": "derivations.position_nft_mint.address"}
       ]
     },
     "position_nft_account": {
       "program": "meteora",
       "seeds": [
-        "position_nft_account",
-        "position_nft_mint"
+        {"kind": "utf8", "value": "position_nft_account"},
+        {"kind": "pubkey", "source": "derivations.position_nft_mint.address"}
       ]
     },
     "base_vault": {
       "program": "meteora",
       "seeds": [
-        "token_vault",
-        "base_mint",
-        "pool"
+        {"kind": "utf8", "value": "token_vault"},
+        {"kind": "pubkey", "source": "base_mint"},
+        {"kind": "pubkey", "source": "derivations.pool.address"}
       ]
     },
     "wsol_vault": {
       "program": "meteora",
       "seeds": [
-        "token_vault",
-        "wsol_mint",
-        "pool"
+        {"kind": "utf8", "value": "token_vault"},
+        {"kind": "pubkey", "source": "wsol.mint"},
+        {"kind": "pubkey", "source": "derivations.pool.address"}
       ]
     },
     "base_badge": {
       "program": "meteora",
       "seeds": [
-        "token_badge",
-        "base_mint"
+        {"kind": "utf8", "value": "token_badge"},
+        {"kind": "pubkey", "source": "base_mint"}
       ]
+    },
+    "wsol_badge": {
+      "program": "meteora",
+      "seeds": [
+        {"kind": "utf8", "value": "token_badge"},
+        {"kind": "pubkey", "source": "wsol.mint"}
+      ],
+      "bump": 255,
+      "address": "8dnhmayAP3LA957YgSdP3Nw48ZJM6C4248qfFeyfnxTP"
+    },
+    "pool_authority": {
+      "program": "meteora",
+      "seeds": [
+        {"kind": "utf8", "value": "pool_authority"}
+      ],
+      "bump": 254,
+      "address": "HLnpSz9h2S4hiLQ43rnSD9XkcUThA7B8hQMKmDaiTLcC"
+    },
+    "event_authority": {
+      "program": "meteora",
+      "seeds": [
+        {"kind": "utf8", "value": "__event_authority"}
+      ],
+      "bump": 255,
+      "address": "3rmHSu74h1ZcmAisVcWerTCiRDQbUrBKmcwptYGjHfet"
     },
     "base_source_ata": {
       "program": "associated_token",
       "seeds": [
-        "protocol_authority",
-        "base_token_program",
-        "base_mint"
+        {"kind": "pubkey", "source": "authorities.protocol_authority.address"},
+        {"kind": "pubkey", "source": "base_token_program"},
+        {"kind": "pubkey", "source": "base_mint"}
       ]
     },
     "wsol_source_ata": {
       "program": "associated_token",
       "seeds": [
-        "protocol_authority",
-        "legacy_token",
-        "wsol_mint"
+        {"kind": "pubkey", "source": "authorities.protocol_authority.address"},
+        {"kind": "pubkey", "source": "programs.legacy_token"},
+        {"kind": "pubkey", "source": "wsol.mint"}
       ],
       "address": "5kWrJitzjaHujeNZ6szWmqSkWBScwWdWoKEyRxDVbRgK"
     }
@@ -359,6 +464,8 @@ PDA public key must be supplied as the `operational_authority` argument to
     "evidence_commit": "172767fd38f83c8ec7e9f009f3d2d79714215bc4",
     "evidence_tree": "5a3cc0845ee3ab1c50213b98ca3759bb420e7494",
     "authority": "AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi",
+    "config": "522eYq37xfNsBW41zya4uX9EfVfff9sizcpmytkSdx6a",
+    "protocol_authority": "6zdt5QKZiy2S5ZZWYREhYhLstWYMCp2KgMgR8VSbpssN",
     "base_mint": "5WcE8o73vmsSZXeeWTLm3ty3fAJKCnBWRF6VuKUme5nu",
     "launch": "H9Y1C6cEy7xUJsxJvxedDRBVpoQjCqVE29gUnSFrcBJ7",
     "pool": "91LeiQEZ4t8geEPjne6WZXvjuFetzLrEC6KdAYMiTacs",
@@ -389,11 +496,18 @@ PDA public key must be supplied as the `operational_authority` argument to
 ```
 <!-- PHASE10_RELEASE_MANIFEST_END -->
 
-## Secure bootstrap and production sequence
+## Secure bootstrap and local canary sequence
+
+The authority reserve, prefunding target, and rent ceiling are the approved
+Phase 10 release values. The price, liquidity, and token-debit maxima below
+are local-canary inputs only. A production deployment must select its actual
+market price, liquidity, later-liquidity delta, and token-debit maxima at
+deployment time within wrapper validation and operator-approved bounds.
 
 1. Build and verify the containing commit with
    `scripts/verify-meteora-wsol.sh`.
-2. Deploy the verified wrapper ELF at the manifest wrapper program ID.
+2. Load the verified wrapper ELF at the manifest wrapper program ID on the
+   isolated local validator.
 3. Derive and verify the wrapper ProgramData account and current deployment
    authority.
 4. Fund the protocol-authority PDA to at least `3,000,000,000` lamports.
@@ -401,10 +515,13 @@ PDA public key must be supplied as the `operational_authority` argument to
    `530,000,000`-lamport ceiling-plus-reserve floor.
 5. Call `initialize_config` once with the current deployment authority as
    `bootstrap_authority`, `500,000,000` as the minimum reserve, and the
-   deployment-time Alignment Controller authority PDA public key as
-   `operational_authority`.
+   local-canary public key
+   `AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi` as
+   `operational_authority`. A production deployment substitutes its
+   deployment-time Alignment Controller authority PDA public key for this
+   local-only value.
 6. Create the canonical protocol-authority base and WSOL source ATAs and fund
-   them with the bounded deployment amounts.
+   them with the local canary amounts.
 7. Call `initialize_launch` for the disposable base and canonical WSOL.
 8. Derive every account exactly as listed in the manifest and call
    `initialize_meteora_compounding_pool` with the listed bounds.

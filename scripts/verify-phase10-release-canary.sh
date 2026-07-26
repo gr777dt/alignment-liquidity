@@ -6,6 +6,7 @@ cd "$repository_root"
 mkdir -p .codex-logs
 test -z "${PYTHONOPTIMIZE:-}"
 test -z "${RUSTUP_TOOLCHAIN:-}"
+test -z "${PHASE10_CANARY_RESULT:-}"
 
 agave_bin_dir="${AGAVE_BIN_DIR:-}"
 if test -z "$agave_bin_dir"; then
@@ -125,6 +126,7 @@ phase10_runtime_dir="$(
 phase10_validator_log="$phase10_runtime_dir/validator.log"
 phase10_test_log="$phase10_runtime_dir/canary.log"
 phase10_test_status="$phase10_runtime_dir/canary.status"
+phase10_result_json="$phase10_runtime_dir/canary-result.json"
 phase10_rpc_url="http://127.0.0.1:${phase10_rpc_port}"
 phase10_validator_pid=""
 
@@ -135,6 +137,15 @@ if test -n "${PHASE10_CANARY_KEYPAIR:-}"; then
     *) phase10_wallet="$repository_root/$phase10_wallet" ;;
   esac
   test -f "$phase10_wallet"
+  test ! -L "$phase10_wallet"
+  case "$phase10_wallet" in
+    "$repository_root"/*)
+      phase10_wallet_relative="${phase10_wallet#"$repository_root"/}"
+      ! git ls-files --error-unmatch "$phase10_wallet_relative" \
+        >/dev/null 2>&1
+      git check-ignore --quiet -- "$phase10_wallet_relative"
+      ;;
+  esac
   phase10_key_source="provided-local"
 else
   phase10_wallet="$phase10_runtime_dir/canary-authority.json"
@@ -144,6 +155,19 @@ else
   chmod 600 "$phase10_wallet"
   phase10_key_source="generated-local"
 fi
+case "$(uname -s)" in
+  Darwin)
+    phase10_wallet_mode="$(stat -f '%Lp' "$phase10_wallet")"
+    ;;
+  Linux)
+    phase10_wallet_mode="$(stat -c '%a' "$phase10_wallet")"
+    ;;
+  *)
+    printf 'PHASE10_CANARY_UNSUPPORTED_PLATFORM\n' >&2
+    exit 1
+    ;;
+esac
+test "$phase10_wallet_mode" = "600"
 phase10_authority="$("$solana_keygen" pubkey "$phase10_wallet")"
 if test -n "${PHASE10_EXPECTED_CANARY_AUTHORITY:-}"; then
   test "$phase10_authority" = "$PHASE10_EXPECTED_CANARY_AUTHORITY"
@@ -159,6 +183,7 @@ cleanup_phase10_validator() {
 
 phase10_exit_handler() {
   local exit_code=$?
+  local port_release_status
 
   trap - EXIT
   set +e
@@ -169,6 +194,14 @@ phase10_exit_handler() {
     "$phase10_faucet_port" \
     "$phase10_gossip_port" \
     "$phase10_dynamic_ports"
+  port_release_status=$?
+  if test "$port_release_status" -ne 0; then
+    printf 'PHASE10_CANARY_PORT_RELEASE_FAILED exit=%s\n' \
+      "$port_release_status"
+    if test "$exit_code" -eq 0; then
+      exit_code="$port_release_status"
+    fi
+  fi
   if test "$exit_code" -ne 0; then
     printf 'PHASE10_CANARY_FAILED exit=%s runtime=%s\n' \
       "$exit_code" \
@@ -235,13 +268,22 @@ test "$(
     "$phase10_test_log" || true
 )" -eq 1
 
-python3 - "$phase10_test_log" "$phase10_authority" <<'PY'
+python3 - \
+  "$phase10_test_log" \
+  "$phase10_authority" \
+  "$phase10_result_json" \
+  "$canary_commit" \
+  "$canary_tree" <<'PY'
+import json
 import pathlib
 import shlex
 import sys
 
 log_path = pathlib.Path(sys.argv[1])
 expected_authority = sys.argv[2]
+result_path = pathlib.Path(sys.argv[3])
+candidate_commit = sys.argv[4]
+candidate_tree = sys.argv[5]
 marker = "PHASE10_LOCAL_CANARY_OK "
 lines = [
     line[line.index(marker) :]
@@ -255,6 +297,35 @@ for part in shlex.split(lines[0][len(marker) :]):
     assert key not in fields
     fields[key] = value
 
+assert set(fields) == {
+    "authority",
+    "reserve_lamports",
+    "prefunding_target_lamports",
+    "rent_ceiling_lamports",
+    "measured_rent_debit_lamports",
+    "authority_after_lamports",
+    "initialization_base_debit",
+    "initialization_wsol_debit",
+    "initialization_signature",
+    "initialization_slot",
+    "add_base_debit",
+    "add_wsol_debit",
+    "add_signature",
+    "add_slot",
+    "config",
+    "protocol_authority",
+    "base_mint",
+    "launch",
+    "pool",
+    "position",
+    "position_nft_mint",
+    "position_nft_account",
+    "base_source",
+    "wsol_source",
+    "base_vault",
+    "wsol_vault",
+    "final_locked_liquidity",
+}
 expected_exact = {
     "authority": expected_authority,
     "reserve_lamports": "500000000",
@@ -296,6 +367,37 @@ assert 0 < measured <= 30_000_000
 assert authority_after == 3_000_000_000 - measured
 assert authority_after >= 500_000_000
 assert 3_000_000_000 >= 30_000_000 + 500_000_000
+numeric_keys = {
+    "reserve_lamports",
+    "prefunding_target_lamports",
+    "rent_ceiling_lamports",
+    "measured_rent_debit_lamports",
+    "authority_after_lamports",
+    "initialization_base_debit",
+    "initialization_wsol_debit",
+    "initialization_slot",
+    "add_base_debit",
+    "add_wsol_debit",
+    "add_slot",
+}
+result = {
+    "schema": "alignment-liquidity-phase10-local-canary-v1",
+    "candidate_commit": candidate_commit,
+    "candidate_tree": candidate_tree,
+    "network": "local Agave only",
+    "public_cluster_config_initialized": False,
+    "fixture_profile": "deployed",
+    "private_key_material_present": False,
+    "wrapper_program": "EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv",
+    "meteora_program": "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG",
+    "fixture_capture_slot": 435283743,
+    "fixture_sha256": (
+        "16eeb0c2f116a0b43849f8de2422c915fea2e35d47fbe3bf705cb95570f1ebfb"
+    ),
+}
+for key, value in fields.items():
+    result[key] = int(value) if key in numeric_keys else value
+result_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
 print(lines[0])
 print(
     "PHASE10_CANARY_VALUES_OK "
@@ -303,6 +405,9 @@ print(
     f"authority_after_lamports={authority_after}"
 )
 PY
+
+PHASE10_CANARY_RESULT="$phase10_result_json" \
+  bash scripts/verify-phase10-release.sh
 
 assert_canary_git_state
 git diff HEAD --check
@@ -324,10 +429,12 @@ printf 'PHASE10_CANARY_METEORA_PROGRAM %s\n' \
 printf 'PHASE10_CANARY_DEPLOYED_CAPTURE_SLOT %s\n' "435283743"
 printf 'PHASE10_CANARY_DEPLOYED_FIXTURE_SHA256 %s\n' \
   "16eeb0c2f116a0b43849f8de2422c915fea2e35d47fbe3bf705cb95570f1ebfb"
+printf 'PHASE10_CANARY_RESULT_JSON %s\n' "$phase10_result_json"
 shasum -a 256 \
   "$phase10_validator_log" \
   "$phase10_test_log" \
   "$phase10_test_status" \
+  "$phase10_result_json" \
   target/deploy/alignment_liquidity.so \
   target/idl/alignment_liquidity.json \
   idls/alignment_liquidity.json

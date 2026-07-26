@@ -1855,6 +1855,11 @@ fn run_test_3_add_and_permanently_lock() -> SupportResult<()> {
         let final_pool = read_pool(&harness.rpc, &case.pool)?;
         let final_position = read_position(&harness.rpc, &case.position)?;
         assert_active_launch_identity(&final_launch, &harness, &case);
+        assert_profile_kind(
+            &final_launch,
+            TokenProgramKind::Legacy,
+            TokenProgramKind::Legacy,
+        );
         assert_eq!(
             final_launch.cumulative_base_deposited,
             EXPECTED_INITIAL_PERMISSIONLESS_BASE_DEBIT + EXPECTED_ADD_TOKEN_DEBIT
@@ -1875,10 +1880,26 @@ fn run_test_3_add_and_permanently_lock() -> SupportResult<()> {
             final_pool.permanent_lock_liquidity,
             INITIAL_LOCKED_LIQUIDITY + ADD_LIQUIDITY_DELTA
         );
+        assert_eq!(final_pool.creator, harness.protocol_authority);
+        assert_eq!(final_pool.token_a_mint, case.base.mint);
+        assert_eq!(final_pool.token_b_mint, WSOL_MINT);
+        assert_eq!(final_pool.token_a_vault, case.base_vault);
+        assert_eq!(final_pool.token_b_vault, case.quote_vault);
+        assert_eq!(final_pool.metrics.total_position, 1);
+        assert_eq!(final_position.pool, case.pool);
+        assert_eq!(final_position.nft_mint, case.position_nft_mint);
         assert_fully_locked(
             &final_position,
             INITIAL_LOCKED_LIQUIDITY + ADD_LIQUIDITY_DELTA,
         );
+        let final_position_nft = token::read_token_account(
+            &harness.rpc,
+            &case.position_nft_account,
+            &spl_token_2022::ID,
+        )?;
+        assert_eq!(final_position_nft.mint, case.position_nft_mint);
+        assert_eq!(final_position_nft.authority, harness.protocol_authority);
+        assert_eq!(final_position_nft.amount, 1);
         assert_vault_coherence(&harness, &case, &final_pool)?;
         assert_eq!(
             rpc::lamports(&harness.rpc, &harness.protocol_authority)?,
