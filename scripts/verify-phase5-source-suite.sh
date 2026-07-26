@@ -4,6 +4,7 @@ set -euo pipefail
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
 mkdir -p .codex-logs
+test -z "${PYTHONOPTIMIZE:-}"
 
 agave_bin_dir="${AGAVE_BIN_DIR:-}"
 if test -z "$agave_bin_dir"; then
@@ -77,9 +78,12 @@ assert_suite_git_state() {
 }
 assert_suite_git_state
 
-AGAVE_BIN_DIR="$agave_bin_dir" \
-ANCHOR_BIN="$anchor_cli" \
-  bash scripts/verify-phase4-liveness.sh
+if test "${FINAL_VERIFIER_SKIP_PHASE4:-0}" != 1; then
+  ALIGNMENT_PHASE7_METRICS=0 \
+  AGAVE_BIN_DIR="$agave_bin_dir" \
+  ANCHOR_BIN="$anchor_cli" \
+    bash scripts/verify-phase4-liveness.sh
+fi
 
 test "$(rg -c '^#\[test\]$' tests/src/meteora_integration.rs)" -eq 7
 phase5_tests=(
@@ -109,10 +113,11 @@ CARGO_NET_OFFLINE=true "$anchor_cli" build --ignore-keys
 cmp target/idl/alignment_liquidity.json idls/alignment_liquidity.json
 
 cp_amm_idl="idls/cp_amm.json"
-test "$(stat -f '%z' "$meteora_fixture")" -eq "$meteora_fixture_size"
+test "$(wc -c < "$meteora_fixture" | tr -d '[:space:]')" -eq \
+  "$meteora_fixture_size"
 test "$(shasum -a 256 "$meteora_fixture" | awk '{print $1}')" = \
   "$meteora_fixture_sha256"
-test "$(stat -f '%z' "$cp_amm_idl")" -eq 153207
+test "$(wc -c < "$cp_amm_idl" | tr -d '[:space:]')" -eq 153207
 test "$(shasum -a 256 "$cp_amm_idl" | awk '{print $1}')" = \
   "77dbfc4eb160873fc0e3a6d793765bdd4d8a41abd025907ed0defc0dd09db4c7"
 test "$(shasum -a 256 tests/fixtures/unsupported_token_2022_mint.json | awk '{print $1}')" = \
@@ -328,6 +333,72 @@ for test_name in "${phase5_tests[@]}"; do
     "$((finished_at - started_at))" \
     "$test_log"
 done
+
+if test "${ALIGNMENT_PHASE7_METRICS:-0}" = 1; then
+  metrics_file="${ALIGNMENT_PHASE7_METRICS_FILE:?metric file path is required}"
+  python3 - "$metrics_file" "$meteora_fixture_profile" "$suite_marker" <<'PY'
+import json
+import pathlib
+import sys
+
+metrics_path = pathlib.Path(sys.argv[1])
+profile = sys.argv[2]
+marker = sys.argv[3]
+expected = {
+    "secure_config_bootstrap",
+    "permissionless_token2022_initialization",
+    "prefunded_initialization",
+    "normal_add_and_lock",
+    "surplus_add_and_lock",
+    "badge_required_initialization",
+    "post_swap_add_and_lock",
+}
+rows = [
+    json.loads(line)
+    for line in metrics_path.read_text().splitlines()
+    if line.strip()
+]
+profile_rows = [row for row in rows if row["fixture_profile"] == profile]
+assert len(profile_rows) == len(expected)
+assert {row["scenario"] for row in profile_rows} == expected
+assert len({row["scenario"] for row in profile_rows}) == len(expected)
+for row in profile_rows:
+    assert row["requested_compute_units"] == 1_400_000
+    assert row["consumed_compute_units"] > 0
+    assert row["remaining_compute_units"] == (
+        row["requested_compute_units"] - row["consumed_compute_units"]
+    )
+    assert row["compute_headroom_bps"] == (
+        row["remaining_compute_units"] * 10_000
+        // row["requested_compute_units"]
+    )
+    assert row["remaining_compute_units"] >= 140_000
+    assert row["compute_headroom_bps"] >= 1_000
+    assert row["compute_headroom_passed"] is True
+    assert row["transaction_size_ceiling"] == 1_232
+    assert row["transaction_size"] > 0
+    assert row["remaining_bytes"] == (
+        row["transaction_size_ceiling"] - row["transaction_size"]
+    )
+    assert row["size_headroom_bps"] == (
+        row["remaining_bytes"] * 10_000
+        // row["transaction_size_ceiling"]
+    )
+    assert row["remaining_bytes"] * 100 >= 1_232 * 5
+    assert row["size_headroom_bps"] >= 500
+    assert row["size_headroom_passed"] is True
+    assert row["headroom_passed"] is True
+    assert row["static_account_count"] > 0
+    assert row["signer_count"] > 0
+    assert row["writable_account_count"] > 0
+    assert row["instruction_count"] > 0
+    assert row["slot"] > 0
+    assert row["program_id"] == "EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv"
+    assert row["subject"]
+    assert row["signature"]
+print(f"{marker}_SEVEN_METRICS_OK path={metrics_path}")
+PY
+fi
 
 cleanup_phase5_validator
 wait_for_ports_available \

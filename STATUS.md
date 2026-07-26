@@ -21,8 +21,8 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-Current local branch head and initial Phase 6 closure candidate:
-`675eaed2fa236454dc0b01513a93918d34c33667`.
+Current local branch head and Phase 6 closure commit:
+`6fa5781c77a91af5013b4d14dff10315888ccb1a`.
 
 Phase 5 closure commit:
 `0dbd80411efb766889cfb6ef4463522dfde1d1c8`.
@@ -33,16 +33,19 @@ Phase 4 closure commit:
 Pre-amendment Phase 4 implementation checkpoint:
 `9f775d9f31a8bc6346590e14f006227acfebeaa9`.
 
-The local, unpushed Phase 6 candidate contains the reviewed dual-fixture
-runner. Its first clean-commit run passed all seven source-fixture tests and
-then found that the bounded post-run port wait was too short. The current
-worktree contains only that narrow wait correction and this status record.
+The local, unpushed Phase 6 closure commit contains the reviewed dual-fixture
+runner and bounded port-release correction. Its complete clean-commit run
+passed the same seven tests against both Meteora fixtures. The current
+worktree contains the in-progress Phase 7 metric recorder, metric scenario
+selection, verifier refactor, and this status record. No production-program
+file is modified.
 
 ## Phase
 
-Phase 6 — run the same exactly seven canonical-WSOL tests against the freshly
-pinned deployed Meteora fixture. Phase 5 is closed at
-`0dbd80411efb766889cfb6ef4463522dfde1d1c8`.
+Phase 7 — record compute, transaction-size, account, signer, writable, and
+instruction-count metrics; enforce headroom; complete the canonical verifier;
+then reproduce it from a clean clone. Phase 6 is closed at
+`6fa5781c77a91af5013b4d14dff10315888ccb1a`.
 
 ## Frozen product definition
 
@@ -649,17 +652,278 @@ lamport surplus.
   Every test status contains `0` at SHA-256
   `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`;
   durations were `16`, `13`, `11`, `7`, `4`, `7`, and `4` seconds.
+- Increased only the profile runner's port-release polling limit from `40` to
+  `240` quarter-second attempts, retaining early success and the exact final
+  port check. The reviewed Phase 6 commit was amended to
+  `6fa5781c77a91af5013b4d14dff10315888ccb1a`, tree
+  `d18e0f013e9c486777a84a199c54251bdd5b0b06`, with exact author and
+  committer `gr777dt <302641503+gr777dt@users.noreply.github.com>`.
+  The amend log `.codex-logs/v3-phase6-amend.log` has SHA-256
+  `1055358fce881744c406f325b77839d47f2b3b7eede483ae094728cbeea14ab6`;
+  its status contains `0`, SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- Ran the complete dual-fixture verifier from that exact clean commit:
+
+  ```text
+  env -u RUSTUP_TOOLCHAIN AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor bash scripts/verify-phase6-deployed-suite.sh > .codex-logs/v3-phase6-dual-suite.log 2>&1
+  ```
+
+  It exited `0`. The outer log
+  `.codex-logs/v3-phase6-dual-suite.log` has SHA-256
+  `5d4bbf95236e427ffd3ff6e76ea5847c0a79ce8715bb7994204626d5cfbcd2d9`;
+  the status contains `0`, SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  The run helper SHA-256 is
+  `d8b4f117e45726505a3ab0c8bd62bc5590035ff54a7d3b7dc759f80c417d1d2c`.
+  The final output contains
+  `PHASE5_SOURCE_PORTS_RELEASED_OK`,
+  `PHASE5_SOURCE_SEVEN_TEST_SUITE_OK`,
+  `PHASE6_DEPLOYED_PORTS_RELEASED_OK`,
+  `PHASE6_DEPLOYED_SEVEN_TEST_SUITE_OK`, and
+  `PHASE6_DUAL_FIXTURE_SEVEN_TEST_SUITE_OK`.
+- The successful source-profile runtime is
+  `.codex-logs/v3-phase5-source.QltNK6`; its validator log SHA-256 is
+  `a46dd7582724d5458102366d7ca1879583c87da228f072fe754811cf7ac2d4c1`.
+  Ordered test-log SHA-256 values are
+  `4545e8c09e3f7f84030a99f5de2da2ac8bf7eb5be4a8e6258239ad93aaf7010a`,
+  `bd02fbf43c58629ecd37a887d5d50101bdb41b0a4a17b5dca61a9238a951c7e3`,
+  `a6f31c51d875ebec72e8312585fe81dd3e69ce7cacfe8a83df7d7fdd585dba21`,
+  `a7853db21ea7484912a6f51707f738af8c5c6072298ff52abbee93ae21483ccc`,
+  `644c63234551a085a2f4e83630f9812fdca054c4ae46cc8480a21ef6f798c19f`,
+  `735aec451aeb1dbae9cc153da6a6c5623cc4ca8c42cbb17fdcab2877caf4d9ea`,
+  and
+  `bfcd467cccb43f777735fcb18532eca13c89ca786a6ce2ce1fd74bc8afc7e404`.
+  Durations were `16`, `14`, `9`, `7`, `5`, `8`, and `4` seconds.
+- The successful second-profile runtime is
+  `.codex-logs/v3-phase6-deployed.TWYsgH`; its validator log SHA-256 is
+  `f5f353835a504b47b69e6ebafeb93a1dfedd7e72a1b08499d670137799f264aa`.
+  Ordered test-log SHA-256 values are
+  `a9fc41844331ecf9cd94b493a4d379e0171a729cad7f7d2595fc39024009f56c`,
+  `d6f0ca2f40bf81639daba1eb671a3e982ed0766ff0cbd2cd1767128b01a83080`,
+  `bce1e0002fd09f45ed363d3324ce39975042b6e224cda0402646823e5271f81d`,
+  `e01026156a1ecf60037de58de7541b140f157401057c679a7771bc0bc6d621ad`,
+  `0d470905782fec74d5d70094a9a2067919607249bb5a0a97cacee7e2ee8ed5b7`,
+  `482eb0983c346542c987cbfda9b56bb57f0a3ef4b3baab514f7887f10842511e`,
+  and
+  `73522fbde7bf8b74f0f976f1919d462d720f95313e03043778e191ca957513ae`.
+  Durations were `16`, `14`, `10`, `8`, `4`, `7`, and `5` seconds. Every
+  source- and second-profile test status contains `0` at SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- Broad Test 1 produced the same five exact synchronized-surplus results
+  `0`, `0`, `0`, `1`, and `777,777` against both fixtures. Broad Test 7
+  produced the same canonical pool
+  `ACHKztAkNBhKzMsjvWZ2xHAA7MXvAGmwzFVzFQmQ3cDy`, position
+  `FUK1atExXHcQZUHey48drLH6rFr1gkQXQq7TcGKBaj6`, and permanently locked
+  liquidity `18444899399302180660838400` against both fixtures.
+- The successful run reconfirmed source fixture SHA-256
+  `b25ffdcbd984891d937500cddbcb8f1a7c29d13d92d4e40f1acdbb86c0ff2d63`,
+  second fixture SHA-256
+  `16eeb0c2f116a0b43849f8de2422c915fea2e35d47fbe3bf705cb95570f1ebfb`,
+  capture slot `435283743`, deployment slot `428936648`, ProgramData
+  `AUh8bm2XsMfex3KjYGcM3G4uBqUNSDw6HEhWaWMYnyPH`, upgrade authority
+  `JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd`, integration harness
+  SHA-256
+  `347acf17697521c79cc6a35a340b61daffd6cfbdf91267f45b28eb964ee7539e`,
+  wrapper ELF SHA-256
+  `e29fc1cbeb5ad0fe8ff881c333200dff9393a3cc887cd30ad800ffe2fa8767fc`,
+  and wrapper IDL SHA-256
+  `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+- The post-closure complete port check exited `0` with an empty failure list.
+  Helper `.codex-logs/run-v3-phase6-post-closure-ports.sh` has SHA-256
+  `0fcb39680deab16f0e35371ea672b75d6cf8b3ae18cdb64e227a983fa1446442`;
+  log `.codex-logs/v3-phase6-post-closure-ports.log` has SHA-256
+  `250f7d5ab1899b5b8c67375930c5aa08064b7bbcf1fcfb8c1fd69f73daf0da6d`;
+  status SHA-256 is
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The final closure-evidence command
+  `bash .codex-logs/run-v3-phase6-closure-evidence.sh >
+  .codex-logs/v3-phase6-closure-evidence.log 2>&1` exited `0` and printed
+  `PHASE6_CLEAN_DUAL_FIXTURE_EVIDENCE_OK`. The helper, log, and status
+  SHA-256 values are
+  `6e36bd4c68f1ea75c0185f976828ea9b5a8c85abd389fd240f0292758ed317ba`,
+  `1f84fb7e04066812f04263aecc468fdf4ae0c5b29e12821230347645097d24c4`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  It independently proved the exact clean commit/tree/identity, all 14 named
+  test results, five Broad Test 1 rows per fixture, both Broad Test 7 markers,
+  fixture and harness hashes, and a clean tracked worktree.
+- The final independent Phase 6 runner, evidence, and port-correction reviews
+  report zero unresolved Critical, High, Medium, or Low finding. Phase 6 is
+  closed; no production or integration-harness change was required.
+- The Phase 7 transition document command
+  `bash .codex-logs/run-v3-phase1-docs.sh >
+  .codex-logs/v3-phase7-transition-docs.log 2>&1` exited `0`. It reconfirmed
+  the branch, exact `300/0/300` checklist counts, exactly seven broad tests,
+  v3.0 titles and source hierarchy, WSOL constants, the required 23 status
+  headings, and a clean diff check. The log SHA-256 is
+  `b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`.
+- Added a test-only transaction metric recorder at the shared send boundary.
+  It records confirmed compute consumption, requested compute limit,
+  serialized transaction size, static account count, signer count, writable
+  count, instruction count, confirmed slot, signature, program ID, scenario,
+  subject, and fixture profile. It rejects less than 10% compute headroom or
+  less than 5% transaction-size headroom against the 1,232-byte packet limit.
+  Normal test execution remains unchanged unless
+  `ALIGNMENT_PHASE7_METRICS=1`.
+- Mapped the seven required Phase 7 records to one secure Config bootstrap,
+  two Broad Test 1 initialization cases, two Broad Test 3 later-add cases,
+  one Broad Test 4 badge-required initialization, and one Broad Test 6
+  post-swap add. The measured prefunded initialization uses the successful
+  `P = R + 777,777` Option 1 row. Exactly seven broad test functions remain.
+- The focused transaction-shape command
+  `cargo +1.93.0 test --locked -p alignment-liquidity-tests --lib
+  support::transaction::tests:: -- --nocapture` exited `0` with `2/2`
+  passing tests. It covers short-vector length boundaries and exact headroom
+  basis-point arithmetic. Log
+  `.codex-logs/v3-phase7-transaction-metric-unit.log`, SHA-256
+  `facbc50f32a3397cbdef0017bdefa107ff29e075b693e391d36f073b7180cae7`.
+- Refactored verification entry points so
+  `scripts/verify-meteora-wsol.sh` is the outer canonical final verifier and
+  the retained Phase 2 evidence body is
+  `scripts/verify-phase2-evidence.sh`. Phase 3 and the fixture-suite runners
+  expose narrow skip variables only for ordered invocation by the canonical
+  verifier. The final verifier adds pinned-tool, locked-metadata,
+  workspace-build, strict-Clippy, placeholder, exact-metric, cross-profile
+  shape-parity, and final clean-tree gates.
+- The initial Phase 7 static split check confirmed shell syntax, formatting,
+  and `git diff --check` with exit `0`. The initial draft SHA-256 values were
+  `fed87aa7d72e16605154382a191142ae1d87122b2733efd2ea4077efe651abfc`
+  for the canonical verifier,
+  `4d3fd890a182069b1eb40ef25d8b9e2495294f4904e748b5e0b33b2491c56e0a`
+  for the internal Phase 2 verifier,
+  `80b5aec75fb9268e03c65555fd2ceeae95aac6c49f2b8024174c5ade9dd148d0`
+  for the Phase 3 verifier,
+  `5c282ffddf9749042479cbe25c801615a707c2d39ff1bc80324a426533f9c414`
+  for the source-suite runner,
+  `85a3e955dffc81c6766ea70877a8f5f11b1a80dd543a8ac86cad1f0fa9c3f29d`
+  for the dual-fixture runner,
+  `944871868eb2f014ae241a641a44fb5ce711d881136a2280b9f671ea107b032c`
+  for the integration harness, and
+  `8ec5941675970aaef3b7504260c9820084d6d5fdc48a6b1af6fcf23430d93fec`
+  for the transaction helper.
+- The focused source-fixture metric command
+  `bash .codex-logs/run-v3-phase7-source-metrics.sh >
+  .codex-logs/v3-phase7-source-metrics.log 2>&1` ran in the
+  `alignment-liquidity-v3:phase7-metrics` tmux window and exited `0`.
+  Broad Tests 1, 3, 4, and 6 each reported one exact passing result and
+  collectively emitted exactly one record for every required Phase 7
+  scenario. The helper printed `PHASE7_SOURCE_SEVEN_METRICS_OK`, and ports
+  `33400-33500` were all available afterward.
+- The focused metric runtime is
+  `.codex-logs/v3-phase7-source-metrics.L0jhU2`. The helper, outer log, status,
+  raw JSONL, and validator-log SHA-256 values are
+  `a68162cddce62e3b466b70f5ef123fb3b2f7670c58ed66f9067b00cf4c69f415`,
+  `b9ab58aaaaf8083c0e36913cb26ddeb22c2565c6287443d5fbba7df85e516b3a`,
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`,
+  `fec8c1d88efe66427db181ef64bf3d24ae272303126ad0cb998a038a1d962c97`,
+  and
+  `1740adbe5ba4ca9bc25eb11d0d73372a8750af099bb488cbd7c3050a1e96ae9a`.
+  The four exact test-log SHA-256 values, in Test 1/3/4/6 order, are
+  `076988b1f1ee9f0904a80c36e93f2b3df096c253df11befa0aed08ba4fa5c1f9`,
+  `59d2ca2bdb2f5e5584aeece8dc732cf89c9789a7ff6f834669cdbed4589da889`,
+  `7b8d10663aa1787b463339b877518b1d7c09e1b6bbf8ed0fcc2dc797deab579f`,
+  and
+  `339cb19558d486f87cdc9d3b4254bcaa5c2ca6a268502671314af7f107dfc4e7`.
+  Every test status contains `0`.
+- The post-runtime strict test-crate command
+  `cargo +1.93.0 clippy --locked -p alignment-liquidity-tests --lib --
+  -D warnings` exited `0`. Log
+  `.codex-logs/v3-phase7-test-clippy.log`, SHA-256
+  `bca1cc77b33b63e4df2db3168fb4b4b6ba56653b339f67c4367dbf298d9c3fe1`;
+  status SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  The immediately following shell-syntax, formatting, exact-seven, and diff
+  checks also exited `0`.
+- After both independent Phase 7 reviews, the focused correction command
+  completed formatting, the two transaction-support tests, strict test-crate
+  Clippy, all five script syntax checks, the exact-seven assertion, and
+  `git diff --check`; exit `0`. Log
+  `.codex-logs/v3-phase7-review-corrections.log`, SHA-256
+  `803a895fb68a1bf8cac9b1cc10e7751513ec7baa118d398c3ccac3bad0a62f58`;
+  status SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The corrected focused source-fixture metric command
+  `bash .codex-logs/run-v3-phase7-source-metrics.sh >
+  .codex-logs/v3-phase7-source-metrics-post-review.log 2>&1` exited `0`.
+  It restored all five ordinary one-lamport downstream prefunds to every Broad
+  Test 1 boundary row, wrote exact pass fields, and again passed the selected
+  Broad Tests 1, 3, 4, and 6 with exactly seven unique records. Corrected
+  helper SHA-256
+  `481e7a21fd57307f3c83575d95b9700e16b13b7c04313889998eb227f33b0023`;
+  runtime `.codex-logs/v3-phase7-source-metrics.jUiHWi`; outer log
+  `.codex-logs/v3-phase7-source-metrics-post-review.log`, SHA-256
+  `1b157965582e9e6ee4129c4a0a231958c348ecaa84c6a7eb8cfc6f9bec99015a`;
+  status `.codex-logs/v3-phase7-source-metrics-post-review.status`, SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`;
+  raw JSONL SHA-256
+  `754e8c228d5fd75f6d2755fe268636e7fc4261cfc9a00ac4604b7acb39c617e4`;
+  validator-log SHA-256
+  `b9f689db1f1e25e45a3d7f62e4f5e04d56a18b719a215836632462a63680510e`.
+  Ports `33400-33500` were available afterward.
+- The post-review verifier-evidence command
+  `bash .codex-logs/run-v3-phase7-review-evidence-check.sh` exited `0`.
+  It proved every current script rejects nonempty `PYTHONOPTIMIZE`, the
+  placeholder pattern detects brace-form `todo!`, all compute/size remainder
+  and basis-point identities are exact in the corrected JSONL, shell syntax,
+  formatting, exact-seven, and diff checks pass, and all current script hashes
+  match. It printed `PHASE7_REVIEW_EVIDENCE_CHECK_OK`. Helper, log, and status
+  SHA-256 values are
+  `b38176ccc438caa2d7909b0a076445107f161db5f2b19dd0ff53a630936e01cf`,
+  `080c500d4f77e317b6c3225cf74e9edb58d776746cb511e29f3cf5102fd1a870`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- Current reviewed Phase 7 source hashes are
+  `80872467eea648e00284f433239714b59d675503fee1dfc3b9711ac72b90a287`
+  for the canonical verifier,
+  `730b4c4f51c81c7a8aef25d26789407d4777dfa9b0814722730f619d2a865c56`
+  for the internal Phase 2 verifier,
+  `2ed42dc36a0ea5eb5fd3e49f4cfa78c4e387a36494f2bc1140d62849c3b9e528`
+  for the Phase 3 verifier,
+  `77ee4812886ca1ec7053541c3267c21f546014fa309972255ddca04b3a0d2282`
+  for the source-suite runner,
+  `91a57c949a8af46bd74eff7adf141c33b7eda304af4aaf66e36bacc2d7905f12`
+  for the dual-fixture runner,
+  `b6e1c1945444e6a99bd676401c4b035a688e02698f08a681cfc74780e745d924`
+  for the integration harness, and
+  `a64929369f46c9310a13aa2024f89c069da30ad3b392f3d2f08172c00e2756a9`
+  for the transaction helper.
+- Confirmed the effective transaction ceiling from the locked dependency
+  itself. `Cargo.lock` resolves `solana-packet 3.0.0` with registry checksum
+  `6edf2f25743c95229ac0fdc32f8f5893ef738dbf332c669e9861d33ddb0f469d`.
+  The selected registry source
+  `/Users/statius/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/solana-packet-3.0.0/src/lib.rs`
+  has SHA-256
+  `b8073c147808f1ae172971fc1f71b22421272765a313bb2747ba54732fee1088`;
+  line 27 asserts `PACKET_DATA_SIZE == 1232`, and line 32 defines it as
+  `1280 - 40 - 8`. The read-only source lookup, numbered-line display, hash,
+  and matching `Cargo.lock` display exited `0`.
+- The Phase 7 pre-commit document proof
+  `bash .codex-logs/run-v3-phase1-docs.sh >
+  .codex-logs/v3-phase7-precommit-docs.log 2>&1` exited `0`. It reconfirmed
+  exact `300/0/300` checklist counts, exactly seven broad tests, the v3.0
+  titles and source hierarchy, WSOL constants, all 23 status headings, and a
+  clean diff check. Log SHA-256
+  `b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`;
+  status SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  The immediately following formatting and five-script syntax checks also
+  exited `0`.
+- Staged exactly nine reviewed Phase 7 files explicitly: `STATUS.md`,
+  `UPSTREAM.md`, the five verifier/runner scripts, the integration harness,
+  and the transaction helper. The pre-stage diff, final staged diff, shell
+  syntax, formatting, and exact-seven checks exited `0`; the staged set had no
+  unstaged tracked change and no standard untracked file.
 
 ## In progress
 
-- Review the narrow bounded port-wait correction, amend the local Phase 6
-  candidate, and rerun the complete dual-fixture verifier from the corrected
-  clean commit.
+- Commit the reviewed Phase 7 implementation, run the complete canonical
+  verifier against both fixture profiles on that exact clean commit, and
+  reproduce the same result from a new clean clone.
 
 ## Remaining
 
-- Complete Phase 6, then execute Phases 7–10: metrics and final canonical
-  verification, clean-clone proof, CI, final review, and release/canary freeze.
+- Complete Phase 7, then execute Phase 8 CI, the separate Phase 9 final
+  review, and Phase 10 release/canary freeze.
 
 ## Current blocker
 
@@ -719,10 +983,66 @@ the literal transfer ordering.
 ## Last verified command
 
 ```text
-env -u RUSTUP_TOOLCHAIN AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor bash scripts/verify-phase5-source-suite.sh > .codex-logs/v3-phase5-source-suite.log 2>&1
+bash .codex-logs/run-v3-phase7-review-evidence-check.sh
 ```
 
 ## Last verified result
+
+Exit `0` against the reviewed, in-progress Phase 7 worktree based on exact
+clean Phase 6 commit `6fa5781c77a91af5013b4d14dff10315888ccb1a`, tree
+`d18e0f013e9c486777a84a199c54251bdd5b0b06`.
+
+The command verified exact arithmetic for all seven corrected source-fixture
+metric rows, confirmed all five verifier entry points reject nonempty
+`PYTHONOPTIMIZE`, confirmed brace-form placeholder detection, and passed
+shell syntax, formatting, exact-seven, and diff checks. Log
+`.codex-logs/v3-phase7-review-evidence-check.log`, SHA-256
+`080c500d4f77e317b6c3225cf74e9edb58d776746cb511e29f3cf5102fd1a870`;
+status SHA-256
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+
+The immediately preceding corrected source-fixture run produced exactly seven
+unique metric rows. All four selected broad tests passed, every exact metric
+assertion passed, the wrapper program ID in every row is
+`EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv`, and all ports
+`33400-33500` were available afterward. Its outer log and raw JSONL SHA-256
+values are
+`1b157965582e9e6ee4129c4a0a231958c348ecaa84c6a7eb8cfc6f9bec99015a`
+and
+`754e8c228d5fd75f6d2755fe268636e7fc4261cfc9a00ac4604b7acb39c617e4`.
+
+This is focused pre-commit evidence. The complete two-fixture canonical run
+and clean-clone reproduction remain required on the Phase 7 commit.
+
+Preceding retained Phase 6 result:
+
+Exit `0` on exact clean commit
+`6fa5781c77a91af5013b4d14dff10315888ccb1a`, tree
+`d18e0f013e9c486777a84a199c54251bdd5b0b06`, with exact author and
+committer `gr777dt <302641503+gr777dt@users.noreply.github.com>`.
+
+The complete Phase 4 prerequisite passed, then the same seven exact broad-test
+functions passed serially against fresh source and second-fixture ledgers.
+Both profile port ranges were released and the runner printed
+`PHASE6_DUAL_FIXTURE_SEVEN_TEST_SUITE_OK`. The outer log
+`.codex-logs/v3-phase6-dual-suite.log` has SHA-256
+`5d4bbf95236e427ffd3ff6e76ea5847c0a79ce8715bb7994204626d5cfbcd2d9`;
+the status contains `0`, SHA-256
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+The final closure-evidence log
+`.codex-logs/v3-phase6-closure-evidence.log` has SHA-256
+`1f84fb7e04066812f04263aecc468fdf4ae0c5b29e12821230347645097d24c4`
+and printed `PHASE6_CLEAN_DUAL_FIXTURE_EVIDENCE_OK`.
+
+The source runtime was `.codex-logs/v3-phase5-source.QltNK6`; the second
+runtime was `.codex-logs/v3-phase6-deployed.TWYsgH`. Every one of their
+fourteen per-test status files contains `0`. Broad Test 1 produced exact
+surpluses `0`, `0`, `0`, `1`, and `777,777` in each profile. Broad Test 7
+produced exact locked liquidity `18444899399302180660838400` in each profile.
+All exact per-test, validator, fixture, wrapper, IDL, helper, and port-check
+hashes are recorded under `Completed`.
+
+Preceding retained Phase 5 result:
 
 Exit `0` on exact clean commit
 `0dbd80411efb766889cfb6ef4463522dfde1d1c8`, tree
@@ -1310,10 +1630,12 @@ Phase 3 canonical-verifier authority-funding correction record:
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
 - Current local HEAD:
-  `675eaed2fa236454dc0b01513a93918d34c33667`
+  `6fa5781c77a91af5013b4d14dff10315888ccb1a`
 - Current HEAD tree:
-  `74554d7b23d722084d7eae17c26aab1f20aff4a6`
-- Initial Phase 6 closure candidate:
+  `d18e0f013e9c486777a84a199c54251bdd5b0b06`
+- Phase 6 closure commit:
+  `6fa5781c77a91af5013b4d14dff10315888ccb1a`
+- Superseded initial Phase 6 closure candidate:
   `675eaed2fa236454dc0b01513a93918d34c33667`
 - Phase 5 closure commit:
   `0dbd80411efb766889cfb6ef4463522dfde1d1c8`
@@ -1323,16 +1645,16 @@ Phase 3 canonical-verifier authority-funding correction record:
   `9f775d9f31a8bc6346590e14f006227acfebeaa9`
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`
 - Public `main`: `4121271b4ba86f4e915a90da885f06494288a905`
-- The Phase 1 through initial Phase 6 v3.0 commits are local and unpushed.
-- The Phase 6 candidate was committed with exact author and committer
+- The Phase 1 through Phase 6 v3.0 commits are local and unpushed.
+- The Phase 6 closure was committed with exact author and committer
   `gr777dt <302641503+gr777dt@users.noreply.github.com>`.
 - The Phase 5 closure was committed with exact author and committer
   `gr777dt <302641503+gr777dt@users.noreply.github.com>`, and the worktree was
   clean before and after its complete verifier.
-- The current worktree modifies `STATUS.md` and the single bounded wait value
-  in `scripts/verify-phase5-source-suite.sh`.
-  `scripts/verify-phase6-deployed-suite.sh` is now tracked. The integration
-  harness remains unchanged. No workflow or release file has changed.
+- The current worktree contains only the reviewed Phase 7 metric recorder,
+  seven scenario call sites, canonical-verifier refactor, runner integration,
+  and this status record. No production-program file, fixture, IDL, workflow,
+  dependency, or release file has changed.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -1357,8 +1679,9 @@ Phase 3 canonical-verifier authority-funding correction record:
 - `tests/src/bin/decode_meteora_snapshot.rs`, the fresh slot-`435283743`
   request, response, program-show, decoded files, and deployed ELF — finalized
   Meteora evidence.
-- `scripts/verify-meteora-wsol.sh` — evolving canonical verifier; the
-  superseded Phase 2 script was removed.
+- `scripts/verify-meteora-wsol.sh` — the Phase 2 form of the evolving
+  canonical verifier; its evidence body is retained by Phase 7 in the
+  internal `scripts/verify-phase2-evidence.sh`.
 - Ten former-quote-only fixture/evidence files, the inherited slot-`435141378`
   Meteora snapshot/ELF set, and
   `tests/src/bin/verify_local_fixture_compatibility.rs` — removed.
@@ -1405,8 +1728,23 @@ Phase 3 canonical-verifier authority-funding correction record:
   fixture profiles, identical seven-test execution, fresh ledgers, exact
   commit/tree/identity checks, fixture evidence, and explicit port-release
   results.
+- `tests/src/support/transaction.rs` and
+  `tests/src/meteora_integration.rs` — Phase 7 confirmed transaction metrics,
+  exact transaction shape and headroom calculations, seven required scenario
+  call sites, and restored all-account prefunding within exactly seven broad
+  tests.
+- `scripts/verify-phase2-evidence.sh`,
+  `scripts/verify-meteora-wsol.sh`,
+  `scripts/verify-phase3-bootstrap-wsol.sh`,
+  `scripts/verify-phase5-source-suite.sh`, and
+  `scripts/verify-phase6-deployed-suite.sh` — non-recursive Phase 2 reuse,
+  all 23 canonical gates, exact metric validation, both fixture profiles,
+  deterministic environment checks, robust source scan, and portable artifact
+  size checks.
+- `UPSTREAM.md` — exact locked `solana-packet 3.0.0` checksum, reviewed source
+  hash/lines, 1,232-byte transaction ceiling, and final verifier call graph.
 
-No workflow or release file has changed through the current Phase 6 work.
+No workflow or release file has changed through the current Phase 7 work.
 
 ## WSOL evidence
 
@@ -1475,8 +1813,9 @@ The seven-test source-fixture suite passes the required legacy SPL Token,
 permissionless Token-2022, transfer-fee Token-2022, and badge-required
 Token-2022 paths. The committed badge-required fixture mint and canonical
 Meteora badge regenerate byte-for-byte. Phase 3 Launch registration captures
-and stores the validated base profile. The same profile coverage against the
-second Meteora fixture is pending the complete Phase 6 run.
+and stores the validated base profile. The same exact seven functions and
+profile coverage also pass against the separately pinned second Meteora
+fixture on Phase 6 closure commit `6fa5781c77a91af5013b4d14dff10315888ccb1a`.
 
 ## Meteora source fixture
 
@@ -1541,7 +1880,54 @@ Fresh v3.0 capture:
 
 ## Compute and transaction metrics
 
-Pending Phase 7.
+The recorder and seven scenario mappings are implemented in the test harness.
+The focused transaction-shape tests pass. One fresh source-fixture ledger
+produced the following confirmed values. Headroom values are exact basis
+points out of 10,000:
+
+| scenario | CU used / requested | CU remaining / headroom | size / ceiling | bytes remaining / headroom | accounts | signers | writable | instructions | slot |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| secure Config bootstrap | 23,859 / 1,400,000 | 1,376,141 / 9,829 | 391 / 1,232 | 841 / 6,826 | 7 | 1 | 2 | 2 | 3 |
+| permissionless Token-2022 initialization | 312,790 / 1,400,000 | 1,087,210 / 7,765 | 1,053 / 1,232 | 179 / 1,452 | 24 | 1 | 11 | 7 | 11 |
+| prefunded initialization | 318,889 / 1,400,000 | 1,081,111 / 7,722 | 1,070 / 1,232 | 162 / 1,314 | 24 | 1 | 11 | 8 | 31 |
+| normal add-and-lock | 172,921 / 1,400,000 | 1,227,079 / 8,764 | 845 / 1,232 | 387 / 3,141 | 21 | 1 | 9 | 2 | 43 |
+| surplus add-and-lock | 172,921 / 1,400,000 | 1,227,079 / 8,764 | 845 / 1,232 | 387 / 3,141 | 21 | 1 | 9 | 2 | 52 |
+| badge-required initialization | 273,805 / 1,400,000 | 1,126,195 / 8,044 | 968 / 1,232 | 264 / 2,142 | 24 | 1 | 11 | 2 | 65 |
+| post-swap add-and-lock | 210,428 / 1,400,000 | 1,189,572 / 8,496 | 845 / 1,232 | 387 / 3,141 | 21 | 1 | 9 | 2 | 79 |
+
+The narrowest source-fixture margins are the prefunded initialization at
+`7,722` compute-headroom basis points and `1,314` size-headroom basis points,
+both above the required `1,000` and `500`. The exact signatures and subject
+addresses are preserved in
+.codex-logs/v3-phase7-source-metrics.jUiHWi/transaction-metrics.jsonl`,
+SHA-256
+`754e8c228d5fd75f6d2755fe268636e7fc4261cfc9a00ac4604b7acb39c617e4`.
+The source-fixture signature and subject pairs are:
+
+- secure Config bootstrap:
+  `2QPWeNmCTe2oAm6na1fNBdz7rtb3fDpcsH1EYsjFcxKKUHbuniNQfYxQbmtD3umJBJGoGb1Vqi611iKpkDBcn1ER`,
+  Config `522eYq37xfNsBW41zya4uX9EfVfff9sizcpmytkSdx6a`;
+- permissionless Token-2022 initialization:
+  `4itDrfDFgiNh15EnnyE894ojDazSbwtmmwsrhPNmUJzKTjSWFxmZJibT9hpAcqECafHGozJPnGbTgRzjJJ2m5s26`,
+  pool `2XTztdf4qQWXLWejdEzKSJaz6HjpigrTM4HoYAELK8rt`;
+- prefunded initialization:
+  `4iZtT9JvPg8Jp1L5QjM8dTHXSThdg71LMLqtnUAkft8LDJYsJCnTVbWuNVDkzGLtE58JH3ez5awhNyUgWv9tUuCK`,
+  pool `3z3vZDBcWhn5FxzdtbxXi3XzG6EphKJFvvWmppTx4NXq`;
+- normal add-and-lock:
+  `grDDdTpbSNDBU9uXNFmKbk4gnekdKn33UysepDQmSQmJevR1dx279RSXjBbGeQdxxA1AxLoftfTmJ3fYoyxBu4J`,
+  position `91LeiQEZ4t8geEPjne6WZXvjuFetzLrEC6KdAYMiTacs`;
+- surplus add-and-lock:
+  `4KPiRRBWsHZaaKTvUMUb3LE67eS9qt6d1dwwr6FRhtn1fF4vzxtHCAKraWBk84aFmfBPnTYKA5YMpNvBEtEXVqRq`,
+  position `91LeiQEZ4t8geEPjne6WZXvjuFetzLrEC6KdAYMiTacs`;
+- badge-required initialization:
+  `YDMPF4RAK2qWsqRKzSNET7ddF4ZEij3bH4bNTPEx3gXu3LoRqBXxrYEDGbWEX4Sgi6ZXDBNvZL7qmq3qhW6164s`,
+  pool `8Rn7pqAzprnysAJC3Koa8qKqqtGC3EadweNhsHGroquM`; and
+- post-swap add-and-lock:
+  `4zynNoGAz33hviCFYUG3byZ25Bu3LGf3w1UJqgMaUKtxG3ZVAYh2rkhVF2QkubVSzbupnXp4sTccw4Nb2jJZPszD`,
+  position `BVvksVvPc8N88agJyFyPyZng5fJLtvJciH28RPxrrjzA`.
+
+The same seven confirmed records against the second fixture and final
+cross-profile comparison remain pending.
 
 ## Review findings
 
@@ -2177,18 +2563,130 @@ Phase 4 implementation and verifier review:
   `250f7d5ab1899b5b8c67375930c5aa08064b7bbcf1fcfb8c1fd69f73daf0da6d`
   /
   `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The corrected complete clean-commit Phase 6 run exited `0`; both fixture
+  profiles passed all seven exact tests, emitted explicit port-release
+  results, and retained the exact commit/tree/identity throughout. The
+  post-closure port proof and independent closure-evidence proof also exited
+  `0`.
+- Final Phase 6 review status: zero unresolved Critical, High, Medium, or Low
+  finding. No Phase 6 review-driven production or test-harness change remains.
+- The first Phase 7 source-inventory command
+  `rg -n --glob '!target/**' --glob '!.codex-logs/**' --glob
+  '!tests/fixtures/**'
+  'compute|units_consumed|transaction size|serialized|Message::|VersionedTransaction|Transaction::|send_and_confirm|simulate|account count|writable|signer|instruction count|METRIC|metric'
+  scripts tests programs .github 2>/dev/null` exited `2` after returning the
+  available matches. Classification: read-only inventory command. Narrow root
+  cause: this Phase 7 checkout does not yet contain a `.github` path.
+  Correction: repeat the identical search over existing `scripts`, `tests`,
+  and `programs` paths only. The corrected command exited `0`, identified the
+  shared transaction helper, the 1,400,000-unit test limit, current transaction
+  construction points, and no existing complete Phase 7 metric recorder. No
+  persistent log or repository mutation was created.
+- A follow-up verifier-gate search included the planned but not yet created
+  path `scripts/verify-phase2-evidence.sh` and exited `2` after returning the
+  other matches. Classification: read-only inventory command. Narrow root
+  cause: the search named a future path before it existed. The corrected
+  command searched only the five current verifier paths and exited `0`. It
+  confirmed that the current canonical script still contains the Phase 2
+  gates and that Phase 3 invokes it, so Phase 7 must first move those gates to
+  a non-recursive internal script before making
+  `scripts/verify-meteora-wsol.sh` the final Phase 7 entry point. No
+  persistent log or repository mutation was created.
+- The first combined Phase 7 static command exited `1` without printing output
+  after shell syntax and formatting had passed. Classification: local static
+  verification command. Narrow root cause: it counted a nonexistent
+  `#[tokio::test]` marker, while this harness declares its seven broad tests
+  with `#[test]`. The smallest correction split every check and used the
+  harness's actual declaration marker. Shell syntax, formatting, and
+  `git diff --check` each exited `0`; the incorrect marker search alone
+  returned no match, exactly identifying the cause. The canonical verifier
+  already uses `rg -c '^#\[test\]$'` and requires the result to equal seven, so
+  no script correction was required.
+- Phase 7 Rust review finding, Medium, resolved:
+  the first metric draft retained the five ordinary one-lamport downstream
+  prefunds only in the `below_r` Broad Test 1 row. Classification: test
+  evidence scope. Narrow cause: the draft reduced the measured prefunded
+  transaction shape while mapping Phase 7 scenarios, which weakened the
+  already closed Phase 4 proof. Correction: restore those five one-lamport
+  prefunds in every Option 1 boundary row, including both measured
+  initialization rows. The transaction-support tests, strict test-crate
+  Clippy, focused seven-record source run, and exact-arithmetic evidence check
+  all exited `0`.
+- Phase 7 Rust review finding, Medium, resolved:
+  the first recorder checked both headroom thresholds before appending the
+  confirmed metric row. Classification: evidence persistence. Narrow cause:
+  assertion order preceded durable evidence output. Correction: write and
+  flush the full confirmed row first, include exact compute, size, and combined
+  pass/fail fields, then return a threshold error when required. The same
+  smallest affected reruns exited `0`.
+- Phase 7 Rust review finding, Low, resolved:
+  metric mode defaulted an absent fixture profile to `source` and opened the
+  evidence path after confirmation. Classification: deterministic metric
+  configuration. Correction: require and validate both
+  `METEORA_FIXTURE_PROFILE` and `ALIGNMENT_PHASE7_METRICS_FILE`, and open the
+  evidence file before constructing or executing the measured transaction.
+  The corrected focused source run and exact-evidence check exited `0`.
+- During that read-only review,
+  `/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin/solana-test-validator
+  --help | rg -n -C 3 'transaction-history|enable-rpc'` exited `1`.
+  Classification: optional local tool-capability lookup. Narrow cause: the
+  help output contains no matching explicit option. Correction: print the
+  complete help with the same tool and `sed -n '1,240p'`; exit `0`. A later
+  optional source lookup first used an unmatched zsh glob but was protected by
+  `|| true`, so the shell result was `0`; the corrected `rg --files` lookup
+  also exited `0` and found no local Agave 3.1 validator source. Neither lookup
+  changed a file or affects the runtime metric result.
+- Phase 7 verifier review finding, Medium, resolved: the first measured
+  prefunded initialization row contained only the WSOL-vault transfer.
+  Classification: metric scenario coverage. This was the same narrow cause as
+  the Rust review's ordinary-prefund finding. Restoring all five ordinary
+  one-lamport prefunds makes the measured above-`R` row contain compute budget,
+  six transfers, and the wrapper instruction. The corrected source result is
+  exactly `8` instructions, `1,070/1,232` bytes, and
+  `318,889/1,400,000` compute units.
+- Phase 7 verifier review finding, Medium, resolved: embedded Python evidence
+  checks could be disabled by a nonempty `PYTHONOPTIMIZE`. Classification:
+  verifier environment determinism. Correction: all five relevant entry
+  points reject that environment before other work. The smallest proof invoked
+  each script with `PYTHONOPTIMIZE=1`; every script exited `1` immediately, and
+  the combined corrected check exited `0`.
+- Phase 7 verifier review finding, Medium, resolved: the first metric validators
+  checked thresholds but not the four exact arithmetic identities.
+  Classification: metric-evidence integrity. Correction: both suite-level and
+  canonical validators now require exact compute remainder, compute basis
+  points, byte remainder, and size basis points. The corrected JSONL passed all
+  four identities for all seven records.
+- Phase 7 verifier review finding, Low, resolved: the first placeholder scan
+  treated every nonzero search result as no match and named only parenthesis-
+  form macros. Classification: verifier source scan. Correction: distinguish
+  match, no-match, and command-error statuses, preserve the scan log, and match
+  `todo!` and `unimplemented!` independently of delimiter. The focused brace-
+  form proof and all script syntax checks exited `0`.
+- The independent Rust and verifier reviews otherwise confirmed exactly seven
+  broad test functions, all seven metric call sites, the same source functions
+  for both fixture profiles, correct legacy transaction shape calculations,
+  non-recursive verifier ordering, deterministic ledger reset, strong
+  commit/tree checks, and portable byte-size checks. After the recorded
+  corrections, neither review has an unresolved finding.
+- Phase 7 Rust follow-up finding, Low, resolved: the corrected source-run
+  entry initially named its runtime and hashes but omitted the exact corrected
+  outer command, log/status paths, and current helper hash. Classification:
+  status evidence provenance. The entry now records all four values. The
+  follow-up confirmed the Rust changes, corrected JSONL, metric table, hashes,
+  and `git diff --check`; no Rust finding remains.
 
 ## Open implementation risks
 
-- The complete corrected seven-test suite passes against the source-built
-  fixture on the exact clean Phase 5 closure commit.
-- The seven-test suite has not yet passed against the deployed Meteora fixture.
-- Required metrics, the remaining Phase 7–10 canonical-verifier gates,
-  clean-clone proof, CI, final review, and canary package do not exist.
+- The complete corrected seven-test suite passes against both separately
+  pinned Meteora fixtures on exact clean Phase 6 commit
+  `6fa5781c77a91af5013b4d14dff10315888ccb1a`.
+- The reviewed source-profile metrics and all 23 canonical-verifier gates now
+  exist. Their complete dual-profile clean-commit run and clean-clone
+  reproduction remain pending. CI, final review, and the canary package do not
+  yet exist.
 
 ## Exact next action
 
-Complete the read-only review of the bounded port-wait correction, amend the
-local Phase 6 candidate with the required identity, then rerun the complete
-dual-fixture verifier from that clean commit and record its exact result before
-starting Phase 7.
+Stage only the reviewed Phase 7 files, verify the staged diff and exact
+identity, create the local Phase 7 implementation commit, and start the
+complete two-fixture canonical verifier on that exact clean commit.

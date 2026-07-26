@@ -4,6 +4,7 @@ set -euo pipefail
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
 mkdir -p .codex-logs
+test -z "${PYTHONOPTIMIZE:-}"
 
 source_fixture="tests/fixtures/cp_amm.so"
 deployed_fixture="tests/fixtures/cp_amm_live_deploy-428936648_capture-435283743.so"
@@ -55,36 +56,36 @@ assert_phase6_git_state() {
 }
 assert_phase6_git_state
 
-test "$(stat -f '%z' "$source_fixture")" -eq 1523720
+test "$(wc -c < "$source_fixture" | tr -d '[:space:]')" -eq 1523720
 assert_sha256 \
   b25ffdcbd984891d937500cddbcb8f1a7c29d13d92d4e40f1acdbb86c0ff2d63 \
   "$source_fixture"
-test "$(stat -f '%z' "$deployed_fixture")" -eq 2174352
+test "$(wc -c < "$deployed_fixture" | tr -d '[:space:]')" -eq 2174352
 assert_sha256 \
   16eeb0c2f116a0b43849f8de2422c915fea2e35d47fbe3bf705cb95570f1ebfb \
   "$deployed_fixture"
-test "$(stat -f '%z' "$request_file")" -eq 279
+test "$(wc -c < "$request_file" | tr -d '[:space:]')" -eq 279
 assert_sha256 \
   91636b6af3221c6da5ab61aa0da2b13ff1974bd7004a60654893a6c9b271419b \
   "$request_file"
-test "$(stat -f '%z' "$response_file")" -eq 2899667
+test "$(wc -c < "$response_file" | tr -d '[:space:]')" -eq 2899667
 assert_sha256 \
   79026e6f5ad501a507997e1ceb7418a03411ef44fad33c8a08e64c4c263c65db \
   "$response_file"
-test "$(stat -f '%z' "$decoded_file")" -eq 4185
+test "$(wc -c < "$decoded_file" | tr -d '[:space:]')" -eq 4185
 assert_sha256 \
   bcfb0f59778444303d0a1c6dedb812d91b769538fdd00b2125b085e66c20e111 \
   "$decoded_file"
-test "$(stat -f '%z' "$program_show_file")" -eq 338
+test "$(wc -c < "$program_show_file" | tr -d '[:space:]')" -eq 338
 assert_sha256 \
   f934c3ce87f509a4dbb014daa5381160aac1e202f87efb0d063729ee17d4befd \
   "$program_show_file"
-test "$(stat -f '%z' "$cp_amm_idl")" -eq 153207
+test "$(wc -c < "$cp_amm_idl" | tr -d '[:space:]')" -eq 153207
 assert_sha256 \
   77dbfc4eb160873fc0e3a6d793765bdd4d8a41abd025907ed0defc0dd09db4c7 \
   "$cp_amm_idl"
 assert_sha256 \
-  347acf17697521c79cc6a35a340b61daffd6cfbdf91267f45b28eb964ee7539e \
+  b6e1c1945444e6a99bd676401c4b035a688e02698f08a681cfc74780e745d924 \
   "$integration_harness"
 assert_sha256 \
   80f0a424974c3dadc970f01620d5f0780966365585fa2fd3510037207e78455e \
@@ -180,7 +181,7 @@ METEORA_FIXTURE_PROFILE=deployed \
 assert_phase6_git_state
 
 assert_sha256 \
-  347acf17697521c79cc6a35a340b61daffd6cfbdf91267f45b28eb964ee7539e \
+  b6e1c1945444e6a99bd676401c4b035a688e02698f08a681cfc74780e745d924 \
   "$integration_harness"
 printf 'PHASE6_DUAL_FIXTURE_COMMIT %s\n' "$phase6_commit"
 printf 'PHASE6_DUAL_FIXTURE_TREE %s\n' "$phase6_tree"

@@ -584,5 +584,23 @@ checks whitespace. It printed
 `PHASE2_METEORA_WSOL_EVIDENCE_OK` and exited `0`; the preserved log is
 `.codex-logs/v3-phase2-verifier.log`, SHA-256
 `fb9682bdc0c041df9915e01742258de6a02a82fcbfaa19c43342c60aa119d644`.
-The script remains the single evolving verification entry point and must gain
-the later Phase 3–10 gates before final acceptance.
+At Phase 2 closure, that script remained the single evolving verification
+entry point and still had to gain the later Phase 3–10 gates.
+
+## Phase 7 transaction-size ceiling
+
+The locked dependency graph resolves `solana-packet 3.0.0` with registry
+checksum
+`6edf2f25743c95229ac0fdc32f8f5893ef738dbf332c669e9861d33ddb0f469d`.
+Its reviewed registry source is
+`solana-packet-3.0.0/src/lib.rs`, SHA-256
+`b8073c147808f1ae172971fc1f71b22421272765a313bb2747ba54732fee1088`.
+Line 27 asserts `PACKET_DATA_SIZE == 1232`; line 32 defines it as
+`1280 - 40 - 8`, the IPv6 minimum MTU less its IPv6 and fragment headers.
+Therefore Phase 7 uses exactly `1,232` bytes as the effective serialized
+transaction ceiling and requires at least `62` bytes remaining to exceed the
+frozen 5% headroom requirement.
+
+The Phase 2 evidence body is now retained in
+`scripts/verify-phase2-evidence.sh`; `scripts/verify-meteora-wsol.sh` is the
+outer canonical verifier that invokes it in the fixed Phase 7 order.

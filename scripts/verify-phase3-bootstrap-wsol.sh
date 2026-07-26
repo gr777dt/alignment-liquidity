@@ -4,6 +4,7 @@ set -euo pipefail
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
 mkdir -p .codex-logs
+test -z "${PYTHONOPTIMIZE:-}"
 
 agave_bin_dir="${AGAVE_BIN_DIR:-}"
 if test -z "$agave_bin_dir"; then
@@ -26,7 +27,9 @@ test "$("$solana_cli" --version)" = \
   "solana-cli 3.1.10 (src:7bc9c805; feat:1620780344, client:Agave)"
 test "$("$anchor_cli" --version)" = "anchor-cli 1.0.2"
 
-AGAVE_BIN_DIR="$agave_bin_dir" bash scripts/verify-meteora-wsol.sh
+if test "${FINAL_VERIFIER_SKIP_PHASE2:-0}" != 1; then
+  AGAVE_BIN_DIR="$agave_bin_dir" bash scripts/verify-phase2-evidence.sh
+fi
 
 cargo +1.93.0 fmt --all -- --check
 cargo +1.93.0 test --locked -p alignment-liquidity --lib

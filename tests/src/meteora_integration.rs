@@ -384,6 +384,23 @@ fn send_wrapper_instruction(
     )
 }
 
+fn send_wrapper_instruction_with_metrics(
+    harness: &Harness,
+    instruction: Instruction,
+    scenario: &'static str,
+    subject: Pubkey,
+) -> SupportResult<Signature> {
+    transaction::send_transaction_with_metrics(
+        &harness.rpc,
+        &harness.payer,
+        &[compute_budget_instruction(), instruction],
+        &[],
+        scenario,
+        u64::from(MAX_COMPUTE_UNITS),
+        subject,
+    )
+}
+
 fn send_wrapper_failure(harness: &Harness, instruction: Instruction) -> TransactionFailure {
     send_wrapper_instruction(harness, instruction).expect_err("transaction must fail")
 }
@@ -405,15 +422,21 @@ fn harness() -> SupportResult<Harness> {
     let (config, _) = pda::protocol_config();
     let (protocol_authority, _) = pda::protocol_authority(&config);
     if rpc::optional_account(&rpc, &config)?.is_none() {
-        transaction::send_transaction(
+        transaction::send_transaction_with_metrics(
             &rpc,
             &payer,
-            &[wrapper_instruction::initialize_config(
-                InitializeConfigAccounts::canonical(payer.pubkey()),
-                MIN_AUTHORITY_RESERVE,
-                payer.pubkey(),
-            )],
+            &[
+                compute_budget_instruction(),
+                wrapper_instruction::initialize_config(
+                    InitializeConfigAccounts::canonical(payer.pubkey()),
+                    MIN_AUTHORITY_RESERVE,
+                    payer.pubkey(),
+                ),
+            ],
             &[],
+            "secure_config_bootstrap",
+            u64::from(MAX_COMPUTE_UNITS),
+            config,
         )?;
     }
 
@@ -1049,12 +1072,38 @@ fn run_wsol_vault_prefund_initialization_case(
         InitArgs::default(),
         InitOverrides::default(),
     ));
-    transaction::send_transaction(
-        &harness.rpc,
-        &harness.payer,
-        &initialization_instructions,
-        &[],
-    )?;
+    match boundary.label {
+        "zero" => {
+            transaction::send_transaction_with_metrics(
+                &harness.rpc,
+                &harness.payer,
+                &initialization_instructions,
+                &[],
+                "permissionless_token2022_initialization",
+                u64::from(MAX_COMPUTE_UNITS),
+                case.pool,
+            )?;
+        }
+        "above_r_larger" => {
+            transaction::send_transaction_with_metrics(
+                &harness.rpc,
+                &harness.payer,
+                &initialization_instructions,
+                &[],
+                "prefunded_initialization",
+                u64::from(MAX_COMPUTE_UNITS),
+                case.pool,
+            )?;
+        }
+        _ => {
+            transaction::send_transaction(
+                &harness.rpc,
+                &harness.payer,
+                &initialization_instructions,
+                &[],
+            )?;
+        }
+    }
 
     let launch = read_launch(&harness.rpc, &case.launch)?;
     let pool = read_pool(&harness.rpc, &case.pool)?;
@@ -1469,6 +1518,89 @@ fn run_test_2_reject_duplicate_initialization() -> SupportResult<()> {
     Ok(())
 }
 
+fn run_normal_add_metric_case(harness: &Harness, case: &PoolCase) -> SupportResult<()> {
+    let launch_before = read_launch(&harness.rpc, &case.launch)?;
+    let pool_before = read_pool(&harness.rpc, &case.pool)?;
+    let position_before = read_position(&harness.rpc, &case.position)?;
+    let base_before = token_amount(&harness.rpc, &case.base.source)?;
+    let quote_source_before = token::read_native_token_account(&harness.rpc, &case.quote.source)?;
+    let quote_vault_before = token::read_native_token_account(&harness.rpc, &case.quote_vault)?;
+    let authority_before = rpc::lamports(&harness.rpc, &harness.protocol_authority)?;
+    let surpluses_before = vault_surpluses(harness, case, &pool_before)?;
+    assert_eq!(surpluses_before.base, 0);
+    assert_eq!(surpluses_before.quote, 0);
+    assert_fully_locked(&position_before, position_before.permanent_locked_liquidity);
+
+    send_wrapper_instruction_with_metrics(
+        harness,
+        add_and_lock_instruction(
+            harness,
+            case,
+            ADD_LIQUIDITY_DELTA,
+            MAX_ADD_TOKEN_DEBIT,
+            MAX_ADD_TOKEN_DEBIT,
+        ),
+        "normal_add_and_lock",
+        case.pool,
+    )?;
+
+    let launch_after = read_launch(&harness.rpc, &case.launch)?;
+    let pool_after = read_pool(&harness.rpc, &case.pool)?;
+    let position_after = read_position(&harness.rpc, &case.position)?;
+    let base_debit = debit(base_before, token_amount(&harness.rpc, &case.base.source)?);
+    let quote_source_after = token::read_native_token_account(&harness.rpc, &case.quote.source)?;
+    let quote_vault_after = token::read_native_token_account(&harness.rpc, &case.quote_vault)?;
+    let quote_debit = debit(
+        quote_source_before.token.amount,
+        quote_source_after.token.amount,
+    );
+
+    assert_eq!(base_debit, EXPECTED_ADD_TOKEN_DEBIT);
+    assert_eq!(quote_debit, EXPECTED_ADD_TOKEN_DEBIT);
+    assert_eq!(
+        launch_after.cumulative_base_deposited,
+        launch_before.cumulative_base_deposited + base_debit
+    );
+    assert_eq!(
+        launch_after.cumulative_quote_deposited,
+        launch_before.cumulative_quote_deposited + quote_debit
+    );
+    assert_eq!(
+        launch_after.cumulative_liquidity_locked,
+        launch_before.cumulative_liquidity_locked + ADD_LIQUIDITY_DELTA
+    );
+    assert_eq!(
+        pool_after.liquidity,
+        pool_before.liquidity + ADD_LIQUIDITY_DELTA
+    );
+    assert_eq!(
+        pool_after.permanent_lock_liquidity,
+        pool_before.permanent_lock_liquidity + ADD_LIQUIDITY_DELTA
+    );
+    assert_fully_locked(
+        &position_after,
+        position_before.permanent_locked_liquidity + ADD_LIQUIDITY_DELTA,
+    );
+    assert_eq!(
+        vault_surpluses(harness, case, &pool_after)?,
+        surpluses_before
+    );
+    assert_eq!(
+        quote_source_after.unsynchronized_lamport_surplus,
+        quote_source_before.unsynchronized_lamport_surplus
+    );
+    assert_eq!(
+        quote_vault_after.unsynchronized_lamport_surplus,
+        quote_vault_before.unsynchronized_lamport_surplus
+    );
+    assert_eq!(
+        rpc::lamports(&harness.rpc, &harness.protocol_authority)?,
+        authority_before
+    );
+    assert_vault_coherence(harness, case, &pool_after)?;
+    Ok(())
+}
+
 fn run_test_3_add_and_permanently_lock() -> SupportResult<()> {
     let harness = harness()?;
     let case = prepare_wsol_case(&harness, MintKind::Legacy(31))?;
@@ -1479,6 +1611,7 @@ fn run_test_3_add_and_permanently_lock() -> SupportResult<()> {
         TokenProgramKind::Legacy,
         TokenProgramKind::Legacy,
     );
+    run_normal_add_metric_case(&harness, &case)?;
 
     let base_donor = token::create_associated_token_account(
         &harness.rpc,
@@ -1595,7 +1728,7 @@ fn run_test_3_add_and_permanently_lock() -> SupportResult<()> {
         pool_before.token_b_amount + pool_before.protocol_b_fee + WSOL_VAULT_TOKEN_DONATION
     );
 
-    send_wrapper_instruction(
+    send_wrapper_instruction_with_metrics(
         &harness,
         add_and_lock_instruction(
             &harness,
@@ -1604,6 +1737,8 @@ fn run_test_3_add_and_permanently_lock() -> SupportResult<()> {
             MAX_ADD_TOKEN_DEBIT,
             MAX_ADD_TOKEN_DEBIT,
         ),
+        "surplus_add_and_lock",
+        case.pool,
     )?;
 
     let launch_after = read_launch(&harness.rpc, &case.launch)?;
@@ -1880,7 +2015,17 @@ fn run_test_4_reject_canonical_account_substitution() -> SupportResult<()> {
         );
     }
 
-    initialize_case(&harness, &case)?;
+    send_wrapper_instruction_with_metrics(
+        &harness,
+        initialize_pool_instruction(
+            &harness,
+            &case,
+            InitArgs::default(),
+            InitOverrides::default(),
+        ),
+        "badge_required_initialization",
+        case.pool,
+    )?;
     let launch = read_launch(&harness.rpc, &case.launch)?;
     assert_active_launch_identity(&launch, &harness, &case);
     assert_profile_kind(
@@ -2163,7 +2308,7 @@ fn run_test_6_compounding_configuration_and_fee_behavior() -> SupportResult<()> 
     let base_source_before_add = token_amount(&harness.rpc, &case.base.source)?;
     let quote_source_before_add =
         token::read_native_token_account(&harness.rpc, &case.quote.source)?;
-    send_wrapper_instruction(
+    send_wrapper_instruction_with_metrics(
         &harness,
         add_and_lock_instruction(
             &harness,
@@ -2172,6 +2317,8 @@ fn run_test_6_compounding_configuration_and_fee_behavior() -> SupportResult<()> 
             MAX_ADD_TOKEN_DEBIT,
             MAX_ADD_TOKEN_DEBIT,
         ),
+        "post_swap_add_and_lock",
+        case.pool,
     )?;
     let launch_after_add = read_launch(&harness.rpc, &case.launch)?;
     let pool_after_add = read_pool(&harness.rpc, &case.pool)?;
