@@ -219,6 +219,10 @@ pub fn validate_profile_program(profile: MintProfile, token_program: &Pubkey) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anchor_lang::solana_program::program_option::COption;
+    use anchor_spl::token_2022::spl_token_2022::extension::{
+        transfer_hook::TransferHook, BaseStateWithExtensionsMut, StateWithExtensionsMut,
+    };
 
     #[test]
     fn only_the_pinned_permissionless_extensions_are_accepted() {
@@ -245,5 +249,63 @@ mod tests {
             extension_flag(ExtensionType::MetadataPointer).unwrap(),
             extension_flag(ExtensionType::TokenMetadata).unwrap()
         );
+    }
+
+    #[test]
+    fn transfer_hook_profile_requires_badge_only_when_configured() {
+        let authority = Pubkey::new_unique();
+        let program_id = Pubkey::new_unique();
+        let cases = [
+            (None, None, false),
+            (Some(authority), None, true),
+            (None, Some(program_id), true),
+            (Some(authority), Some(program_id), true),
+        ];
+        let expected_flag = extension_flag(ExtensionType::TransferHook).unwrap();
+
+        for (hook_authority, hook_program_id, requires_badge) in cases {
+            let mint_len =
+                ExtensionType::try_calculate_account_len::<Mint>(&[ExtensionType::TransferHook])
+                    .unwrap();
+            let mut mint_data = vec![0_u8; mint_len];
+            {
+                let mut mint =
+                    StateWithExtensionsMut::<Mint>::unpack_uninitialized(&mut mint_data).unwrap();
+                let transfer_hook = mint.init_extension::<TransferHook>(true).unwrap();
+                transfer_hook.authority = hook_authority.try_into().unwrap();
+                transfer_hook.program_id = hook_program_id.try_into().unwrap();
+                mint.base = Mint {
+                    mint_authority: COption::None,
+                    supply: 0,
+                    decimals: 6,
+                    is_initialized: true,
+                    freeze_authority: COption::None,
+                };
+                mint.pack_base();
+                mint.init_account_type().unwrap();
+            }
+
+            let mint_key = Pubkey::new_unique();
+            let mut mint_lamports = 1;
+            let mint_account = AccountInfo::new(
+                &mint_key,
+                false,
+                false,
+                &mut mint_lamports,
+                &mut mint_data,
+                &anchor_spl::token_2022::ID,
+                false,
+            );
+            let inspection = inspect_mint(&mint_account, &anchor_spl::token_2022::ID).unwrap();
+
+            assert_eq!(inspection.decimals, 6);
+            assert_eq!(inspection.extension_flags, expected_flag);
+            assert_eq!(inspection.requires_badge, requires_badge);
+            assert_eq!(inspection.has_non_disabled_transfer_hook, requires_badge);
+            assert_eq!(
+                inspection.profile(),
+                MintProfile::token_2022(expected_flag, requires_badge)
+            );
+        }
     }
 }

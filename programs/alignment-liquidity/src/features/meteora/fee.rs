@@ -368,6 +368,33 @@ mod tests {
     }
 
     #[test]
+    fn liquidity_boundaries_require_positive_lockable_amounts() {
+        let initial_cases = [
+            (0, Some("InvalidLiquidityAmount")),
+            (DEAD_LIQUIDITY, Some("LiquidityDoesNotExceedDeadLiquidity")),
+            (DEAD_LIQUIDITY + 1, None),
+        ];
+        for (liquidity, expected_error) in initial_cases {
+            let result = validate_initial_liquidity(liquidity);
+            if let Some(expected_error) = expected_error {
+                assert_anchor_error(result, expected_error);
+            } else {
+                assert!(result.is_ok(), "initial liquidity {liquidity} must pass");
+            }
+        }
+
+        let later_cases = [(0, Some("InvalidLiquidityAmount")), (1, None)];
+        for (liquidity, expected_error) in later_cases {
+            let result = validate_liquidity_delta(liquidity);
+            if let Some(expected_error) = expected_error {
+                assert_anchor_error(result, expected_error);
+            } else {
+                assert!(result.is_ok(), "later liquidity {liquidity} must pass");
+            }
+        }
+    }
+
+    #[test]
     fn reversed_base_wsol_pool_orientation_is_rejected() {
         let base_mint = Pubkey::new_unique();
         let pool = cp_amm::state::Pool {

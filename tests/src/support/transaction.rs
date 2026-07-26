@@ -122,7 +122,7 @@ fn headroom_bps(remaining: u64, ceiling: u64) -> SupportResult<u64> {
     Ok(u64::try_from(scaled / u128::from(ceiling))?)
 }
 
-fn confirmed_compute_units(rpc: &RpcClient, signature: &Signature) -> SupportResult<(u64, u64)> {
+fn confirmed_transaction_record(rpc: &RpcClient, signature: &Signature) -> SupportResult<Value> {
     let params = json!([
         signature.to_string(),
         {
@@ -133,20 +133,49 @@ fn confirmed_compute_units(rpc: &RpcClient, signature: &Signature) -> SupportRes
     ]);
     for _ in 0..40 {
         let response: Value = rpc.send(RpcRequest::GetTransaction, params.clone())?;
-        if let (Some(slot), Some(compute_units)) = (
-            response.pointer("/slot").and_then(Value::as_u64),
-            response
-                .pointer("/meta/computeUnitsConsumed")
-                .and_then(Value::as_u64),
-        ) {
-            return Ok((slot, compute_units));
+        if response.pointer("/meta").is_some() {
+            return Ok(response);
         }
         thread::sleep(Duration::from_millis(50));
     }
     Err(io::Error::other(format!(
-        "confirmed transaction {signature} did not expose compute units"
+        "confirmed transaction {signature} record was unavailable"
     ))
     .into())
+}
+
+fn confirmed_compute_units(rpc: &RpcClient, signature: &Signature) -> SupportResult<(u64, u64)> {
+    let response = confirmed_transaction_record(rpc, signature)?;
+    let slot = response
+        .pointer("/slot")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| io::Error::other("confirmed transaction slot is missing"))?;
+    let compute_units = response
+        .pointer("/meta/computeUnitsConsumed")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| io::Error::other("confirmed transaction compute units are missing"))?;
+    Ok((slot, compute_units))
+}
+
+pub fn confirmed_log_messages(
+    rpc: &RpcClient,
+    signature: &Signature,
+) -> SupportResult<Vec<String>> {
+    let response = confirmed_transaction_record(rpc, signature)?;
+    let log_messages = response
+        .pointer("/meta/logMessages")
+        .and_then(Value::as_array)
+        .ok_or_else(|| io::Error::other("confirmed transaction log messages are missing"))?;
+    log_messages
+        .iter()
+        .map(|message| {
+            message
+                .as_str()
+                .map(ToOwned::to_owned)
+                .ok_or_else(|| io::Error::other("confirmed transaction log message is not text"))
+                .map_err(Into::into)
+        })
+        .collect()
 }
 
 fn metrics_enabled() -> bool {

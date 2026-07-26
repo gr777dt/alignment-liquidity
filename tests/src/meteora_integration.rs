@@ -6,11 +6,16 @@ use std::{
 };
 
 use alignment_liquidity::{
-    features::launch::TokenProgramKind, Launch, LaunchStatus, ProtocolConfig,
+    features::{
+        launch::TokenProgramKind,
+        meteora::{MeteoraLiquidityAddedAndLocked, MeteoraPoolInitialized},
+    },
+    Launch, LaunchStatus, ProtocolConfig,
 };
 use anchor_lang::{
-    solana_program::program_pack::Pack, AccountDeserialize, InstructionData, ToAccountMetas,
+    solana_program::program_pack::Pack, AccountDeserialize, Event, InstructionData, ToAccountMetas,
 };
+use base64::{engine::general_purpose::STANDARD as BASE64_STANDARD, Engine as _};
 use solana_client::rpc_client::RpcClient;
 use solana_compute_budget_interface::ComputeBudgetInstruction;
 use solana_instruction::{AccountMeta, Instruction};
@@ -403,6 +408,47 @@ fn send_wrapper_instruction_with_metrics(
 
 fn send_wrapper_failure(harness: &Harness, instruction: Instruction) -> TransactionFailure {
     send_wrapper_instruction(harness, instruction).expect_err("transaction must fail")
+}
+
+fn confirmed_wrapper_event<T: Event>(
+    rpc_client: &RpcClient,
+    signature: &Signature,
+) -> SupportResult<T> {
+    let logs = transaction::confirmed_log_messages(rpc_client, signature)?;
+    let mut matching_event = None;
+    for log in logs {
+        let Some(encoded) = log.strip_prefix("Program data: ") else {
+            continue;
+        };
+        let data = BASE64_STANDARD.decode(encoded)?;
+        if !data.starts_with(T::DISCRIMINATOR) {
+            continue;
+        }
+        if matching_event.is_some() {
+            return Err(format!(
+                "confirmed transaction {signature} emitted multiple {} records",
+                std::any::type_name::<T>()
+            )
+            .into());
+        }
+        let mut payload = &data[T::DISCRIMINATOR.len()..];
+        let event = T::deserialize(&mut payload)?;
+        if !payload.is_empty() {
+            return Err(format!(
+                "confirmed transaction {signature} emitted {} with trailing data",
+                std::any::type_name::<T>()
+            )
+            .into());
+        }
+        matching_event = Some(event);
+    }
+    matching_event.ok_or_else(|| {
+        format!(
+            "confirmed transaction {signature} did not emit {}",
+            std::any::type_name::<T>()
+        )
+        .into()
+    })
 }
 
 fn harness() -> SupportResult<Harness> {
@@ -1072,38 +1118,32 @@ fn run_wsol_vault_prefund_initialization_case(
         InitArgs::default(),
         InitOverrides::default(),
     ));
-    match boundary.label {
-        "zero" => {
-            transaction::send_transaction_with_metrics(
-                &harness.rpc,
-                &harness.payer,
-                &initialization_instructions,
-                &[],
-                "permissionless_token2022_initialization",
-                u64::from(MAX_COMPUTE_UNITS),
-                case.pool,
-            )?;
-        }
-        "above_r_larger" => {
-            transaction::send_transaction_with_metrics(
-                &harness.rpc,
-                &harness.payer,
-                &initialization_instructions,
-                &[],
-                "prefunded_initialization",
-                u64::from(MAX_COMPUTE_UNITS),
-                case.pool,
-            )?;
-        }
-        _ => {
-            transaction::send_transaction(
-                &harness.rpc,
-                &harness.payer,
-                &initialization_instructions,
-                &[],
-            )?;
-        }
-    }
+    let initialization_signature = match boundary.label {
+        "zero" => transaction::send_transaction_with_metrics(
+            &harness.rpc,
+            &harness.payer,
+            &initialization_instructions,
+            &[],
+            "permissionless_token2022_initialization",
+            u64::from(MAX_COMPUTE_UNITS),
+            case.pool,
+        )?,
+        "above_r_larger" => transaction::send_transaction_with_metrics(
+            &harness.rpc,
+            &harness.payer,
+            &initialization_instructions,
+            &[],
+            "prefunded_initialization",
+            u64::from(MAX_COMPUTE_UNITS),
+            case.pool,
+        )?,
+        _ => transaction::send_transaction(
+            &harness.rpc,
+            &harness.payer,
+            &initialization_instructions,
+            &[],
+        )?,
+    };
 
     let launch = read_launch(&harness.rpc, &case.launch)?;
     let pool = read_pool(&harness.rpc, &case.pool)?;
@@ -1147,6 +1187,20 @@ fn run_wsol_vault_prefund_initialization_case(
     assert!(quote_debit <= MAX_INITIAL_TOKEN_DEBIT);
     assert!(rent_debit > 0 && rent_debit <= MAX_RENT_DEBIT);
     assert!(authority_after >= MIN_AUTHORITY_RESERVE);
+
+    let initialized_event: MeteoraPoolInitialized =
+        confirmed_wrapper_event(&harness.rpc, &initialization_signature)?;
+    assert_eq!(initialized_event.launch, case.launch);
+    assert_eq!(initialized_event.pool, case.pool);
+    assert_eq!(initialized_event.position, case.position);
+    assert_eq!(initialized_event.position_nft_mint, case.position_nft_mint);
+    assert_eq!(initialized_event.actual_base_debit, base_debit);
+    assert_eq!(initialized_event.actual_quote_debit, quote_debit);
+    assert_eq!(initialized_event.actual_rent_debit_lamports, rent_debit);
+    assert_eq!(
+        initialized_event.permanently_locked_liquidity,
+        INITIAL_LOCKED_LIQUIDITY
+    );
 
     assert_eq!(pool.creator, harness.protocol_authority);
     assert_eq!(pool.token_a_mint, case.base.mint);
@@ -1531,7 +1585,7 @@ fn run_normal_add_metric_case(harness: &Harness, case: &PoolCase) -> SupportResu
     assert_eq!(surpluses_before.quote, 0);
     assert_fully_locked(&position_before, position_before.permanent_locked_liquidity);
 
-    send_wrapper_instruction_with_metrics(
+    let add_signature = send_wrapper_instruction_with_metrics(
         harness,
         add_and_lock_instruction(
             harness,
@@ -1553,6 +1607,18 @@ fn run_normal_add_metric_case(harness: &Harness, case: &PoolCase) -> SupportResu
     let quote_debit = debit(
         quote_source_before.token.amount,
         quote_source_after.token.amount,
+    );
+
+    let added_event: MeteoraLiquidityAddedAndLocked =
+        confirmed_wrapper_event(&harness.rpc, &add_signature)?;
+    assert_eq!(added_event.launch, case.launch);
+    assert_eq!(added_event.pool, case.pool);
+    assert_eq!(added_event.position, case.position);
+    assert_eq!(added_event.actual_base_debit, base_debit);
+    assert_eq!(added_event.actual_quote_debit, quote_debit);
+    assert_eq!(
+        added_event.permanently_locked_liquidity_delta,
+        ADD_LIQUIDITY_DELTA
     );
 
     assert_eq!(base_debit, EXPECTED_ADD_TOKEN_DEBIT);
@@ -1728,7 +1794,7 @@ fn run_test_3_add_and_permanently_lock() -> SupportResult<()> {
         pool_before.token_b_amount + pool_before.protocol_b_fee + WSOL_VAULT_TOKEN_DONATION
     );
 
-    send_wrapper_instruction_with_metrics(
+    let surplus_add_signature = send_wrapper_instruction_with_metrics(
         &harness,
         add_and_lock_instruction(
             &harness,
@@ -1749,6 +1815,18 @@ fn run_test_3_add_and_permanently_lock() -> SupportResult<()> {
     let quote_vault_after = token::read_native_token_account(&harness.rpc, &case.quote_vault)?;
     let actual_quote_debit = debit(quote_before, quote_source_after.token.amount);
     let vault_surpluses_after = vault_surpluses(&harness, &case, &pool_after)?;
+
+    let added_event: MeteoraLiquidityAddedAndLocked =
+        confirmed_wrapper_event(&harness.rpc, &surplus_add_signature)?;
+    assert_eq!(added_event.launch, case.launch);
+    assert_eq!(added_event.pool, case.pool);
+    assert_eq!(added_event.position, case.position);
+    assert_eq!(added_event.actual_base_debit, actual_base_debit);
+    assert_eq!(added_event.actual_quote_debit, actual_quote_debit);
+    assert_eq!(
+        added_event.permanently_locked_liquidity_delta,
+        ADD_LIQUIDITY_DELTA
+    );
 
     assert_active_launch_identity(&launch_after, &harness, &case);
     assert_eq!(launch_after.meteora_pool, launch_before.meteora_pool);

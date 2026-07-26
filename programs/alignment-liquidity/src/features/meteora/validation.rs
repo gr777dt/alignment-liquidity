@@ -713,5 +713,52 @@ mod tests {
             false,
         );
         assert!(validate_token_badge(&wrong_owner, &mint).is_err());
+
+        let mut lamports = 1;
+        let mut wrong_length_data = token_badge_data(&mint);
+        wrong_length_data.pop();
+        let wrong_length = test_account_info(
+            &badge_key,
+            &mut lamports,
+            &mut wrong_length_data,
+            &cp_owner,
+            false,
+        );
+        assert_anchor_error(
+            validate_token_badge(&wrong_length, &mint),
+            "InvalidTokenBadgeData",
+        );
+
+        let mut lamports = 1;
+        let mut oversized_data = token_badge_data(&mint);
+        oversized_data.push(0);
+        let oversized = test_account_info(
+            &badge_key,
+            &mut lamports,
+            &mut oversized_data,
+            &cp_owner,
+            false,
+        );
+        assert_anchor_error(
+            validate_token_badge(&oversized, &mint),
+            "InvalidTokenBadgeData",
+        );
+
+        let mut lamports = 1;
+        let mut nonzero_padding_data = token_badge_data(&mint);
+        *nonzero_padding_data
+            .last_mut()
+            .expect("token badge has reserved padding") = 1;
+        let nonzero_padding = test_account_info(
+            &badge_key,
+            &mut lamports,
+            &mut nonzero_padding_data,
+            &cp_owner,
+            false,
+        );
+        assert_anchor_error(
+            validate_token_badge(&nonzero_padding, &mint),
+            "InvalidTokenBadgeData",
+        );
     }
 }
