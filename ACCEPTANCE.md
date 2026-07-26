@@ -171,7 +171,7 @@ Frozen quote identity:
 - [ ] NFT-mint prefunding supported.
 - [ ] NFT-account prefunding supported.
 - [ ] Base-vault prefunding supported.
-- [ ] WSOL-vault prefunding supported.
+- [ ] WSOL-vault prefunding is supported for every `P >= 0` when the canonical future account is System-owned, zero-data, and non-executable, independently of whether `P` is below, equal to, or above `R`.
 - [ ] Incorrect owner rejected.
 - [ ] Populated data rejected.
 - [ ] Executable account rejected.
@@ -180,15 +180,15 @@ Frozen quote identity:
 ## 33.11 Vault and WSOL surplus — 11
 
 - [ ] Tracked liabilities include protocol fees.
-- [ ] Exact zero-token-surplus initialization.
+- [ ] Initial base-vault token surplus is zero and initial WSOL-vault token surplus equals `max(P - R, 0)` exactly.
 - [ ] Positive base token surplus accepted.
-- [ ] Positive WSOL token surplus accepted.
+- [ ] Positive prefund-derived synchronized WSOL surplus is accepted as donated canonical-vault value and excluded from protocol liquidity, protocol deposits, tracked reserves, protocol fees, source debit, Launch cumulative WSOL deposited, and permanently locked liquidity.
 - [ ] Base surplus preserved.
-- [ ] WSOL surplus preserved.
+- [ ] WSOL token surplus, including prefund-derived initial surplus, is measured before and preserved exactly after every later add-and-lock.
 - [ ] Vault deficit rejected.
 - [ ] WSOL unsynchronized lamport surplus accepted.
-- [ ] WSOL token accounting excludes unsynchronized lamports.
-- [ ] Checked overflow/underflow.
+- [ ] Synchronized WSOL token surplus and unsynchronized lamport surplus are measured independently; both may be positive, neither enters the other's accounting, and neither is consumed or altered by a wrapper operation.
+- [ ] Expected initial surplus and physical-versus-tracked vault accounting use checked arithmetic and cover every required `P`/`R` boundary.
 - [ ] Post-swap behavior coherent.
 
 ## 33.12 Tests — 16
@@ -309,7 +309,7 @@ Frozen quote identity:
 - [ ] A required base TokenBadge validates canonical address, Meteora ownership, exact account length, discriminator, embedded mint, and required zero padding or pinned layout fields.
 - [ ] Stable errors cover wrong WSOL mint, wrong WSOL token program, wrong WSOL decimals, base equal to WSOL, wrong A/B orientation, wrong WSOL ATA, wrong WSOL vault, wrong WSOL badge sentinel, and invalid WSOL native-account state.
 - [ ] WSOL is not caller-selectable as a product parameter; any retained explicit quote account is validation-only.
-- [ ] The initialization flow deposits actual base-token and synchronized raw WSOL liquidity before permanently locking the resulting position liquidity.
+- [ ] The initialization flow deposits actual base-token and synchronized source WSOL, permanently locks the resulting liquidity, and records only the measured source-account WSOL debit in Launch cumulative accounting.
 - [ ] Later add-and-lock requires `liquidity_delta > 0`.
 - [ ] The source-built Meteora fixture and matching IDL are freshly rebuilt from the exact commit, tree, command, and frozen toolchain, with sizes, SHA-256 values, and byte comparisons recorded.
 - [ ] A fresh finalized deployed-Meteora program and ProgramData capture records context slot, deployment slot, ProgramData address, current upgrade authority, ELF path, size, and SHA-256.
@@ -324,9 +324,9 @@ Frozen quote identity:
 - [ ] CI uses exactly one operating-system target, one frozen dependency graph, and a clean hosted runner.
 - [ ] The final report states total, completed, and unchecked v3.0 criteria; broad-test count; focused unit/support-test count; and final verification commit.
 - [ ] The Meteora module exposes the frozen four-flow lifecycle and semantically exact interfaces: secure Config initialization, fixed-WSOL Launch registration, `initialize_meteora_compounding_pool(init_sqrt_price: u128, initial_liquidity: u128, max_base_debit: u64, max_quote_debit: u64, max_rent_debit_lamports: u64)`, and `add_and_lock_meteora_liquidity(liquidity_delta: u128, max_base_debit: u64, max_quote_debit: u64)`, with `max_quote_debit` interpreted as synchronized raw WSOL.
-- [ ] Before initialization CPIs, the wrapper snapshots protocol-authority lamports, base-source raw balance, WSOL-source raw balance, and WSOL-source unsynchronized lamport surplus, then reloads pool, position, NFT, sources, vaults, and authority after execution.
-- [ ] Before later add-and-lock CPIs, the wrapper snapshots source balances, pool liquidity and permanent lock, position unlocked/vested/permanent liquidity, tracked vault values, token-vault surpluses, and WSOL source/vault lamport surpluses, then reloads every affected account after execution.
-- [ ] Every canonical deterministic creation account in the pinned Meteora path, including any equivalent account beyond the six named accounts, accepts zero or positive lamports only while System-owned, zero-data, and non-executable, and successful initialization tops it up, allocates it, and assigns its exact final owner and data.
+- [ ] Before initialization CPIs, the wrapper snapshots protocol-authority lamports, base-source balance, WSOL-source balance, WSOL-source unsynchronized surplus, and `P` at the future canonical WSOL vault; after execution it reloads every affected account and validates the exact initial surplus result.
+- [ ] Before later add-and-lock CPIs, the wrapper snapshots complete tracked, physical, token-surplus, and native-lamport-surplus values, including prefund-derived WSOL surplus, and proves exact preservation after reloading every affected account.
+- [ ] Every canonical deterministic creation account accepts any zero or positive lamport balance while System-owned, zero-data, and non-executable; WSOL-vault eligibility has no limit relative to `R`, and successful initialization assigns every account its exact final owner and data.
 - [ ] An already initialized canonical customizable pool returns the specific collision result, reports the conflicting pool address, leaves Launch Uninitialized, and leaves all sources and canonical accounts unchanged.
 - [ ] No genuine product blocker is claimed without exact canonical WSOL state, source/account evidence, binary/IDL evidence, deterministic reproduction, and identification of the precise unsupported canonical or atomic guarantee.
 - [ ] Phase 0 records branch, HEAD, clean status, tracked files, remote, and reproduces the inherited locked host checks.
@@ -351,10 +351,10 @@ Frozen quote identity:
 - [ ] Every Token-2022 extension on a base mint is decoded before the pinned Meteora rules are applied.
 - [ ] The accepted base profile is revalidated before every later addition and immediately before each sensitive lock CPI.
 - [ ] Sensitive identities and mint profiles are revalidated immediately before the initial permanent lock.
-- [ ] The initialized WSOL vault is independently proven native and correctly backed.
+- [ ] The initialized WSOL vault is independently proven native and correctly backed, its exact runtime reserve `R` is validated, and its observed initial synchronized surplus equals `max(P - R, 0)`.
 - [ ] Later add-and-lock starts only when position unlocked liquidity and vested liquidity are both zero.
 - [ ] Later-flow sensitive identities are revalidated after add and before lock, and every affected account is reloaded before measurements and postconditions.
-- [ ] Broad Test 1 transfers exactly one lamport to every future deterministic creation account and proves its eligible pre-shape, exact final shape, reduced rent debit, full lock, Active Launch, and retained authority reserve.
+- [ ] Broad Test 1 table-drives `P = 0`, `0 < P < R`, `P = R`, `P = R + 1`, and a larger deterministic above-`R` value; every initialization succeeds with exact `max(P - R, 0)` surplus, exact final account shape, reduced rent debit, full lock, Active Launch, retained authority reserve, zero initial base surplus, and source-debit-only cumulative accounting.
 - [ ] Broad Test 3 performs deterministic base and WSOL vault transfers from unrelated donors and records both pre-operation surpluses.
 - [ ] Focused native-account tests separately prove exact backing and that native-token transfer preserves pre-existing extra lamports.
 - [ ] The pure unordered customizable-pool PDA unit proof is retained.
@@ -362,7 +362,7 @@ Frozen quote identity:
 - [ ] Broad Test 5 proves exact rollback snapshots for every specified account in both initialization and later-add post-CPI failure paths.
 - [ ] Broad Test 6 executes a real swap, derives expected output and fees, separates LP reserve, protocol, and pending fees, validates native WSOL, then performs post-swap add-and-lock.
 - [ ] Broad Test 7 reaches the downstream authorized-liquidity check and documents its permanent-lock state-proof boundary.
-- [ ] Every section 24 focused invariant and inherited PDA, layout, fee, arithmetic, authority, and state-transition test remains present and passes.
+- [ ] Every section 24 focused invariant, including table-driven `P`/`R` boundary calculation and checked physical/tracked/surplus accounting, and every inherited PDA, layout, fee, arithmetic, authority, and state-transition test remains present and passes.
 - [ ] Every intended source, test, fixture, IDL, script, workflow, lockfile, and canonical document is committed before clean-clone verification.
 - [ ] Final review begins only after deterministic tests pass and uses a clean checkout of the exact final commit.
 - [ ] Every review-driven change reruns both the complete canonical verifier and CI.

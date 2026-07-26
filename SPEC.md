@@ -524,7 +524,9 @@ Launch stores:
 - position-NFT mint;
 - position-NFT token account;
 - cumulative actual base deposited;
-- cumulative actual WSOL deposited;
+- cumulative actual WSOL deposited, defined only as the checked measured debit
+  from the canonical protocol-authority WSOL source account and excluding all
+  prefund-derived vault surplus;
 - cumulative permanently locked liquidity;
 - canonical bumps.
 
@@ -872,6 +874,36 @@ Take snapshots of:
 - base source raw token balance;
 - WSOL source raw token balance;
 - WSOL source native lamport surplus.
+- `P`, the lamports present at the future canonical WSOL vault immediately
+  before the initialization CPI.
+
+Let `R` be the runtime-validated rent reserve for the initialized 165-byte
+native SPL Token account. Derive:
+
+```text
+expected_initial_wsol_surplus = max(P - R, 0)
+```
+
+After Meteora initialization, calculate the initialization-specific WSOL
+values with checked arithmetic:
+
+```text
+tracked_wsol =
+    pool token-B reserve
+    - token-B protocol fee
+
+physical_wsol =
+    initialized WSOL vault synchronized token amount
+
+observed_initial_wsol_surplus =
+    physical_wsol
+        .checked_sub(tracked_wsol)?
+```
+
+Require the observed and expected initial WSOL surplus values to be equal.
+This initialization-specific calculation does not change the later-operation
+tracked-liability rule in section 18. The pinned initialization path has zero
+token-B protocol fee.
 
 Within one wrapper instruction:
 
@@ -887,10 +919,13 @@ Within one wrapper instruction:
 10. Measure actual base, WSOL and rent debits.
 11. Enforce maxima and reserve.
 12. Verify exact frozen pool configuration.
-13. Verify initial vault coherence.
+13. Verify zero initial base-vault token surplus and exact prefund-derived
+    initial WSOL token surplus.
 14. Verify WSOL vault native-account validity.
 15. Verify position and pool permanent-lock totals.
-16. Store profiles, addresses, actual deposits and actual locked liquidity.
+16. Store profiles, addresses, actual source-account debits and actual locked
+    liquidity. Launch cumulative WSOL deposited records only the measured
+    protocol-authority WSOL source debit.
 17. Mark Launch Active.
 18. Emit the initialization event.
 
@@ -981,6 +1016,23 @@ A canonical downstream creation account is accepted when:
 
 Its lamport balance may be zero or positive.
 
+For the future canonical WSOL vault, eligibility is unchanged when its lamport
+balance is below, equal to, or above the runtime native-account rent reserve.
+Define:
+
+```text
+P = lamports present at the future WSOL vault immediately before initialization
+R = runtime rent reserve for the initialized 165-byte native SPL Token account
+
+expected_initial_wsol_surplus = max(P - R, 0)
+```
+
+Prefund-derived synchronized WSOL surplus is valid donated value held in the
+canonical Meteora vault. It is not protocol liquidity, not a protocol deposit,
+and not part of Meteora's tracked reserves. It remains separate from
+protocol-fee accounting, liquidity calculations, the actual WSOL source debit,
+Launch cumulative WSOL deposited, and permanently locked liquidity.
+
 Apply this behavior to:
 
 - customizable pool;
@@ -1001,18 +1053,27 @@ lamport balances.
 Required proof:
 
 1. Derive every future downstream account.
-2. Transfer one lamport to each before initialization.
-3. Confirm each remains System-owned, zero-data and non-executable.
-4. Execute normal base-token/WSOL initialization.
+2. Retain one-lamport prefunding coverage for the deterministic creation
+   accounts and table-drive the future WSOL vault through `P = 0`,
+   `0 < P < R`, `P = R`, `P = R + 1`, and one larger deterministic `P > R`.
+3. Confirm each supplied prefunded account remains System-owned, zero-data and
+   non-executable.
+4. Execute normal base-token/WSOL initialization for every WSOL-vault boundary
+   case.
 5. Confirm every account is created with the correct final owner and data.
-6. Confirm the position is fully locked.
-7. Confirm Launch becomes Active.
-8. Confirm actual rent debit reflects prefunding.
-9. Confirm the configured protocol-authority reserve remains.
-10. Confirm populated-data, executable and incorrectly owned accounts are
+6. Confirm
+   `observed_initial_wsol_surplus == max(P - R, 0)` in every case.
+7. Confirm the actual WSOL source debit and Launch cumulative WSOL deposited
+   exclude the prefund-derived surplus.
+8. Confirm the position is fully locked.
+9. Confirm Launch becomes Active.
+10. Confirm actual rent debit reflects only the rent contribution of each
+    prefund and the configured protocol-authority reserve remains.
+11. Confirm populated-data, executable and incorrectly owned accounts are
     rejected.
 
-Fold the successful prefunding case into Broad Test 1.
+Fold the successful above-`R` prefunding case and all five boundary cases into
+Broad Test 1.
 
 18. UNSOLICITED TOKEN-VAULT SURPLUS LIVENESS
 
@@ -1061,8 +1122,12 @@ Enforce:
 base_surplus_after == base_surplus_before
 wsol_surplus_after == wsol_surplus_before
 
-For vaults created in the same atomic initialization, retain the stronger
-zero-token-surplus postcondition.
+For vaults created in the same atomic initialization, require zero base-token
+surplus and require WSOL token surplus to equal the prefund-derived
+`max(P - R, 0)` value. The initialization-specific WSOL calculation uses the
+section 15 formula. Later operations continue using reserve plus separately
+tracked protocol fee for both vault liabilities and must preserve the measured
+WSOL token surplus exactly.
 
 Required proof:
 
@@ -1096,6 +1161,13 @@ For the canonical WSOL source and WSOL vault:
 - allow positive unsynchronized surplus;
 - preserve the distinction between token amount and extra lamports;
 - use only the synchronized token amount for debit and vault-liability checks.
+
+Prefund-derived synchronized WSOL token surplus and unsynchronized WSOL
+lamport surplus are independent values. Both may be positive. Synchronized
+surplus participates only in physical-versus-tracked token accounting.
+Unsynchronized surplus is excluded from token accounting. Neither value may
+prevent a valid operation, and neither may be consumed or altered by the
+wrapper operation.
 
 Add focused tests for:
 
@@ -1224,7 +1296,10 @@ Arrange:
 - canonical base source ATA;
 - canonical synchronized WSOL source ATA;
 - sufficient raw balances;
-- one-lamport prefunding of every deterministic downstream creation account.
+- one-lamport prefunding coverage for every deterministic downstream creation
+  account;
+- table-driven future WSOL-vault balances at `P = 0`, `0 < P < R`, `P = R`,
+  `P = R + 1`, and one larger deterministic `P > R`.
 
 Execute initialization.
 
@@ -1238,6 +1313,12 @@ Assert:
 - quote decimals are 9;
 - source WSOL account is canonical and native;
 - canonical prefunded accounts initialize successfully;
+- expected and observed initial WSOL surplus both equal `max(P - R, 0)` for
+  every boundary case;
+- the initial base-vault token surplus remains zero;
+- prefund-derived synchronized WSOL remains separate from tracked reserves,
+  protocol fees, liquidity, source debit, cumulative deposit, and permanent
+  lock accounting;
 - pool and position identities are exact;
 - pool configuration is exact;
 - actual base, WSOL and rent debits are exact and within maxima;
@@ -1427,6 +1508,8 @@ Required coverage includes:
 - prefunded System-account eligibility;
 - populated, executable and incorrectly owned account rejection;
 - tracked vault-liability calculation;
+- prefund-derived initial WSOL-surplus boundary calculation;
+- initialization-specific checked physical/tracked/surplus accounting;
 - positive token surplus;
 - vault deficit rejection;
 - surplus preservation;
@@ -1747,6 +1830,11 @@ Only securely authorized base-token/WSOL operations are possible.
 Phase 4 — Liveness hardening
 
 - Support valid prefunded downstream creation accounts.
+- Measure prefund-derived initial synchronized WSOL surplus as
+  `max(P - R, 0)`.
+- Preserve that WSOL token surplus exactly across later add-and-lock
+  operations.
+- Prove all five `P`/`R` boundary cases inside Broad Test 1.
 - Implement tracked-liability and preserved-surplus vault accounting.
 - Implement WSOL native-account and harmless lamport-surplus validation.
 - Add focused tests.
@@ -2014,7 +2102,8 @@ ACCEPTANCE.md must contain explicit checkboxes covering every item below.
 - NFT-mint prefunding supported.
 - NFT-account prefunding supported.
 - Base-vault prefunding supported.
-- WSOL-vault prefunding supported.
+- WSOL-vault prefunding supported below, equal to, and above the exact runtime
+  native rent reserve.
 - Incorrect owner rejected.
 - Populated data rejected.
 - Executable account rejected.
@@ -2023,7 +2112,8 @@ ACCEPTANCE.md must contain explicit checkboxes covering every item below.
 33.11 Vault and WSOL surplus
 
 - Tracked liabilities include protocol fees.
-- Exact zero-token-surplus initialization.
+- Initial base-token surplus is zero and initial WSOL token surplus equals
+  `max(P - R, 0)`.
 - Positive base token surplus accepted.
 - Positive WSOL token surplus accepted.
 - Base surplus preserved.

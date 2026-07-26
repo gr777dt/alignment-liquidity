@@ -295,6 +295,9 @@ pub fn initialize_pool<'info>(
         &position_mint_bump,
     ];
     let initializer_signers: &[&[&[u8]]] = &[protocol_seeds, position_mint_seeds];
+    let quote_vault_prefund_lamports = ctx.accounts.quote_vault.lamports();
+    let expected_initial_wsol_surplus =
+        fee::expected_initial_wsol_surplus(quote_vault_prefund_lamports, expected_native_reserve);
     cpi::initialize_customizable_pool(
         ctx.accounts,
         fee::fixed_initialize_parameters(init_sqrt_price, initial_liquidity),
@@ -399,10 +402,11 @@ pub fn initialize_pool<'info>(
                 activation_point_ceiling: current_timestamp()?,
             },
         )?;
-        fee::validate_compounding_vault_balances(
+        fee::validate_initial_compounding_vault_balances(
             &pool,
             base_vault_before_lock,
             quote_vault_before_lock.synchronized_amount,
+            expected_initial_wsol_surplus,
         )?;
     }
     validation::validate_meteora_program(&ctx.accounts.meteora_program)?;
@@ -507,10 +511,11 @@ pub fn initialize_pool<'info>(
                 activation_point_ceiling: activation_ceiling,
             },
         )?;
-        fee::validate_compounding_vault_balances(
+        fee::validate_initial_compounding_vault_balances(
             &pool,
             base_vault_amount,
             quote_vault_state.synchronized_amount,
+            expected_initial_wsol_surplus,
         )?;
         require!(
             pool.sqrt_price == expected_stored_sqrt_price

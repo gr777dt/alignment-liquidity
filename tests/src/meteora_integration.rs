@@ -133,6 +133,14 @@ struct InitOverrides {
     base_badge: Option<Pubkey>,
 }
 
+#[derive(Clone, Copy, Debug)]
+struct WsolVaultPrefundCase {
+    label: &'static str,
+    base_tag: u8,
+    prefund_lamports: u64,
+    expected_surplus: u64,
+}
+
 fn validator_guard() -> MutexGuard<'static, ()> {
     SERIAL_VALIDATOR
         .lock()
@@ -724,7 +732,11 @@ fn downstream_creation_accounts(case: &PoolCase) -> [Pubkey; 6] {
     ]
 }
 
-fn assert_initialized_creation_accounts(harness: &Harness, case: &PoolCase) -> SupportResult<u64> {
+fn assert_initialized_creation_accounts(
+    harness: &Harness,
+    case: &PoolCase,
+    prefund_lamports: [u64; 6],
+) -> SupportResult<u64> {
     use anchor_lang::solana_program::program_option::COption;
     use spl_token_2022::{
         extension::{BaseStateWithExtensions, ExtensionType, StateWithExtensions},
@@ -739,8 +751,10 @@ fn assert_initialized_creation_accounts(harness: &Harness, case: &PoolCase) -> S
         (case.base_vault, case.base.token_program),
         (case.quote_vault, LEGACY_TOKEN_PROGRAM),
     ];
-    let mut zero_prefund_rent = 0_u64;
-    for (address, expected_owner) in expected_owners {
+    let mut expected_authority_rent_debit = 0_u64;
+    for ((address, expected_owner), prefund_lamports) in
+        expected_owners.into_iter().zip(prefund_lamports)
+    {
         let account = rpc::account(&harness.rpc, &address)?;
         assert_eq!(account.owner, expected_owner);
         assert!(!account.data.is_empty());
@@ -749,8 +763,8 @@ fn assert_initialized_creation_accounts(harness: &Harness, case: &PoolCase) -> S
             .rpc
             .get_minimum_balance_for_rent_exemption(account.data.len())?;
         assert!(account.lamports >= rent);
-        zero_prefund_rent = zero_prefund_rent
-            .checked_add(rent)
+        expected_authority_rent_debit = expected_authority_rent_debit
+            .checked_add(rent.saturating_sub(prefund_lamports))
             .ok_or("downstream rent total overflow")?;
     }
 
@@ -803,7 +817,7 @@ fn assert_initialized_creation_accounts(harness: &Harness, case: &PoolCase) -> S
         spl_token::state::Account::LEN
     );
 
-    Ok(zero_prefund_rent)
+    Ok(expected_authority_rent_debit)
 }
 
 fn vault_surpluses(
@@ -819,13 +833,31 @@ fn vault_surpluses(
     .map_err(|error| format!("vault surplus calculation failed: {error}").into())
 }
 
-fn run_test_1_initialize_and_permanently_lock() -> SupportResult<()> {
-    let harness = harness()?;
-    let case = prepare_wsol_case(&harness, MintKind::TransferFee(11))?;
+fn run_wsol_vault_prefund_initialization_case(
+    harness: &Harness,
+    quote: Asset,
+    boundary: WsolVaultPrefundCase,
+    native_rent_reserve: u64,
+) -> SupportResult<()> {
+    let base = create_asset(harness, MintKind::TransferFee(boundary.base_tag))?;
+    let case = create_launch(harness, base, quote)?;
+    assert_eq!(case.quote.mint, WSOL_MINT);
+    assert_eq!(case.quote.token_program, LEGACY_TOKEN_PROGRAM);
+    assert_eq!(case.quote.source, PROTOCOL_AUTHORITY_WSOL_ATA);
+    assert_eq!(case.quote_badge, WSOL_BADGE_SENTINEL);
+
     let prefunded_accounts = downstream_creation_accounts(&case);
     for address in prefunded_accounts {
         assert!(rpc::optional_account(&harness.rpc, &address)?.is_none());
     }
+    let prefund_lamports = [
+        PREFUND_LAMPORTS,
+        PREFUND_LAMPORTS,
+        PREFUND_LAMPORTS,
+        PREFUND_LAMPORTS,
+        PREFUND_LAMPORTS,
+        boundary.prefund_lamports,
+    ];
     let base_before = token_amount(&harness.rpc, &case.base.source)?;
     let quote_source_before = token::read_native_token_account(&harness.rpc, &case.quote.source)?;
     let quote_before = quote_source_before.token.amount;
@@ -840,15 +872,17 @@ fn run_test_1_initialize_and_permanently_lock() -> SupportResult<()> {
     let mut initialization_instructions =
         Vec::with_capacity(prefunded_accounts.len().saturating_add(2));
     initialization_instructions.push(compute_budget_instruction());
-    for address in prefunded_accounts {
-        initialization_instructions.push(system_instruction::transfer(
-            &harness.payer.pubkey(),
-            &address,
-            PREFUND_LAMPORTS,
-        ));
+    for (address, prefund_lamports) in prefunded_accounts.into_iter().zip(prefund_lamports) {
+        if prefund_lamports > 0 {
+            initialization_instructions.push(system_instruction::transfer(
+                &harness.payer.pubkey(),
+                &address,
+                prefund_lamports,
+            ));
+        }
     }
     initialization_instructions.push(initialize_pool_instruction(
-        &harness,
+        harness,
         &case,
         InitArgs::default(),
         InitOverrides::default(),
@@ -870,22 +904,15 @@ fn run_test_1_initialize_and_permanently_lock() -> SupportResult<()> {
     let base_debit = debit(base_before, base_after);
     let quote_debit = debit(quote_before, quote_after);
     let rent_debit = debit(authority_before, authority_after);
-    let zero_prefund_rent = assert_initialized_creation_accounts(&harness, &case)?;
-    let prefunded_lamports = u64::try_from(prefunded_accounts.len())?
-        .checked_mul(PREFUND_LAMPORTS)
-        .ok_or("prefunded lamport total overflow")?;
-    assert_eq!(
-        rent_debit,
-        zero_prefund_rent
-            .checked_sub(prefunded_lamports)
-            .ok_or("prefunded rent reduction underflow")?
-    );
+    let expected_rent_debit =
+        assert_initialized_creation_accounts(harness, &case, prefund_lamports)?;
+    assert_eq!(rent_debit, expected_rent_debit);
     assert_eq!(
         quote_source_after.unsynchronized_lamport_surplus,
         quote_source_before.unsynchronized_lamport_surplus
     );
 
-    assert_active_launch_identity(&launch, &harness, &case);
+    assert_active_launch_identity(&launch, harness, &case);
     assert_profile_kind(
         &launch,
         TokenProgramKind::Token2022,
@@ -924,15 +951,50 @@ fn run_test_1_initialize_and_permanently_lock() -> SupportResult<()> {
     assert_eq!(pool.token_a_flag, 1);
     assert_eq!(pool.token_b_flag, 0);
     assert!(pool.activation_point > 0);
-    assert_vault_coherence(&harness, &case, &pool)?;
+    assert_eq!(pool.protocol_a_fee, 0);
+    assert_eq!(pool.protocol_b_fee, 0);
+
+    let base_vault_amount = token_amount(&harness.rpc, &case.base_vault)?;
+    let base_tracked = pool
+        .token_a_amount
+        .checked_add(pool.protocol_a_fee)
+        .ok_or("initial base tracked amount overflow")?;
+    assert_eq!(
+        base_vault_amount
+            .checked_sub(base_tracked)
+            .ok_or("initial base vault deficit")?,
+        0
+    );
+
     let quote_vault = token::read_native_token_account(&harness.rpc, &case.quote_vault)?;
     assert_eq!(quote_vault.token.mint, WSOL_MINT);
     assert_eq!(quote_vault.token.authority, CP_AMM_POOL_AUTHORITY);
+    assert_eq!(quote_vault.native_reserve, native_rent_reserve);
+    let tracked_wsol = pool
+        .token_b_amount
+        .checked_sub(pool.protocol_b_fee)
+        .ok_or("initial WSOL tracked amount underflow")?;
+    let observed_surplus = quote_vault
+        .token
+        .amount
+        .checked_sub(tracked_wsol)
+        .ok_or("initial WSOL vault deficit")?;
+    assert_eq!(observed_surplus, boundary.expected_surplus);
     assert_eq!(
         quote_vault.token.amount,
-        pool.token_b_amount + pool.protocol_b_fee
+        tracked_wsol
+            .checked_add(boundary.expected_surplus)
+            .ok_or("initial WSOL physical amount overflow")?
     );
     assert_eq!(quote_vault.unsynchronized_lamport_surplus, 0);
+    assert_eq!(
+        quote_vault.lamports,
+        boundary
+            .prefund_lamports
+            .max(native_rent_reserve)
+            .checked_add(quote_debit)
+            .ok_or("initial WSOL vault lamports overflow")?
+    );
 
     assert_eq!(position.pool, case.pool);
     assert_eq!(position.nft_mint, case.position_nft_mint);
@@ -949,6 +1011,64 @@ fn run_test_1_initialize_and_permanently_lock() -> SupportResult<()> {
         rpc::account(&harness.rpc, &case.position_nft_mint)?.owner,
         spl_token_2022::ID
     );
+
+    println!(
+        "PHASE4_OPTION1_PREFUND_BOUNDARY_OK label={} prefund={} reserve={} expected_surplus={} observed_surplus={}",
+        boundary.label,
+        boundary.prefund_lamports,
+        native_rent_reserve,
+        boundary.expected_surplus,
+        observed_surplus
+    );
+    Ok(())
+}
+
+fn run_test_1_initialize_and_permanently_lock() -> SupportResult<()> {
+    let harness = harness()?;
+    let native_rent_reserve = harness
+        .rpc
+        .get_minimum_balance_for_rent_exemption(spl_token::state::Account::LEN)?;
+    assert!(native_rent_reserve > 1);
+    let quote = create_wsol_asset(&harness)?;
+    let larger_surplus = 777_777;
+    let boundary_cases = [
+        WsolVaultPrefundCase {
+            label: "zero",
+            base_tag: 11,
+            prefund_lamports: 0,
+            expected_surplus: 0,
+        },
+        WsolVaultPrefundCase {
+            label: "below_r",
+            base_tag: 12,
+            prefund_lamports: 1,
+            expected_surplus: 0,
+        },
+        WsolVaultPrefundCase {
+            label: "equal_r",
+            base_tag: 13,
+            prefund_lamports: native_rent_reserve,
+            expected_surplus: 0,
+        },
+        WsolVaultPrefundCase {
+            label: "r_plus_one",
+            base_tag: 14,
+            prefund_lamports: native_rent_reserve.checked_add(1).ok_or("R + 1 overflow")?,
+            expected_surplus: 1,
+        },
+        WsolVaultPrefundCase {
+            label: "above_r_larger",
+            base_tag: 15,
+            prefund_lamports: native_rent_reserve
+                .checked_add(larger_surplus)
+                .ok_or("larger above-R prefund overflow")?,
+            expected_surplus: larger_surplus,
+        },
+    ];
+
+    for boundary in boundary_cases {
+        run_wsol_vault_prefund_initialization_case(&harness, quote, boundary, native_rent_reserve)?;
+    }
     Ok(())
 }
 

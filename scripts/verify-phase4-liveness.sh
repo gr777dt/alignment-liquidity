@@ -40,6 +40,16 @@ test "$(
   rg -c '^fn test_3_add_and_permanently_lock\(\) \{$' \
     tests/src/meteora_integration.rs
 )" -eq 1
+test "$(
+  rg -c \
+    '^    fn initial_wsol_surplus_boundaries_equal_prefund_above_runtime_reserve\(\) \{$' \
+    programs/alignment-liquidity/src/features/meteora/fee.rs
+)" -eq 1
+test "$(
+  rg -c \
+    '^    fn initial_vault_accounting_uses_checked_expected_wsol_surplus\(\) \{$' \
+    programs/alignment-liquidity/src/features/meteora/fee.rs
+)" -eq 1
 
 CARGO_NET_OFFLINE=true "$anchor_cli" build --ignore-keys
 cmp target/idl/alignment_liquidity.json idls/alignment_liquidity.json
@@ -99,6 +109,7 @@ trap cleanup_phase4_validator EXIT
 phase4_runtime_dir="$(mktemp -d .codex-logs/v3-phase4-runtime.XXXXXX)"
 phase4_wallet="$phase4_runtime_dir/wallet.json"
 phase4_validator_log="$phase4_runtime_dir/validator.log"
+phase4_broad1_log="$phase4_runtime_dir/broad-test-1.log"
 phase4_rpc_port=18899
 phase4_faucet_port=18900
 phase4_gossip_port=29001
@@ -139,7 +150,23 @@ wait_for_validator \
 ANCHOR_WALLET="$repository_root/$phase4_wallet" \
   cargo +1.93.0 test --locked -p alignment-liquidity-tests --lib \
     meteora_integration::test_1_initialize_and_permanently_lock \
-    -- --exact --nocapture --test-threads=1
+    -- --exact --nocapture --test-threads=1 2>&1 | tee "$phase4_broad1_log"
+test "$(
+  rg -c 'PHASE4_OPTION1_PREFUND_BOUNDARY_OK ' "$phase4_broad1_log"
+)" -eq 5
+for phase4_boundary_label in \
+  zero \
+  below_r \
+  equal_r \
+  r_plus_one \
+  above_r_larger
+do
+  test "$(
+    rg -c \
+      "PHASE4_OPTION1_PREFUND_BOUNDARY_OK label=${phase4_boundary_label} " \
+      "$phase4_broad1_log"
+  )" -eq 1
+done
 ANCHOR_WALLET="$repository_root/$phase4_wallet" \
   cargo +1.93.0 test --locked -p alignment-liquidity-tests --lib \
     meteora_integration::test_3_add_and_permanently_lock \
@@ -151,6 +178,7 @@ trap - EXIT
 printf 'PHASE4_VALIDATOR_LOG %s\n' "$phase4_validator_log"
 shasum -a 256 \
   "$phase4_validator_log" \
+  "$phase4_broad1_log" \
   tests/src/meteora_integration.rs \
   target/deploy/alignment_liquidity.so \
   target/idl/alignment_liquidity.json \

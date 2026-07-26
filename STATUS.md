@@ -21,19 +21,23 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
+Current local branch head:
+`923ed34b34ee8d468bf1dd67197abfa5ee3b61b3`.
+
 Verified Phase 4 implementation checkpoint:
 `9f775d9f31a8bc6346590e14f006227acfebeaa9`.
 
 This local, unpushed commit contains the reviewed Phase 4 production changes,
 Broad Tests 1 and 3, the post-review verifier, and the frozen compatibility
 result. Documentation-only child commits record the compatibility evidence;
-the handoff report provides the exact branch-head SHA.
+the current worktree contains the authorized Option 1 amendment in progress.
 
 ## Phase
 
-Blocked at the Phase 4 exit boundary — all non-conflicting liveness work is
-implemented and verified, but one pair of frozen WSOL-vault requirements
-cannot both hold under the pinned dependencies.
+Phase 4 closure commit — the authorized Option 1 implementation, final
+complete Phase 4 verifier, and independent production/test/verifier reviews
+all pass with no unresolved finding. The attributed closure commit is the only
+remaining Phase 4 action before Phase 5 begins.
 
 ## Frozen product definition
 
@@ -48,6 +52,16 @@ release also requires secure Config bootstrap, prefunded-account and
 token/lamport-surplus liveness, dual-fixture verification, measured headroom,
 clean-clone reproduction, one CI workflow, a separate final review, and a local
 canary package.
+
+For the future canonical WSOL vault, let `P` be its lamports immediately before
+initialization and `R` the runtime-validated rent reserve for the initialized
+165-byte native SPL Token account. Every canonical System-owned, zero-data,
+non-executable future vault remains eligible at any `P`. The required initial
+synchronized WSOL surplus is `max(P - R, 0)`. It is valid donated vault value,
+not protocol liquidity, a protocol deposit, a tracked reserve, a source debit,
+Launch cumulative WSOL deposited, or permanently locked liquidity. Later
+operations must preserve it exactly and keep it separate from unsynchronized
+lamport surplus.
 
 ## Completed
 
@@ -288,23 +302,106 @@ canary package.
   absent after rollback. The temporary test-only source was then restored to
   its verified SHA-256
   `27d5d54608809f30e730c1b0a85909a2d2bf8d90f34bfc47c03710aefc144e98`.
+- Received explicit authorization to choose Option 1: accept every eligible
+  future WSOL-vault prefund, derive expected initial synchronized surplus as
+  `max(P - R, 0)`, require the exact observed result, exclude it from protocol
+  deposits/liquidity/accounting, and preserve it across every later addition.
+- Amended only the directly affected frozen language in `SPEC.md` and
+  `ACCEPTANCE.md`. The acceptance total remains 300 and the broad-test count
+  remains exactly seven. The initialization-specific user-directed
+  reserve-minus-protocol-fee calculation is scoped to initialization; the
+  existing later-operation reserve-plus-protocol-fee liability rule remains
+  unchanged.
+- Ran the existing document proof after the Option 1 amendment. It exited `0`,
+  retained exact `300/0/300` acceptance counts, retained exactly seven broad
+  tests, preserved the required status-heading sequence and constants, and
+  passed `git diff --check`.
+- Added the initialization-only accounting helper. It snapshots the future
+  WSOL-vault lamports, derives `max(P - R, 0)`, keeps initial base surplus at
+  zero, uses the directed checked reserve-minus-protocol-fee WSOL calculation,
+  and requires the exact expected physical surplus both before and after the
+  permanent lock. The later reserve-plus-protocol-fee accounting is unchanged,
+  and cumulative WSOL remains the measured source-account debit.
+- The focused fee command
+  `cargo +1.93.0 test --locked -p alignment-liquidity --lib
+  features::meteora::fee::tests:: -- --nocapture` exited `0` with `8/8`
+  passing tests. It covers all five `P`/`R` boundaries, checked initial
+  physical/tracked/surplus accounting, deficits, arithmetic failure, and the
+  retained later-operation liability rule. Log
+  `.codex-logs/v3-phase4-option1-fee-tests.log`, SHA-256
+  `48b6b8a9e0c99161f0adde534ed7ce65926a3f2387a2b084579511da0d6eafb2`.
+- Reworked Broad Test 1 as five compact initialization subcases using
+  `P = 0`, `P = 1`, `P = R`, `P = R + 1`, and
+  `P = R + 777,777`, while retaining exactly seven broad test functions.
+  Every case retains the permissionless transfer-fee base profile and the
+  five other one-lamport creation-account prefunds. The test crate's locked
+  library-test compilation exited `0`; log
+  `.codex-logs/v3-phase4-option1-integration-compile.log`, SHA-256
+  `563a2c794ae1eb6db150a4f68d3c3c57fe1e81251c888f8efd4d448fe60a333b`.
+- Rebuilt the wrapper with the pinned Anchor CLI using
+  `anchor build --ignore-keys`; exit `0`. The new 699,288-byte ELF has
+  SHA-256
+  `bd791f56ab4326be0b27c3f518e3c17f9f54ce8dbb501a932b2d7dd713d23a2e`.
+  The public interface is unchanged: generated and tracked 29,969-byte IDLs
+  remain byte-identical at SHA-256
+  `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+  Build log `.codex-logs/v3-phase4-option1-anchor-build.log`, SHA-256
+  `bb469703e5b5e5a2e033d5290704809b6a8fd2f5039c40c525095ac5b8d8cc78`.
+- The first complete Option 1 verifier run reached Broad Test 1, and all five
+  runtime cases succeeded with exact observed surpluses `0`, `0`, `0`, `1`,
+  and `777,777`. The verifier then exited `1` because its result-line check
+  required a start-of-line marker while the Rust test runner prefixes the
+  first marker with the test name. The output check now matches the marker
+  anywhere on its line. The smallest syntax-and-five-result check exited `0`.
+- The corrected complete Phase 4 verifier exited `0`. It passed `48/48`
+  program library tests, `9/9` focused support tests, formatting, locked
+  metadata/check/build, strict workspace Clippy, every Phase 2/3 gate, the
+  byte-identical IDL check, Broad Test 1 with all five Option 1 runtime cases,
+  and Broad Test 3 with later token/native-surplus preservation. It printed
+  `PHASE2_METEORA_WSOL_EVIDENCE_OK`,
+  `PHASE3_BOOTSTRAP_WSOL_VERIFICATION_OK`, and
+  `PHASE4_LIVENESS_IMPLEMENTED_GATES_OK`. Main log
+  `.codex-logs/v3-phase4-option1-verifier.log`, SHA-256
+  `ac84bac1cd61f1b6eb8595de194e8049cabf6428185e4aae1ad35ebf6c2d6e35`.
+- Two independent read-only Option 1 reviews found no unresolved Critical,
+  High, Medium, or Low finding. The production review confirmed the exact
+  `P` snapshot, runtime `R`, initialization-only checked arithmetic, zero base
+  surplus, two initialization result checks, later surplus preservation, and
+  source-debit-only cumulative accounting. The test/verifier review confirmed
+  all five runtime boundaries, exact rent and vault measurements, retained
+  Broad Test 3 preservation, exactly seven broad declarations, strict marker
+  counting, and validator cleanup. Both reviews ran read-only syntax/diff
+  checks successfully and changed no file.
+- The final post-review complete Phase 4 verifier exited `0`. It again passed
+  `48/48` program tests, `9/9` focused support tests, every Phase 2/3 gate,
+  formatting, locked build/check, strict Clippy, IDL equality, all five Broad
+  Test 1 boundary cases, and Broad Test 3. Main log
+  `.codex-logs/v3-phase4-option1-final-verifier.log`, SHA-256
+  `78202678f5b2da6331cfa3edda9c92dbc14bbe1f410026ec932a9636dcd0785e`;
+  status `0`, status SHA-256
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`;
+  validator log
+  `.codex-logs/v3-phase4-runtime.G9YFTW/validator.log`, SHA-256
+  `923a2d6473068d940080d565679db6c43d64735040117a1ffd99875758c6bd51`;
+  Broad Test 1 log
+  `.codex-logs/v3-phase4-runtime.G9YFTW/broad-test-1.log`, SHA-256
+  `66f27d66f1ba6648b729e561f1b42a3847cd13a6f95f00b01b75f7c0bfafe106`.
 
 ## In progress
 
-- No implementation command is running. A product decision is required for
-  the remaining frozen WSOL-vault requirement conflict before Phase 4 can
-  close.
+- Create the attributed Phase 4 closure commit, record its exact identity, and
+  begin Phase 5.
 
 ## Remaining
 
-- Resolve the single Phase 4 specification conflict, then execute Phases
-  5–10: the final seven-test suites against both fixtures, metrics and final
-  canonical verification, clean-clone proof, CI, final review, and
-  release/canary freeze.
+- Commit Phase 4 now. Then execute Phases 5–10: the final
+  seven-test suites against both fixtures, metrics and final canonical
+  verification, clean-clone proof, CI, final review, and release/canary freeze.
 
 ## Current blocker
 
-One frozen acceptance conflict prevents the Phase 4 exit condition.
+No current product-definition blocker. The former conflict is resolved by the
+explicit Option 1 directive.
 
 Let `P` be the WSOL-vault prefund, `R = 2,039,280` be the pinned runtime's
 165-byte native-account rent reserve, and `D` be the initial WSOL amount
@@ -319,18 +416,19 @@ tracked WSOL               = D
 initial WSOL token surplus = max(P - R, 0)
 ```
 
-The frozen requirement to accept every positive WSOL-vault prefund includes
-`P > R`, while the separate frozen initialization postcondition requires the
-initial token surplus to equal zero. No wrapper-only change can satisfy both
-under the exact Anchor, SPL Token, Meteora, account-size, and lifecycle pins.
+The former frozen requirements could not both hold for `P > R`. Option 1 now
+requires the observed initial WSOL token surplus to equal `max(P - R, 0)`.
 
-The deterministic local source-fixture check used `P = R + 1 = 2,039,281`.
-It observed exact wrapper result `6062` `MeteoraPostconditionFailed`, verified
-that the expected synchronized surplus is one raw WSOL unit, and confirmed
-rollback across Config, protocol authority, payer, Launch, both mints, both
-sources, Pool, Position, position mint, NFT account, and both vaults. The
-check exited `0`; its log SHA-256 is
+Before the Option 1 amendment, the deterministic local source-fixture check
+used `P = R + 1 = 2,039,281`. The preceding implementation returned exact
+wrapper result `6062` `MeteoraPostconditionFailed`, measured the one-unit
+synchronized surplus, and confirmed rollback across Config, protocol
+authority, payer, Launch, both mints, both sources, Pool, Position, position
+mint, NFT account, and both vaults. That historical check exited `0`; its log
+SHA-256 is
 `9ac9016d500014bc0e26f4dfdd1c95ae5c8b3b9f19fdfbc51cc9c583451449eb`.
+The current Option 1 Broad Test 1 now succeeds at `P = R + 1` and measures the
+required one-unit initial surplus.
 
 Exact source evidence:
 
@@ -344,7 +442,8 @@ Exact source evidence:
   `995ca72ca4d51dbcfebd88c4082633f5db817196de5588af4852ca3021113622`
   and
   `9089352ce71b0512321567939bd9161e33b6021c244872f064314a4ab316c956`.
-- The wrapper's tracked-liability and zero-initial-surplus paths have hashes
+- The preceding wrapper tracked-liability and zero-initial-surplus paths had
+  hashes
   `0bc77c35460ae65cd8ed1364022ac8be716c2980ed73c0b84199a300165b29e0`
   and
   `2f2299084701ec970a5bf9f42473896ddcebd558e7db47317e994f553ac362e4`.
@@ -357,19 +456,60 @@ the literal transfer ordering.
 ## Last verified command
 
 ```text
-bash .codex-logs/run-v3-phase4-wsol-vault-prefund-check.sh > .codex-logs/v3-phase4-wsol-vault-prefund-check.log 2>&1
-```
-
-The command ran inside `alignment-liquidity-v3:phase4-prefund-check`. Its
-isolated test command was:
-
-```text
-env -u RUSTUP_TOOLCHAIN PHASE4_WSOL_VAULT_PREFUND_CHECK=1 ANCHOR_WALLET=/Users/statius/Desktop/meteora_init_contract/.codex-logs/v3-phase4-wsol-vault-prefund.EtE2KW/wallet.json cargo +1.93.0 test --locked -p alignment-liquidity-tests --lib meteora_integration::test_1_initialize_and_permanently_lock -- --exact --nocapture --test-threads=1
+env -u RUSTUP_TOOLCHAIN AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor bash scripts/verify-phase4-liveness.sh > .codex-logs/v3-phase4-option1-final-verifier.log 2>&1
 ```
 
 ## Last verified result
 
-Exit `0`. The local check printed
+Exit `0`. The complete verifier passed `48/48` program tests, `9/9` focused
+support tests, all Phase 2/3 gates, locked build and strict Clippy, Broad Test
+1 with exact observed surpluses `0`, `0`, `0`, `1`, and `777,777`, and Broad
+Test 3 with later surplus preservation. It printed all three required phase
+success markers. The log
+`.codex-logs/v3-phase4-option1-final-verifier.log` has SHA-256
+`78202678f5b2da6331cfa3edda9c92dbc14bbe1f410026ec932a9636dcd0785e`.
+The status file contains `0`, SHA-256
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+The fresh validator log
+.codex-logs/v3-phase4-runtime.G9YFTW/validator.log` has SHA-256
+`923a2d6473068d940080d565679db6c43d64735040117a1ffd99875758c6bd51`.
+The preserved Broad Test 1 output
+.codex-logs/v3-phase4-runtime.G9YFTW/broad-test-1.log` has SHA-256
+`66f27d66f1ba6648b729e561f1b42a3847cd13a6f95f00b01b75f7c0bfafe106`.
+
+The preceding wrapper build exited `0`. Its 699,288-byte ELF has SHA-256
+`bd791f56ab4326be0b27c3f518e3c17f9f54ce8dbb501a932b2d7dd713d23a2e`.
+The generated and tracked IDLs are byte-identical at 29,969 bytes and SHA-256
+`ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+The build log is `.codex-logs/v3-phase4-option1-anchor-build.log`, SHA-256
+`bb469703e5b5e5a2e033d5290704809b6a8fd2f5039c40c525095ac5b8d8cc78`.
+The status file contains `0`, SHA-256
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+
+The complete integration-test library compilation also exited `0`, and the
+integration harness still declares exactly seven broad tests. Its log is
+`.codex-logs/v3-phase4-option1-integration-compile.log`, SHA-256
+`563a2c794ae1eb6db150a4f68d3c3c57fe1e81251c888f8efd4d448fe60a333b`.
+The status file contains `0`, SHA-256
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+
+The focused fee command also exited `0`: `8/8` tests passed with `40`
+filtered out. Its log is
+`.codex-logs/v3-phase4-option1-fee-tests.log`, SHA-256
+`48b6b8a9e0c99161f0adde534ed7ce65926a3f2387a2b084579511da0d6eafb2`.
+The status file contains `0`, SHA-256
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+
+The amended document proof also exited `0`. It retains the exact headings,
+v3.0 titles and source hierarchy, WSOL constants, `300/0/300` checklist
+counts, exactly seven broad test declarations, and clean whitespace/diff
+checks. Its log is
+`.codex-logs/v3-phase4-option1-docs.log`, SHA-256
+`b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`.
+The status file contains `0`, SHA-256
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+
+The preceding local boundary check exited `0` and printed
 `PHASE4_WSOL_VAULT_PREFUND_CHECK_OK reserve=2039280 prefund=2039281
 expected_synchronized_surplus=1 error=MeteoraPostconditionFailed` and
 `PHASE4_WSOL_VAULT_PREFUND_LOCAL_CHECK_OK`. It used:
@@ -877,6 +1017,8 @@ Phase 3 canonical-verifier authority-funding correction record:
 ## Current repository state
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
+- Current local HEAD:
+  `923ed34b34ee8d468bf1dd67197abfa5ee3b61b3`
 - Verified Phase 4 implementation checkpoint:
   `9f775d9f31a8bc6346590e14f006227acfebeaa9`
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`
@@ -886,6 +1028,10 @@ Phase 3 canonical-verifier authority-funding correction record:
 - The Phase 4 checkpoint was committed with the exact author and committer
   `gr777dt <302641503+gr777dt@users.noreply.github.com>`. All descendants after
   that checkpoint contain durable `STATUS.md` evidence only.
+- The current worktree modifies only `SPEC.md`, `ACCEPTANCE.md`, `STATUS.md`,
+  `features/meteora/{fee,flow}.rs`, Broad Test 1 in
+  `tests/src/meteora_integration.rs`, and
+  `scripts/verify-phase4-liveness.sh` for the authorized Option 1 amendment.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -943,6 +1089,12 @@ Phase 3 canonical-verifier authority-funding correction record:
   tests.
 - `scripts/verify-phase4-liveness.sh` — complete implemented Phase 4 gates
   against a fresh source fixture.
+- `SPEC.md`, `ACCEPTANCE.md`, and `STATUS.md`;
+  `programs/alignment-liquidity/src/features/meteora/{fee,flow}.rs`;
+  `tests/src/meteora_integration.rs`; and
+  `scripts/verify-phase4-liveness.sh` — the directly affected Option 1
+  definition, implementation, five-case Broad Test 1 proof, focused checks,
+  verifier evidence, and durable status record.
 
 No workflow or release file has changed through this Phase 4 checkpoint.
 
@@ -981,6 +1133,24 @@ tests, deterministic regeneration, exact invalid-reserve, underbacking, and
 non-native cases, and strict Clippy all exit `0`. Runtime log:
 `.codex-logs/v3-phase2-wsol-runtime.log`, SHA-256
 `7d5e84e1b1acd8553b56a427879c74303c07e0f1deb6f318571e5879169d74c3`.
+
+The Option 1 Broad Test 1 run measured runtime reserve
+`R = 2,039,280` and passed every required initialization case:
+
+| Case | `P` | Expected initial WSOL surplus | Observed |
+| --- | ---: | ---: | ---: |
+| zero | `0` | `0` | `0` |
+| below `R` | `1` | `0` | `0` |
+| equal to `R` | `2,039,280` | `0` | `0` |
+| `R + 1` | `2,039,281` | `1` | `1` |
+| larger above `R` | `2,817,057` | `777,777` | `777,777` |
+
+Every case retained zero initial base-vault surplus, an exact
+`1,000,000`-unit WSOL source debit, source-debit-only Launch cumulative
+accounting, zero WSOL-vault unsynchronized lamport surplus, one position, and
+full permanent locking. Preserved output:
+`.codex-logs/v3-phase4-runtime.sfsGaY/broad-test-1.log`, SHA-256
+`49330ba587eb26c0bd834d8f7ab91219cb0d18cf6888fc4c1b7fbcbca41f1308`.
 
 Phase 3 production code now validates the exact canonical WSOL mint account,
 owner, 82-byte initialized legacy layout, zero supply, absent authorities,
@@ -1204,16 +1374,96 @@ Phase 4 implementation and verifier review:
 - The final read-only Phase 4 review found no unresolved Critical, High,
   Medium, or Low implementation/verifier finding. The complete verifier was
   rerun after every review-driven change and exited `0`.
-- A separate read-only compatibility audit after the local `R + 1` result
-  found no wrapper-only operation within the frozen four-flow interface that
-  can remove or reclassify the prefund-derived synchronized WSOL. It confirmed
-  the same two consistent product choices recorded under `Exact next action`.
+- A separate read-only compatibility audit after the historical local
+  `R + 1` result established the two consistent product choices before the
+  user explicitly selected Option 1.
+- The first complete Option 1 verifier command was:
+
+  ```text
+  env -u RUSTUP_TOOLCHAIN AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor bash scripts/verify-phase4-liveness.sh > .codex-logs/v3-phase4-option1-verifier.log 2>&1
+  ```
+
+  It exited `1` after all five Broad Test 1 boundary cases passed. Preserved
+  failure log
+  `.codex-logs/v3-phase4-option1-verifier.failure-marker-check.log`, SHA-256:
+  `e6f2520aa3dfe3fd9a6c97c0db07a8dcc8c9e18fce172d914f373521a8757213`;
+  status SHA-256:
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`;
+  Broad Test 1 log SHA-256:
+  `b9e6398845363365f264c9db259e4889b460968d0e23bc41b6c8aaf7c44efbc4`;
+  validator log SHA-256:
+  `686c769fd0db549427e824f6bcb13a268740c5471bfba8d39afd71d525132bb9`.
+  Classification: verification-script implementation. Narrow root cause: the
+  result check used a start-of-line expression, but the Rust runner prefixes
+  the first emitted result with the test name. Correction: match the unique
+  marker anywhere on its line. The smallest script-syntax and five-marker
+  rerun exited `0`; its empty log SHA-256 is
+  `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+- The immediate post-exit port-bind check:
+
+  ```text
+  python3 - <<'PY'
+  import socket
+  ports = [18899, 18900, 29001, *range(29002, 29101)]
+  for port in ports:
+      for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+          probe = socket.socket(socket.AF_INET, kind)
+          try:
+              probe.bind(("127.0.0.1", port))
+          finally:
+              probe.close()
+  print("PHASE4_OPTION1_PORTS_FREE")
+  PY
+  ```
+
+  exited `1` with `OSError: [Errno 48] Address already in use` immediately
+  after validator exit. Classification: validator/runtime observation. Narrow
+  cause: one recently closed binding had not yet become available to the
+  no-reuse probe. No persistent log or file mutation occurred. The corrected
+  smallest per-port diagnostic rerun seconds later found an empty failure list
+  and exited `0`.
+- The same exact per-port diagnostic immediately after the corrected complete
+  verifier again exited `1` only for TCP port `18899`; preserved log
+  `.codex-logs/v3-phase4-option1-ports.failure-transient.log`, SHA-256
+  `dd5eb7e5bf5929cacd93cb29a1ac1ae43fa14ed51f3d5f00163dffe54d14e565`.
+  Classification and cause are the same recently closed binding interval.
+  The identical rerun after ten seconds exited `0` with an empty failure list;
+  log `.codex-logs/v3-phase4-option1-ports.log`, SHA-256
+  `37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570`.
+- Independent Option 1 production review: no unresolved Critical, High,
+  Medium, or Low finding. It confirmed the canonical pre-CPI `P` snapshot,
+  runtime-derived and initialized-account-validated `R`, exact
+  `max(P - R, 0)`, checked initialization-only
+  reserve-minus-protocol-fee/physical-minus-tracked calculations, zero initial
+  base surplus, checks before and after permanent locking, unchanged
+  later-operation reserve-plus-protocol-fee accounting, exact later surplus
+  preservation, and cumulative WSOL based only on measured source debit.
+  `git diff --check` exited `0`; the review changed no file and reran no test.
+- Independent Option 1 test/verifier review: no unresolved Critical, High,
+  Medium, or Low finding. It confirmed all five table-driven `P`/`R` cases,
+  exact rent contribution across all six creation accounts, runtime native
+  reserve and final vault lamports, zero base surplus, exact synchronized
+  WSOL surplus, source-debit-only Launch accounting, complete permanent lock,
+  retained Broad Test 3 token/native-surplus preservation, exactly seven broad
+  declarations, five unique result markers, error propagation, and validator
+  cleanup. Read-only syntax and diff checks exited `0`; the review changed no
+  file and did not rerun the complete verifier.
+- The final document proof after both independent reviews exited `0`. It
+  retained exact acceptance counts `300/0/300`, exactly seven broad tests, the
+  required 23-heading status sequence, the frozen constants and hierarchy,
+  and a clean diff check. Log
+  `.codex-logs/v3-phase4-option1-final-docs.log`, SHA-256
+  `b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`.
+- The identical precommit document proof after recording the final verifier
+  result also exited `0`; log
+  `.codex-logs/v3-phase4-option1-precommit-docs.log`, SHA-256
+  `b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`.
+- The complete post-review Phase 4 rerun exited `0` with all five Option 1
+  cases and the later-preservation case passing. Its exact log and validator
+  hashes are recorded under `Last verified result`; no correction was needed.
 
 ## Open implementation risks
 
-- The frozen arbitrary-WSOL-vault-prefund and zero-initial-token-surplus
-  requirements conflict when the prefund exceeds `2,039,280` lamports. Phase 4
-  cannot close without an explicit product-definition change.
 - The same seven final WSOL tests have not passed against both Meteora
   fixtures.
 - Required metrics, the remaining Phase 4–10 canonical-verifier gates,
@@ -1221,14 +1471,6 @@ Phase 4 implementation and verifier review:
 
 ## Exact next action
 
-Choose one explicit frozen-definition correction:
-
-1. preserve arbitrary positive WSOL-vault prefunding and permit the
-   prefund-derived initial WSOL token surplus, requiring that surplus to remain
-   exact afterward; or
-2. preserve exact zero initial WSOL token surplus and limit supported
-   WSOL-vault prefunding to at most the current native rent reserve.
-
-After recording that choice in `SPEC.md` and `ACCEPTANCE.md`, apply the narrow
-production/test correction, rerun `scripts/verify-phase4-liveness.sh`, close
-Phase 4, and proceed to Phase 5.
+Commit the reviewed and fully verified Phase 4 closure with exact attribution,
+record the closure commit, and begin the source-fixture seven-test conversion
+in Phase 5.

@@ -279,14 +279,43 @@ pub fn capture_compounding_vault_surpluses(
     )
 }
 
-pub fn validate_zero_compounding_vault_surplus(
+pub fn expected_initial_wsol_surplus(prefund_lamports: u64, native_rent_reserve: u64) -> u64 {
+    prefund_lamports.saturating_sub(native_rent_reserve)
+}
+
+fn calculate_initial_wsol_vault_balance(
+    reserve: u64,
+    protocol_fee: u64,
+    physical_amount: u64,
+) -> Result<VaultBalance> {
+    let tracked_amount = reserve
+        .checked_sub(protocol_fee)
+        .ok_or_else(|| error!(AlignmentError::ArithmeticOverflow))?;
+    let surplus = physical_amount
+        .checked_sub(tracked_amount)
+        .ok_or_else(|| error!(AlignmentError::VaultDeficit))?;
+    Ok(VaultBalance {
+        tracked_amount,
+        physical_amount,
+        surplus,
+    })
+}
+
+pub fn validate_initial_compounding_vault_balances(
     pool: &cp_amm::state::Pool,
     base_vault_amount: u64,
     quote_vault_amount: u64,
+    expected_wsol_surplus: u64,
 ) -> Result<()> {
-    let surplus = capture_compounding_vault_surpluses(pool, base_vault_amount, quote_vault_amount)?;
+    let base =
+        calculate_vault_balance(pool.token_a_amount, pool.protocol_a_fee, base_vault_amount)?;
+    let quote = calculate_initial_wsol_vault_balance(
+        pool.token_b_amount,
+        pool.protocol_b_fee,
+        quote_vault_amount,
+    )?;
     require!(
-        surplus == (VaultSurpluses { base: 0, quote: 0 }),
+        base.surplus == 0 && quote.surplus == expected_wsol_surplus,
         AlignmentError::MeteoraPostconditionFailed
     );
     Ok(())
@@ -298,15 +327,6 @@ pub fn validate_preserved_vault_surplus(
 ) -> Result<()> {
     require!(after == before, AlignmentError::VaultSurplusChanged);
     Ok(())
-}
-
-/// Retained as the initialization-specific zero-surplus postcondition.
-pub fn validate_compounding_vault_balances(
-    pool: &cp_amm::state::Pool,
-    base_vault_amount: u64,
-    quote_vault_amount: u64,
-) -> Result<()> {
-    validate_zero_compounding_vault_surplus(pool, base_vault_amount, quote_vault_amount)
 }
 
 #[cfg(test)]
@@ -382,8 +402,8 @@ mod tests {
             protocol_b_fee: 4,
             ..Default::default()
         };
-        assert!(validate_compounding_vault_balances(&pool, 103, 204).is_ok());
-        assert!(validate_compounding_vault_balances(&pool, 100, 200).is_err());
+        assert!(capture_compounding_vault_snapshot(&pool, 103, 204).is_ok());
+        assert!(capture_compounding_vault_snapshot(&pool, 100, 200).is_err());
         assert_eq!(
             capture_compounding_vault_surpluses(&pool, 108, 213).unwrap(),
             VaultSurpluses { base: 5, quote: 9 }
@@ -414,6 +434,63 @@ mod tests {
         assert_anchor_error(
             calculate_vault_balance(u64::MAX, 1, u64::MAX).map(|_| ()),
             "ArithmeticOverflow",
+        );
+    }
+
+    #[test]
+    fn initial_wsol_surplus_boundaries_equal_prefund_above_runtime_reserve() {
+        let native_rent_reserve = 2_039_280;
+        let cases = [
+            (0, 0),
+            (1, 0),
+            (native_rent_reserve, 0),
+            (native_rent_reserve + 1, 1),
+            (native_rent_reserve + 777_777, 777_777),
+        ];
+
+        for (prefund_lamports, expected_surplus) in cases {
+            assert_eq!(
+                expected_initial_wsol_surplus(prefund_lamports, native_rent_reserve),
+                expected_surplus,
+                "prefund_lamports={prefund_lamports}"
+            );
+        }
+    }
+
+    #[test]
+    fn initial_vault_accounting_uses_checked_expected_wsol_surplus() {
+        let pool = cp_amm::state::Pool {
+            token_a_amount: 100,
+            token_b_amount: 200,
+            protocol_a_fee: 3,
+            protocol_b_fee: 4,
+            ..Default::default()
+        };
+
+        assert_eq!(
+            calculate_initial_wsol_vault_balance(200, 4, 205).unwrap(),
+            VaultBalance {
+                tracked_amount: 196,
+                physical_amount: 205,
+                surplus: 9,
+            }
+        );
+        assert!(validate_initial_compounding_vault_balances(&pool, 103, 205, 9).is_ok());
+        assert_anchor_error(
+            validate_initial_compounding_vault_balances(&pool, 104, 205, 9),
+            "MeteoraPostconditionFailed",
+        );
+        assert_anchor_error(
+            validate_initial_compounding_vault_balances(&pool, 103, 205, 8),
+            "MeteoraPostconditionFailed",
+        );
+        assert_anchor_error(
+            calculate_initial_wsol_vault_balance(3, 4, 0).map(|_| ()),
+            "ArithmeticOverflow",
+        );
+        assert_anchor_error(
+            calculate_initial_wsol_vault_balance(10, 0, 9).map(|_| ()),
+            "VaultDeficit",
         );
     }
 
