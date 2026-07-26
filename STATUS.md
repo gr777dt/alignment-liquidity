@@ -21,10 +21,13 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-`047bd1e9dda1e78b31922d259282975d9eae039a`
+Verified Phase 4 implementation checkpoint:
+`9f775d9f31a8bc6346590e14f006227acfebeaa9`.
 
-This local commit contains the independently reviewed and exactly verified
-Phase 3 secure-bootstrap and fixed-WSOL closure.
+This local, unpushed commit contains the reviewed Phase 4 production changes,
+Broad Tests 1 and 3, the post-review verifier, and the frozen compatibility
+result. A documentation-only child commit records this exact checkpoint; the
+handoff report provides that branch-head SHA.
 
 ## Phase
 
@@ -799,14 +802,15 @@ Phase 3 canonical-verifier authority-funding correction record:
 ## Current repository state
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
-- HEAD: `047bd1e9dda1e78b31922d259282975d9eae039a`
+- Verified Phase 4 implementation checkpoint:
+  `9f775d9f31a8bc6346590e14f006227acfebeaa9`
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`
 - Public `main`: `4121271b4ba86f4e915a90da885f06494288a905`
-- The Phase 1, Phase 2, and Phase 3 v3.0 commits are local and unpushed.
+- The Phase 1 through Phase 4 v3.0 commits are local and unpushed.
 - The worktree was clean when the exact Phase 3 commit verifier passed.
-- The current worktree contains the reviewed, post-verifier Phase 4
-  implementation, Broad Tests 1 and 3, generated IDL, Phase 4 verifier, and
-  this status update. It is not pushed.
+- The Phase 4 checkpoint was committed with the exact author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`. The only child change
+  is this durable status record.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
