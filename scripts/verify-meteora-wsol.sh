@@ -287,6 +287,7 @@ printf 'FINAL_GATE_20_TRANSACTION_METRICS_OK\n'
 printf 'FINAL_GATE_21_HEADROOM_OK\n'
 
 PHASE10_CANARY_SKIP_BUILD=1 \
+PHASE10_METRICS_SUMMARY="$metrics_summary" \
 AGAVE_BIN_DIR="$agave_bin_dir" \
 ANCHOR_BIN="$anchor_cli" \
   bash scripts/verify-phase10-release-canary.sh
@@ -298,6 +299,9 @@ test -z "$(git status --porcelain --untracked-files=all)"
 printf 'FINAL_GATE_22_GIT_DIFF_OK\n'
 
 shasum -a 256 \
+  RELEASE.md \
+  scripts/verify-phase10-release.sh \
+  scripts/verify-phase10-release-canary.sh \
   "$verification_runtime_dir/cargo-metadata.json" \
   "$metrics_file" \
   "$metrics_summary" \

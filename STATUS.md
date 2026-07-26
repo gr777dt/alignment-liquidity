@@ -21,16 +21,17 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-Exact local Phase 9 hosted-closure record commit:
-`0bab430ddb2713e7786545501ba29111ac3f8318`, tree
-`6b9af59ec2f0624e5386e439fbc09e18609298de`, parent
-`e52a9ed8308a76ae2acc46d81e4ebba967c73e94`.
+Exact local Phase 10 canary-evidence commit:
+`172767fd38f83c8ec7e9f009f3d2d79714215bc4`, tree
+`5a3cc0845ee3ab1c50213b98ca3759bb420e7494`, parent
+`6ba0fe32b481a35e6fa04ead373c8aa68c6d2102`.
 
-The commit uses author and committer
-`gr777dt <302641503+gr777dt@users.noreply.github.com>` and changes only
-`STATUS.md`. Its parent is the exact published and hosted-verified Phase 9
-evidence commit. The remote branch remains at that parent; the Phase 10
-release-candidate work is local and publication is not authorized.
+Both commits use author and committer
+`gr777dt <302641503+gr777dt@users.noreply.github.com>`. The parent adds the
+bounded Phase 10 local-canary implementation and verifier; the current commit
+records the corrected pinned Anchor invocation. The remote branch remains at
+Phase 9 commit `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`; all Phase 10
+work is local and publication is not authorized.
 
 ## Phase
 
@@ -39,10 +40,13 @@ Phase 10 — freeze and handoff. Phase 9 is closed on exact published commit
 unresolved Critical, High, Medium, or Low finding; complete development and
 fresh clean-clone verification pass; and hosted run `30213925614`, job
 `89824690052`, passed the sole canonical workflow on that exact commit.
-The operator has supplied the Phase 10 canary values. A fresh local-only
-canary authority has been generated, and the release package, deployed-fixture
-canary, final acceptance audit, final artifacts, clean-clone proof, independent
-reviews, and frozen local candidate are in progress.
+The operator supplied the Phase 10 release/canary values. A fresh local-only
+canary authority was generated, and the primary deployed-fixture canary passed
+with an exact measured initialization rent debit of `22,606,080` lamports.
+The release manifest and its deterministic validator are implemented and pass
+locally. Final acceptance reconciliation, the complete candidate verifier,
+clean-clone proof, independent reviews, and local candidate selection remain
+in progress.
 
 ## Frozen product definition
 
@@ -2185,23 +2189,100 @@ lamport surplus.
   `/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor`.
   The smallest proof, that path with `--version` plus an executable-file
   check, exited `0` and printed `anchor-cli 1.0.2` /
-  `PHASE10_PINNED_ANCHOR_PATH_OK`. The corrected primary canary rerun follows
-  on the next clean local commit.
+  `PHASE10_PINNED_ANCHOR_PATH_OK`.
+- The corrected primary canary command ran in tmux window
+  `alignment-liquidity-v3:phase10-canary` against local commit
+  `172767fd38f83c8ec7e9f009f3d2d79714215bc4`, tree
+  `5a3cc0845ee3ab1c50213b98ca3759bb420e7494`, the final local ELF, canonical
+  WSOL, and deployed fixture
+  `tests/fixtures/cp_amm_live_deploy-428936648_capture-435283743.so`.
+  It used only local RPC ports `33600`–`33700`, initialized no public-cluster
+  Config, exited `0`, released every port, and printed
+  `PHASE10_RELEASE_CANARY_OK`.
+- The canary operational authority was the generated local-only public key
+  `AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi`; production authority remains
+  a deployment-time Alignment Controller authority PDA public key. The
+  disposable base mint was
+  `5WcE8o73vmsSZXeeWTLm3ty3fAJKCnBWRF6VuKUme5nu`; Launch, pool, position,
+  position NFT mint/account, base source, base vault, and WSOL vault were
+  respectively
+  `H9Y1C6cEy7xUJsxJvxedDRBVpoQjCqVE29gUnSFrcBJ7`,
+  `91LeiQEZ4t8geEPjne6WZXvjuFetzLrEC6KdAYMiTacs`,
+  `HZF9egPqGUmLF52an66y6BajqE1Zqb1Fn3MGnvahEP6o`,
+  `HtQUFwadbsiVvKHtv5QdXhocM6UN4WzyGetPoq3LEHzh`,
+  `BpUkMz72PHKGZA9enXVWGr4JYjyeuLEVtEWJmCgdWyUH`,
+  `4FZ4HRqzomSBSooMTu8v63D7EGzJ5LtY8xytd8EAo6nd`,
+  `9yznZPQRVzYmcAbRQ3DDwRpqqgcR21HhP6HAK4EmAhjZ`, and
+  `75tUCEediusSBwkjbao8ruiPNKDu3PNngSaficrnAhYA`.
+- Initialization signature
+  `NUGADrTNKiWQ1p6kwbsDuDzBQK6YaqqAN81SjE4rLENztKU5tSnTp4DodHu6Cu6hQedNu6ZqnZVZfN2qSn2XmWb`
+  confirmed at slot `20`. Exact measured base/WSOL source debits were
+  `1,000,000` / `1,000,000`; exact measured rent debit was `22,606,080`
+  lamports, below the `30,000,000` ceiling; and the authority retained
+  `2,977,393,920` lamports, above the `500,000,000` reserve. Immediate
+  Launch/Pool/Position/NFT/vault state matched every canary assertion.
+- Later add-and-lock signature
+  `65AJijtVUMKmsDDAg7s6n1pvvYqHoQvquXS4CrXJf8K3hdvPrBrcieeZxxbCFi51fFKyaGdsPS4GsAsuCKRhcLZY`
+  confirmed at slot `21`. Exact measured base/WSOL source debits were
+  `10,000` / `10,000`; authority lamports were unchanged by the later
+  operation; vault coherence and zero surplus were preserved; and final
+  permanent locked liquidity was `18,629,366,840,039,276,176,998,400` with
+  zero unlocked and vested liquidity.
+- Primary canary wrapper log/status:
+  `.codex-logs/v3-phase10-canary-primary.log` /
+  `.codex-logs/v3-phase10-canary-primary.status`, SHA-256
+  `bab9b1e5de9cd365f0a43c98df90240cd54c38e76785b9d2ff10045bb16c3d17`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Runtime directory `.codex-logs/v3-phase10-canary.Q45A9Q` contains validator,
+  test, and status SHA-256 values
+  `47c6edfec07123f786c3ee537a0f0bb9688da8a4a6f9b1c93ac4cc25226b3603`,
+  `a0ab379e7421f7bc63d38b52f62a041dd81867e9f78b2fa1f0173481aa0b8332`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- Added `RELEASE.md` with the complete machine-readable and operator-readable
+  release package: program/artifact identities, production and local-canary
+  authority roles, exact funding values, all PDA/ATA derivations, secure
+  bootstrap, Launch/init/add accounts and arguments, events, postconditions,
+  diagnostics, resource envelope, exact canary sequence and exact primary
+  canary result. Added `scripts/verify-phase10-release.sh` to check those
+  values against the IDL, artifacts, fixture, error table, metrics, arithmetic
+  and evidence.
+- `bash scripts/verify-phase10-release.sh` exited `0`, printed
+  `PHASE10_RELEASE_MANIFEST_OK` and `PHASE10_RELEASE_PACKAGE_OK`, and confirmed
+  local ELF SHA-256
+  `e29fc1cbeb5ad0fe8ff881c333200dff9393a3cc887cd30ad800ffe2fa8767fc`,
+  IDL SHA-256
+  `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`,
+  and deployed-fixture SHA-256
+  `16eeb0c2f116a0b43849f8de2422c915fea2e35d47fbe3bf705cb95570f1ebfb`.
+  Current `RELEASE.md` / release-validator SHA-256 values are
+  `4a275335fa069d71f73261dfe07740aeaae3cc7cc72bb679778ef79652c6c3ff`
+  /
+  `3abb2b9ff06da405e2d128baea3841da02aab3caebc55c48b50591eb8a23c99d`.
+- The release-package document audit and static package validator both exited
+  `0`. Logs
+  `.codex-logs/v3-phase10-release-doc-audit.log` and
+  `.codex-logs/v3-phase10-release-package.log`, plus package status, have
+  SHA-256 values
+  `b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`,
+  `c77d2266804c81a3fc0c6167b46d63a8fbdc8cc32064ffaa021756638967772b`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
 
 ## In progress
 
-- Produce and verify the bounded Phase 10 release/canary package, then execute
-  its local deployed-fixture canary with the fresh canary-only authority.
+- Reconcile locally supportable acceptance items, commit the complete release
+  package, and run the complete development and fresh clean-clone verifiers.
 
 ## Remaining
 
-- Execute and preserve the exact canary result and measured initialization
-  rent debit; audit and complete all 300 acceptance items; generate and hash
-  final artifacts; create the local candidate; run complete development and
-  fresh clean-clone verification; review the final diff, history, evidence,
-  and release package; and identify the frozen local release candidate.
-  Publication and hosted verification of that new candidate require separate
-  explicit authorization.
+- Commit the release package and final local checklist state; run complete
+  development and fresh clean-clone verification; compare artifacts; complete
+  independent final reviews; record the final diff/history/evidence audit; and
+  identify the local release candidate. Exact-candidate publication and hosted
+  verification remain pending separate explicit authorization, so their
+  dependent acceptance items cannot yet be checked.
 
 ## Current blocker
 
@@ -2217,33 +2298,42 @@ default branch is not authorized.
 ## Last verified command
 
 ```text
-gh run view 30213925614 \
-  --repo gr777dt/alignment-liquidity \
-  --json databaseId,workflowName,displayTitle,event,headBranch,headSha,status,conclusion,createdAt,startedAt,updatedAt,url,jobs \
-  > .codex-logs/v3-phase9-hosted-run-30213925614-final.json
+AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin \
+ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor \
+PHASE10_CANARY_KEYPAIR=.codex-logs/v3-phase10-canary-authority.ILlkVb/authority.json \
+PHASE10_EXPECTED_CANARY_AUTHORITY=AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi \
+  bash scripts/verify-phase10-release-canary.sh \
+  > .codex-logs/v3-phase10-canary-primary.log 2>&1
 
-gh run view 30213925614 \
-  --repo gr777dt/alignment-liquidity \
-  --log \
-  > .codex-logs/v3-phase9-hosted-run-30213925614-full.log
-
-gh api \
-  repos/gr777dt/alignment-liquidity/actions/runs/30213925614/artifacts \
-  > .codex-logs/v3-phase9-hosted-run-30213925614-artifacts.json
-
-bash .codex-logs/run-v3-phase9-hosted-evidence.sh \
-  > .codex-logs/v3-phase9-hosted-run-30213925614-evidence.log 2>&1
-
-bash .codex-logs/run-v3-phase1-docs.sh \
-  > .codex-logs/v3-phase9-hosted-closure-docs.log 2>&1
-
-bash .codex-logs/run-v3-phase9-hosted-closure-status.sh \
-  > .codex-logs/v3-phase9-hosted-closure-status.log 2>&1
+bash scripts/verify-phase10-release.sh
 ```
 
 ## Last verified result
 
-Every command exited `0`. Hosted run `30213925614`, job `89824690052`,
+Both current Phase 10 commands exited `0`. The primary canary ran on exact
+local commit `172767fd38f83c8ec7e9f009f3d2d79714215bc4`, tree
+`5a3cc0845ee3ab1c50213b98ca3759bb420e7494`, with required author and
+committer identity. It used the final local ELF and pinned deployed Meteora
+fixture, performed one initialization and one later add-and-lock, verified
+state after each, and released all ports.
+
+The canary measured an exact `22,606,080`-lamport initialization rent debit
+against the `30,000,000` ceiling and retained `2,977,393,920` authority
+lamports against the `500,000,000` reserve. Initialization/later signatures
+and slots were
+`NUGADrTNKiWQ1p6kwbsDuDzBQK6YaqqAN81SjE4rLENztKU5tSnTp4DodHu6Cu6hQedNu6ZqnZVZfN2qSn2XmWb`
+at `20` and
+`65AJijtVUMKmsDDAg7s6n1pvvYqHoQvquXS4CrXJf8K3hdvPrBrcieeZxxbCFi51fFKyaGdsPS4GsAsuCKRhcLZY`
+at `21`. It printed `PHASE10_LOCAL_CANARY_OK`,
+`PHASE10_CANARY_VALUES_OK`, and `PHASE10_RELEASE_CANARY_OK`.
+
+The release validator matched the manifest to the exact IDL instruction
+accounts/arguments, event discriminators/fields, all `83` sequential errors,
+funding arithmetic, artifact and fixture hashes, resource envelope, canary
+evidence, and production/local authority separation. It printed
+`PHASE10_RELEASE_MANIFEST_OK` and `PHASE10_RELEASE_PACKAGE_OK`.
+
+Preceding Phase 9 commands also exited `0`. Hosted run `30213925614`, job `89824690052`,
 completed successfully on exact branch
 `agent/meteora-wsol-production-closure-v3`, exact commit
 `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`, and exact tree
@@ -4535,16 +4625,19 @@ Phase 4 implementation and verifier review:
   clean-clone verification. Exact published status-only descendant
   `e52a9ed8308a76ae2acc46d81e4ebba967c73e94` passed hosted run
   `30213925614`, closing Phase 9.
-- The Phase 10 release/canary package does not yet exist. Its exact intended
-  operational-authority public key, stored minimum reserve, protocol-authority
-  funding target, and initialization rent ceiling are operator-selected
-  deployment inputs and are not frozen elsewhere in the repository.
+- The Phase 10 release package and primary local canary now pass. The generated
+  canary public key is local-only; the production operational authority remains
+  a deployment-time Alignment Controller authority PDA input.
+- Exact-candidate hosted CI remains unavailable until the user separately
+  authorizes pushing the final local candidate. Consequently the final CI
+  result/run-ID, zero-incomplete, and fully frozen acceptance items must remain
+  unchecked after all locally authorized work is complete.
 
 ## Exact next action
 
-Obtain the four exact operator-selected Phase 10 values recorded under
-`Current blocker`. Then add the bounded release/canary package and its
-verification assertions, execute the local deployed-fixture canary, audit all
-300 acceptance items, and continue the Phase 10 development, clean-clone,
-review, and final-hosted sequence. Publication of any new exact Phase 10
-candidate requires separate explicit authority.
+Commit the complete Phase 10 release package and locally supportable acceptance
+state, run the complete development and fresh clean-clone verifiers, compare
+artifacts, conduct the independent final reviews, record the final diff/history
+audit, and select the local release candidate. Do not publish it. After those
+local results pass, request separate authorization for exact-candidate push and
+hosted verification.

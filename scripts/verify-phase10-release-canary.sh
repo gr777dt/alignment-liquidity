@@ -57,6 +57,7 @@ if test "${PHASE10_CANARY_SKIP_BUILD:-0}" != 1; then
   CARGO_NET_OFFLINE=true "$anchor_cli" build --ignore-keys
 fi
 cmp target/idl/alignment_liquidity.json idls/alignment_liquidity.json
+bash scripts/verify-phase10-release.sh
 
 phase10_rpc_port=33600
 phase10_websocket_port=33601
