@@ -50,6 +50,7 @@ const LAMPORTS_PER_SOL: u64 = 1_000_000_000;
 const MIN_AUTHORITY_RESERVE: u64 = LAMPORTS_PER_SOL / 2;
 const AUTHORITY_TARGET_BALANCE: u64 = 3 * LAMPORTS_PER_SOL;
 const MAX_RENT_DEBIT: u64 = LAMPORTS_PER_SOL;
+const PHASE10_CANARY_RENT_CEILING: u64 = 30_000_000;
 const SQRT_PRICE_ONE: u128 = 1_u128 << 64;
 const INITIAL_LIQUIDITY: u128 = 1_000_000_u128 << 64;
 const INITIAL_LOCKED_LIQUIDITY: u128 = INITIAL_LIQUIDITY - cp_amm::DEAD_LIQUIDITY;
@@ -166,10 +167,21 @@ struct WsolVaultPrefundCase {
     expected_surplus: u64,
 }
 
+#[derive(Debug)]
+struct AddAndLockResult {
+    signature: Signature,
+    base_debit: u64,
+    quote_debit: u64,
+}
+
 fn validator_guard() -> MutexGuard<'static, ()> {
     SERIAL_VALIDATOR
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+fn phase10_canary_enabled() -> bool {
+    std::env::var("ALIGNMENT_PHASE10_CANARY").as_deref() == Ok("1")
 }
 
 fn deterministic_keypair(tag: u8) -> Keypair {
@@ -457,6 +469,18 @@ fn harness() -> SupportResult<Harness> {
     let rpc = rpc::wait_for_validator(&rpc_url, Duration::from_secs(30))?;
     let payer = read_keypair_file(wallet_path())
         .map_err(|error| format!("failed to read Anchor wallet: {error}"))?;
+    if phase10_canary_enabled() {
+        let expected_authority = std::env::var("ALIGNMENT_PHASE10_CANARY_AUTHORITY")?
+            .parse::<Pubkey>()
+            .map_err(|error| format!("invalid Phase 10 canary authority: {error}"))?;
+        if payer.pubkey() != expected_authority {
+            return Err(format!(
+                "Phase 10 canary wallet {} does not match expected authority {expected_authority}",
+                payer.pubkey()
+            )
+            .into());
+        }
+    }
 
     for _ in 0..4 {
         if rpc.get_balance(&payer.pubkey())? >= 10 * LAMPORTS_PER_SOL {
@@ -804,12 +828,20 @@ fn create_existing_canonical_pool(
     })
 }
 
-fn initialize_case(harness: &Harness, case: &PoolCase) -> SupportResult<()> {
+fn initialize_case_with_args(
+    harness: &Harness,
+    case: &PoolCase,
+    args: InitArgs,
+) -> SupportResult<Signature> {
     send_wrapper_instruction(
         harness,
-        initialize_pool_instruction(harness, case, InitArgs::default(), InitOverrides::default()),
-    )?;
-    Ok(())
+        initialize_pool_instruction(harness, case, args, InitOverrides::default()),
+    )
+    .map_err(Into::into)
+}
+
+fn initialize_case(harness: &Harness, case: &PoolCase) -> SupportResult<Signature> {
+    initialize_case_with_args(harness, case, InitArgs::default())
 }
 
 fn read_config(rpc_client: &RpcClient, address: &Pubkey) -> SupportResult<ProtocolConfig> {
@@ -1572,7 +1604,10 @@ fn run_test_2_reject_duplicate_initialization() -> SupportResult<()> {
     Ok(())
 }
 
-fn run_normal_add_metric_case(harness: &Harness, case: &PoolCase) -> SupportResult<()> {
+fn run_normal_add_metric_case(
+    harness: &Harness,
+    case: &PoolCase,
+) -> SupportResult<AddAndLockResult> {
     let launch_before = read_launch(&harness.rpc, &case.launch)?;
     let pool_before = read_pool(&harness.rpc, &case.pool)?;
     let position_before = read_position(&harness.rpc, &case.position)?;
@@ -1664,19 +1699,232 @@ fn run_normal_add_metric_case(harness: &Harness, case: &PoolCase) -> SupportResu
         authority_before
     );
     assert_vault_coherence(harness, case, &pool_after)?;
-    Ok(())
+    Ok(AddAndLockResult {
+        signature: add_signature,
+        base_debit,
+        quote_debit,
+    })
 }
 
 fn run_test_3_add_and_permanently_lock() -> SupportResult<()> {
     let harness = harness()?;
     let case = prepare_wsol_case(&harness, MintKind::Legacy(31))?;
-    initialize_case(&harness, &case)?;
+    let phase10_canary = phase10_canary_enabled();
+    let base_source_before_initialization = token_amount(&harness.rpc, &case.base.source)?;
+    let quote_source_before_initialization =
+        token::read_native_token_account(&harness.rpc, &case.quote.source)?;
+    let authority_before_initialization = rpc::lamports(&harness.rpc, &harness.protocol_authority)?;
+    if phase10_canary {
+        assert!(
+            AUTHORITY_TARGET_BALANCE
+                >= PHASE10_CANARY_RENT_CEILING
+                    .checked_add(MIN_AUTHORITY_RESERVE)
+                    .ok_or("Phase 10 funding floor overflow")?
+        );
+        assert_eq!(authority_before_initialization, AUTHORITY_TARGET_BALANCE);
+    }
+    let initialization_signature = initialize_case_with_args(
+        &harness,
+        &case,
+        InitArgs {
+            max_rent_debit_lamports: if phase10_canary {
+                PHASE10_CANARY_RENT_CEILING
+            } else {
+                MAX_RENT_DEBIT
+            },
+            ..InitArgs::default()
+        },
+    )?;
+    let authority_after_initialization = rpc::lamports(&harness.rpc, &harness.protocol_authority)?;
+    let initialization_rent_debit = debit(
+        authority_before_initialization,
+        authority_after_initialization,
+    );
+    let base_source_after_initialization = token_amount(&harness.rpc, &case.base.source)?;
+    let quote_source_after_initialization =
+        token::read_native_token_account(&harness.rpc, &case.quote.source)?;
+    let initialization_base_debit = debit(
+        base_source_before_initialization,
+        base_source_after_initialization,
+    );
+    let initialization_quote_debit = debit(
+        quote_source_before_initialization.token.amount,
+        quote_source_after_initialization.token.amount,
+    );
     let initialized_launch = read_launch(&harness.rpc, &case.launch)?;
     assert_profile_kind(
         &initialized_launch,
         TokenProgramKind::Legacy,
         TokenProgramKind::Legacy,
     );
+
+    if phase10_canary {
+        let initialized_event: MeteoraPoolInitialized =
+            confirmed_wrapper_event(&harness.rpc, &initialization_signature)?;
+        let initialization_slot =
+            transaction::confirmed_slot(&harness.rpc, &initialization_signature)?;
+        assert_eq!(initialized_event.launch, case.launch);
+        assert_eq!(initialized_event.pool, case.pool);
+        assert_eq!(initialized_event.position, case.position);
+        assert_eq!(initialized_event.position_nft_mint, case.position_nft_mint);
+        assert_eq!(
+            initialized_event.actual_base_debit,
+            initialization_base_debit
+        );
+        assert_eq!(
+            initialized_event.actual_quote_debit,
+            initialization_quote_debit
+        );
+        assert_eq!(
+            initialized_event.actual_rent_debit_lamports,
+            initialization_rent_debit
+        );
+        assert_eq!(
+            initialized_event.permanently_locked_liquidity,
+            INITIAL_LOCKED_LIQUIDITY
+        );
+        assert!(initialization_rent_debit > 0);
+        assert!(initialization_rent_debit <= PHASE10_CANARY_RENT_CEILING);
+        assert!(authority_after_initialization >= MIN_AUTHORITY_RESERVE);
+        assert_eq!(
+            initialization_base_debit,
+            EXPECTED_INITIAL_PERMISSIONLESS_BASE_DEBIT
+        );
+        assert_eq!(initialization_quote_debit, EXPECTED_INITIAL_WSOL_DEBIT);
+        assert_eq!(
+            quote_source_after_initialization.unsynchronized_lamport_surplus,
+            quote_source_before_initialization.unsynchronized_lamport_surplus
+        );
+
+        let expected_rent_debit = assert_initialized_creation_accounts(&harness, &case, [0; 6])?;
+        assert_eq!(initialization_rent_debit, expected_rent_debit);
+        let initialized_pool = read_pool(&harness.rpc, &case.pool)?;
+        let initialized_position = read_position(&harness.rpc, &case.position)?;
+        assert_active_launch_identity(&initialized_launch, &harness, &case);
+        assert_eq!(
+            initialized_launch.cumulative_base_deposited,
+            initialization_base_debit
+        );
+        assert_eq!(
+            initialized_launch.cumulative_quote_deposited,
+            initialization_quote_debit
+        );
+        assert_eq!(
+            initialized_launch.cumulative_liquidity_locked,
+            INITIAL_LOCKED_LIQUIDITY
+        );
+        assert_eq!(initialized_pool.creator, harness.protocol_authority);
+        assert_eq!(initialized_pool.token_a_mint, case.base.mint);
+        assert_eq!(initialized_pool.token_b_mint, WSOL_MINT);
+        assert_eq!(initialized_pool.token_a_vault, case.base_vault);
+        assert_eq!(initialized_pool.token_b_vault, case.quote_vault);
+        assert_eq!(initialized_pool.sqrt_price, SQRT_PRICE_ONE);
+        assert_eq!(initialized_pool.liquidity, INITIAL_LIQUIDITY);
+        assert_eq!(
+            initialized_pool.permanent_lock_liquidity,
+            INITIAL_LOCKED_LIQUIDITY
+        );
+        assert_eq!(initialized_pool.metrics.total_position, 1);
+        assert_eq!(initialized_pool.protocol_a_fee, 0);
+        assert_eq!(initialized_pool.protocol_b_fee, 0);
+        assert_eq!(initialized_position.pool, case.pool);
+        assert_eq!(initialized_position.nft_mint, case.position_nft_mint);
+        assert_fully_locked(&initialized_position, INITIAL_LOCKED_LIQUIDITY);
+        let position_nft = token::read_token_account(
+            &harness.rpc,
+            &case.position_nft_account,
+            &spl_token_2022::ID,
+        )?;
+        assert_eq!(position_nft.mint, case.position_nft_mint);
+        assert_eq!(position_nft.authority, harness.protocol_authority);
+        assert_eq!(position_nft.amount, 1);
+        assert_eq!(
+            vault_surpluses(&harness, &case, &initialized_pool)?,
+            alignment_liquidity::features::meteora::fee::VaultSurpluses { base: 0, quote: 0 }
+        );
+        assert_vault_coherence(&harness, &case, &initialized_pool)?;
+        assert_eq!(
+            rpc::lamports(&harness.rpc, &harness.protocol_authority)?,
+            authority_after_initialization
+        );
+
+        let add_result = run_normal_add_metric_case(&harness, &case)?;
+        let add_slot = transaction::confirmed_slot(&harness.rpc, &add_result.signature)?;
+
+        let final_launch = read_launch(&harness.rpc, &case.launch)?;
+        let final_pool = read_pool(&harness.rpc, &case.pool)?;
+        let final_position = read_position(&harness.rpc, &case.position)?;
+        assert_active_launch_identity(&final_launch, &harness, &case);
+        assert_eq!(
+            final_launch.cumulative_base_deposited,
+            EXPECTED_INITIAL_PERMISSIONLESS_BASE_DEBIT + EXPECTED_ADD_TOKEN_DEBIT
+        );
+        assert_eq!(
+            final_launch.cumulative_quote_deposited,
+            EXPECTED_INITIAL_WSOL_DEBIT + EXPECTED_ADD_TOKEN_DEBIT
+        );
+        assert_eq!(
+            final_launch.cumulative_liquidity_locked,
+            INITIAL_LOCKED_LIQUIDITY + ADD_LIQUIDITY_DELTA
+        );
+        assert_eq!(
+            final_pool.liquidity,
+            INITIAL_LIQUIDITY + ADD_LIQUIDITY_DELTA
+        );
+        assert_eq!(
+            final_pool.permanent_lock_liquidity,
+            INITIAL_LOCKED_LIQUIDITY + ADD_LIQUIDITY_DELTA
+        );
+        assert_fully_locked(
+            &final_position,
+            INITIAL_LOCKED_LIQUIDITY + ADD_LIQUIDITY_DELTA,
+        );
+        assert_vault_coherence(&harness, &case, &final_pool)?;
+        assert_eq!(
+            rpc::lamports(&harness.rpc, &harness.protocol_authority)?,
+            authority_after_initialization
+        );
+        println!(
+            "PHASE10_LOCAL_CANARY_OK authority={} reserve_lamports={} \
+             prefunding_target_lamports={} rent_ceiling_lamports={} \
+             measured_rent_debit_lamports={} authority_after_lamports={} \
+             initialization_base_debit={} initialization_wsol_debit={} \
+             initialization_signature={} initialization_slot={} \
+             add_base_debit={} add_wsol_debit={} add_signature={} add_slot={} config={} \
+             protocol_authority={} base_mint={} launch={} pool={} position={} \
+             position_nft_mint={} position_nft_account={} base_source={} \
+             wsol_source={} base_vault={} wsol_vault={} final_locked_liquidity={}",
+            harness.payer.pubkey(),
+            MIN_AUTHORITY_RESERVE,
+            AUTHORITY_TARGET_BALANCE,
+            PHASE10_CANARY_RENT_CEILING,
+            initialization_rent_debit,
+            authority_after_initialization,
+            initialization_base_debit,
+            initialization_quote_debit,
+            initialization_signature,
+            initialization_slot,
+            add_result.base_debit,
+            add_result.quote_debit,
+            add_result.signature,
+            add_slot,
+            harness.config,
+            harness.protocol_authority,
+            case.base.mint,
+            case.launch,
+            case.pool,
+            case.position,
+            case.position_nft_mint,
+            case.position_nft_account,
+            case.base.source,
+            case.quote.source,
+            case.base_vault,
+            case.quote_vault,
+            final_position.permanent_locked_liquidity,
+        );
+        return Ok(());
+    }
+
     run_normal_add_metric_case(&harness, &case)?;
 
     let base_donor = token::create_associated_token_account(

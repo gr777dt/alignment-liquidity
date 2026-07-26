@@ -3,6 +3,8 @@ set -euo pipefail
 
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
+test -z "${ALIGNMENT_PHASE10_CANARY:-}"
+test -z "${ALIGNMENT_PHASE10_CANARY_AUTHORITY:-}"
 mkdir -p .codex-logs
 
 agave_bin_dir="${AGAVE_BIN_DIR:-}"

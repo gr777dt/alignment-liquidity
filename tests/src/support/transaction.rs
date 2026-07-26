@@ -146,15 +146,23 @@ fn confirmed_transaction_record(rpc: &RpcClient, signature: &Signature) -> Suppo
 
 fn confirmed_compute_units(rpc: &RpcClient, signature: &Signature) -> SupportResult<(u64, u64)> {
     let response = confirmed_transaction_record(rpc, signature)?;
-    let slot = response
-        .pointer("/slot")
-        .and_then(Value::as_u64)
-        .ok_or_else(|| io::Error::other("confirmed transaction slot is missing"))?;
+    let slot = confirmed_slot_from_record(&response)?;
     let compute_units = response
         .pointer("/meta/computeUnitsConsumed")
         .and_then(Value::as_u64)
         .ok_or_else(|| io::Error::other("confirmed transaction compute units are missing"))?;
     Ok((slot, compute_units))
+}
+
+fn confirmed_slot_from_record(response: &Value) -> SupportResult<u64> {
+    response
+        .pointer("/slot")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| io::Error::other("confirmed transaction slot is missing").into())
+}
+
+pub fn confirmed_slot(rpc: &RpcClient, signature: &Signature) -> SupportResult<u64> {
+    confirmed_slot_from_record(&confirmed_transaction_record(rpc, signature)?)
 }
 
 pub fn confirmed_log_messages(

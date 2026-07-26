@@ -21,20 +21,16 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-Exact published Phase 9 evidence-record commit:
-`e52a9ed8308a76ae2acc46d81e4ebba967c73e94`, tree
-`098b5b5071e379e769577c55d5d65c493fe89ee9`, parent
-`5ae530c54a0122e79f34d5a5135246255f95d923`.
+Exact local Phase 9 hosted-closure record commit:
+`0bab430ddb2713e7786545501ba29111ac3f8318`, tree
+`6b9af59ec2f0624e5386e439fbc09e18609298de`, parent
+`e52a9ed8308a76ae2acc46d81e4ebba967c73e94`.
 
 The commit uses author and committer
-`gr777dt <302641503+gr777dt@users.noreply.github.com>`. Its parent contains
-the bounded Phase 9 review corrections: exact wrapper-event validation in
-Broad Tests 1 and 3, focused TransferHook, badge-layout and
-liquidity-boundary proofs, and the directly affected dual-fixture harness pin.
-This commit records the matching development, clean-clone, artifact, metric,
-and review evidence in `STATUS.md` only. The complete development verifier
-and a new temporary clean-clone verifier pass. The remote branch now resolves
-to this exact commit.
+`gr777dt <302641503+gr777dt@users.noreply.github.com>` and changes only
+`STATUS.md`. Its parent is the exact published and hosted-verified Phase 9
+evidence commit. The remote branch remains at that parent; the Phase 10
+release-candidate work is local and publication is not authorized.
 
 ## Phase
 
@@ -43,8 +39,10 @@ Phase 10 — freeze and handoff. Phase 9 is closed on exact published commit
 unresolved Critical, High, Medium, or Low finding; complete development and
 fresh clean-clone verification pass; and hosted run `30213925614`, job
 `89824690052`, passed the sole canonical workflow on that exact commit.
-Phase 10 release inputs, canary evidence, final acceptance audit, final
-artifacts, and freeze record remain.
+The operator has supplied the Phase 10 canary values. A fresh local-only
+canary authority has been generated, and the release package, deployed-fixture
+canary, final acceptance audit, final artifacts, clean-clone proof, independent
+reviews, and frozen local candidate are in progress.
 
 ## Frozen product definition
 
@@ -2138,92 +2136,73 @@ lamport surplus.
   headings, and a clean diff check, while the closure-status command again
   printed `PHASE9_HOSTED_CLOSURE_STATUS_OK`. Their helper, log, and status
   hashes remain the exact values recorded above.
+- The operator selected the Phase 10 release/canary values: minimum
+  protocol-authority reserve `500,000,000` lamports, authority funding target
+  `3,000,000,000` lamports, and initialization rent-debit ceiling
+  `30,000,000` lamports. The funding target exceeds the required
+  `530,000,000`-lamport reserve-plus-ceiling floor by
+  `2,470,000,000` lamports. The ceiling is a maximum permitted debit, not an
+  expected debit.
+- Verified the Phase 10 base state before implementation: branch
+  `agent/meteora-wsol-production-closure-v3`, exact local commit
+  `0bab430ddb2713e7786545501ba29111ac3f8318`, exact tree
+  `6b9af59ec2f0624e5386e439fbc09e18609298de`, required author and committer,
+  clean worktree, remote branch at exact parent
+  `e52a9ed8308a76ae2acc46d81e4ebba967c73e94`, and existing dedicated
+  `alignment-liquidity-v3` tmux session.
+- Generated a fresh local-only Phase 10 canary signer with pinned
+  `solana-keygen 3.1.10`. Only its public key,
+  `AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi`, may enter tracked release
+  evidence. The signer file is mode `0600` under ignored `.codex-logs/`; it is
+  not the eventual production authority and is not a final verification
+  dependency. The public-only evidence log/status SHA-256 values are
+  `1b4d4db50b94f7c3521cae26ab7cd6145925ec7a5d0169cabe64a1d49e030e9c`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- Added the bounded Phase 10 deployed-fixture canary path inside existing
+  Broad Test 3, preserving exactly seven broad functions. The canary now
+  measures and validates both initialization source debits, the exact
+  initialization rent debit, immediate Launch/Pool/Position/NFT/vault state,
+  one later add-and-lock, later source debits, both confirmed slots and
+  signatures, and the final locked state. Ordinary broad-suite runners reject
+  inherited Phase 10 mode variables.
+- `cargo +1.93.0 check --locked -p alignment-liquidity-tests --lib && cargo
+  +1.93.0 clippy --locked -p alignment-liquidity-tests --lib -- -D warnings`
+  exited `0` in tmux window `alignment-liquidity-v3:phase10-checks`.
+  Persistent log/status:
+  `.codex-logs/v3-phase10-static-checks.log` /
+  `.codex-logs/v3-phase10-static-checks.status`; SHA-256
+  `3b03ab261d1f2692164ad006febe4d7e9b13870d589aad02754cd397044c0cf9`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Rust format, all four affected shell syntax checks, and `git diff --check`
+  also exited `0`.
 
 ## In progress
 
-- Obtain the operator-selected Phase 10 deployment inputs, then produce and
-  verify the release/canary package. Phase 9 is complete.
+- Produce and verify the bounded Phase 10 release/canary package, then execute
+  its local deployed-fixture canary with the fresh canary-only authority.
 
 ## Remaining
 
-- Record the intended operational-authority public key, minimum authority
-  reserve, protocol-authority prefunding target, and initialization rent
-  ceiling; execute the deployed-fixture canary; audit and complete all 300
-  acceptance items; run final development, clean-clone, and hosted
-  verification on the frozen candidate; and deliver the final report.
+- Execute and preserve the exact canary result and measured initialization
+  rent debit; audit and complete all 300 acceptance items; generate and hash
+  final artifacts; create the local candidate; run complete development and
+  fresh clean-clone verification; review the final diff, history, evidence,
+  and release package; and identify the frozen local release candidate.
+  Publication and hosted verification of that new candidate require separate
+  explicit authorization.
 
 ## Current blocker
 
-Phase 9 has no remaining blocker. Exact published commit
-`e52a9ed8308a76ae2acc46d81e4ebba967c73e94` passes hosted run
-`30213925614`, in addition to the complete development and clean-clone
-evidence recorded above.
-
-Phase 10 cannot finalize its precise deployment manifest or selected-authority
-canary until the operator provides four intentionally configurable values:
-
-- intended operational-authority public key;
-- minimum protocol-authority reserve in lamports;
-- protocol-authority prefunding target in lamports; and
-- initialization rent ceiling in lamports used to validate that funding.
-
-The operational authority and reserve are Config-bootstrap arguments, not
-frozen production constants. Required funding is operator-selected subject to
-the exact pre-operation rule
-`balance >= max_rent_debit_lamports + stored_minimum_reserve` and the
-post-operation stored-reserve requirement. Test values are evidence
-parameters, not production selections. No wallet file or private key is
-required in the repository or status record.
-
-Let `P` be the WSOL-vault prefund, `R = 2,039,280` be the pinned runtime's
-165-byte native-account rent reserve, and `D` be the initial WSOL amount
-deposited by Meteora. Anchor `1.0.2` preserves existing lamports and adds only
-the rent shortfall. SPL Token `9.0.0` native-account initialization then sets
-the synchronized amount to `max(P - R, 0)`. Meteora adds `D` and records only
-`D` as the pool's tracked token-B reserve. Therefore:
-
-```text
-physical synchronized WSOL = D + max(P - R, 0)
-tracked WSOL               = D
-initial WSOL token surplus = max(P - R, 0)
-```
-
-The former frozen requirements could not both hold for `P > R`. Option 1 now
-requires the observed initial WSOL token surplus to equal `max(P - R, 0)`.
-
-Before the Option 1 amendment, the deterministic local source-fixture check
-used `P = R + 1 = 2,039,281`. The preceding implementation returned exact
-wrapper result `6062` `MeteoraPostconditionFailed`, measured the one-unit
-synchronized surplus, and confirmed rollback across Config, protocol
-authority, payer, Launch, both mints, both sources, Pool, Position, position
-mint, NFT account, and both vaults. That historical check exited `0`; its log
-SHA-256 is
-`9ac9016d500014bc0e26f4dfdd1c95ae5c8b3b9f19fdfbc51cc9c583451449eb`.
-The current Option 1 Broad Test 1 now succeeds at `P = R + 1` and measures the
-required one-unit initial surplus.
-
-Exact source evidence:
-
-- Anchor account creation preserves the existing balance:
-  `anchor-syn-1.0.2/src/codegen/accounts/constraints.rs`, SHA-256
-  `90f53769b7dc6541a115a104501bf02f7c475eb7bad7a9d3359700e9c38f18b9`.
-- SPL native initialization derives synchronized amount from lamports above
-  rent: `spl-token-9.0.0/src/processor.rs`, SHA-256
-  `3efe7f95f4dac91954971e83776104b1a45ffbac37edb2c49184648f0f982d22`.
-- The pinned Meteora initializer and Pool state hashes are
-  `995ca72ca4d51dbcfebd88c4082633f5db817196de5588af4852ca3021113622`
-  and
-  `9089352ce71b0512321567939bd9161e33b6021c244872f064314a4ab316c956`.
-- The preceding wrapper tracked-liability and zero-initial-surplus paths had
-  hashes
-  `0bc77c35460ae65cd8ed1364022ac8be716c2980ed73c0b84199a300165b29e0`
-  and
-  `2f2299084701ec970a5bf9f42473896ddcebd558e7db47317e994f553ac362e4`.
-
-The one-lamport requirement is not blocked. Six separately committed transfers
-are rejected by Agave's final rent check, but ordering the same six transfers
-before initialization in one transaction passed Broad Test 1 and preserves
-the literal transfer ordering.
+No current Phase 10 implementation blocker exists. The local canary uses
+public key `AhVEJtyrModpQceDMAWprui1RpQHVkfSVeSRSQc8YKGi` only for the disposable
+local proof. It must not initialize a public-cluster Config and must not be
+documented as the eventual production authority. The Alignment Controller
+authority PDA supplies the production operational-authority public key at
+deployment time. A local Phase 10 release-candidate commit is authorized.
+Pushing that commit, opening a pull request, merging, tagging, or changing the
+default branch is not authorized.
 
 ## Last verified command
 

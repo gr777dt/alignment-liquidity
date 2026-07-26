@@ -5,6 +5,8 @@ repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
 mkdir -p .codex-logs
 test -z "${PYTHONOPTIMIZE:-}"
+test -z "${ALIGNMENT_PHASE10_CANARY:-}"
+test -z "${ALIGNMENT_PHASE10_CANARY_AUTHORITY:-}"
 
 agave_bin_dir="${AGAVE_BIN_DIR:-}"
 if test -z "$agave_bin_dir"; then
@@ -283,6 +285,12 @@ print(f"PHASE7_METRIC_SUMMARY_OK path={summary_path}")
 PY
 printf 'FINAL_GATE_20_TRANSACTION_METRICS_OK\n'
 printf 'FINAL_GATE_21_HEADROOM_OK\n'
+
+PHASE10_CANARY_SKIP_BUILD=1 \
+AGAVE_BIN_DIR="$agave_bin_dir" \
+ANCHOR_BIN="$anchor_cli" \
+  bash scripts/verify-phase10-release-canary.sh
+printf 'PHASE10_LOCAL_CANARY_GATE_OK\n'
 
 assert_git_state
 git diff HEAD --check

@@ -85,7 +85,7 @@ assert_sha256 \
   77dbfc4eb160873fc0e3a6d793765bdd4d8a41abd025907ed0defc0dd09db4c7 \
   "$cp_amm_idl"
 assert_sha256 \
-  edbbaf2e749d2505b29e1e474d633320fafba525870a5fc989720d7110925127 \
+  5c610b3ffb5d75581ee20185d3d52cb61ce5731b9f737078751e05bc742f8ca4 \
   "$integration_harness"
 assert_sha256 \
   80f0a424974c3dadc970f01620d5f0780966365585fa2fd3510037207e78455e \
@@ -181,7 +181,7 @@ METEORA_FIXTURE_PROFILE=deployed \
 assert_phase6_git_state
 
 assert_sha256 \
-  edbbaf2e749d2505b29e1e474d633320fafba525870a5fc989720d7110925127 \
+  5c610b3ffb5d75581ee20185d3d52cb61ce5731b9f737078751e05bc742f8ca4 \
   "$integration_harness"
 printf 'PHASE6_DUAL_FIXTURE_COMMIT %s\n' "$phase6_commit"
 printf 'PHASE6_DUAL_FIXTURE_TREE %s\n' "$phase6_tree"
