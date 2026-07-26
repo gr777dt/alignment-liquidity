@@ -180,7 +180,9 @@ jq -e '
       "InvalidWsolSourceAccount",
       "InvalidWsolVault",
       "InvalidWsolBadgeSentinel",
-      "InvalidWsolNativeAccountState"
+      "InvalidWsolNativeAccountState",
+      "VaultDeficit",
+      "VaultSurplusChanged"
     ]
   )
 ' idls/alignment_liquidity.json >/dev/null

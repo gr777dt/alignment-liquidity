@@ -168,4 +168,8 @@ pub enum AlignmentError {
     InvalidWsolBadgeSentinel,
     #[msg("The WSOL token account native state or backing is invalid")]
     InvalidWsolNativeAccountState,
+    #[msg("A Meteora token vault is below its tracked liability")]
+    VaultDeficit,
+    #[msg("A Meteora token-vault surplus changed during the wrapper operation")]
+    VaultSurplusChanged,
 }

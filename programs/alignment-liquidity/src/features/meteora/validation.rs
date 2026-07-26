@@ -11,17 +11,12 @@ use anchor_spl::{
 use crate::core::{
     constants::{LEGACY_TOKEN_PROGRAM, WSOL_MINT},
     errors::AlignmentError,
+    wsol::{validate_native_wsol_account, NativeWsolAccountState},
 };
 
 use super::pda;
 
 pub use super::mint::{revalidate_mint_and_badge, validate_mint_and_badge, validate_token_badge};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SourceSide {
-    Base,
-    Quote,
-}
 
 fn unpack_token_account(account: &AccountInfo<'_>) -> Result<SplTokenAccount> {
     let data = account
@@ -89,37 +84,20 @@ pub fn validate_authority_reserve(
     Ok(())
 }
 
-pub fn validate_canonical_source_account(
+pub fn validate_canonical_base_source_account(
     source_account: &AccountInfo<'_>,
-    side: SourceSide,
     protocol_authority: &Pubkey,
     mint: &Pubkey,
     token_program: &Pubkey,
 ) -> Result<u64> {
-    if side == SourceSide::Quote {
-        require_keys_eq!(*mint, WSOL_MINT, AlignmentError::InvalidWsolMint);
-        require_keys_eq!(
-            *token_program,
-            LEGACY_TOKEN_PROGRAM,
-            AlignmentError::InvalidWsolTokenProgram
-        );
-    }
+    require_keys_neq!(*mint, WSOL_MINT, AlignmentError::BaseMintIsWsol);
     let expected =
         get_associated_token_address_with_program_id(protocol_authority, mint, token_program);
-    match side {
-        SourceSide::Base => require_keys_eq!(
-            source_account.key(),
-            expected,
-            AlignmentError::InvalidBaseSourceAccount
-        ),
-        SourceSide::Quote => {
-            require_keys_eq!(
-                source_account.key(),
-                expected,
-                AlignmentError::InvalidWsolSourceAccount
-            )
-        }
-    }
+    require_keys_eq!(
+        source_account.key(),
+        expected,
+        AlignmentError::InvalidBaseSourceAccount
+    );
     require_keys_eq!(
         *source_account.owner,
         *token_program,
@@ -140,7 +118,34 @@ pub fn validate_canonical_source_account(
     Ok(source.amount)
 }
 
-pub fn validate_wsol_vault(vault_account: &AccountInfo<'_>, pool: &Pubkey) -> Result<u64> {
+pub fn validate_canonical_wsol_source_account(
+    source_account: &AccountInfo<'_>,
+    protocol_authority: &Pubkey,
+    expected_native_reserve: u64,
+) -> Result<NativeWsolAccountState> {
+    let expected = get_associated_token_address_with_program_id(
+        protocol_authority,
+        &WSOL_MINT,
+        &LEGACY_TOKEN_PROGRAM,
+    );
+    require_keys_eq!(
+        source_account.key(),
+        expected,
+        AlignmentError::InvalidWsolSourceAccount
+    );
+    require_keys_eq!(
+        *source_account.owner,
+        LEGACY_TOKEN_PROGRAM,
+        AlignmentError::InvalidSourceTokenProgram
+    );
+    validate_native_wsol_account(source_account, protocol_authority, expected_native_reserve)
+}
+
+pub fn validate_wsol_vault(
+    vault_account: &AccountInfo<'_>,
+    pool: &Pubkey,
+    expected_native_reserve: u64,
+) -> Result<NativeWsolAccountState> {
     pda::validate_wsol_vault_address(vault_account.key, pool)?;
     require_keys_eq!(
         *vault_account.owner,
@@ -155,15 +160,20 @@ pub fn validate_wsol_vault(vault_account: &AccountInfo<'_>, pool: &Pubkey) -> Re
             && vault.state == AccountState::Initialized,
         AlignmentError::InvalidWsolVault
     );
-    Ok(vault.amount)
+    validate_native_wsol_account(
+        vault_account,
+        &pda::find_meteora_pool_authority().0,
+        expected_native_reserve,
+    )
 }
 
-pub fn validate_meteora_vault(
+pub fn validate_base_vault(
     vault_account: &AccountInfo<'_>,
     mint: &Pubkey,
     token_program: &Pubkey,
     pool: &Pubkey,
 ) -> Result<u64> {
+    require_keys_neq!(*mint, WSOL_MINT, AlignmentError::BaseMintIsWsol);
     pda::validate_token_vault_address(vault_account.key, mint, pool)?;
     require_keys_eq!(
         *vault_account.owner,
@@ -290,10 +300,18 @@ pub fn validate_uninitialized_pool_account(
     if *pool_account.owner == cp_amm::ID {
         return err!(AlignmentError::MeteoraPoolAlreadyInitialized);
     }
-    require!(
-        pool_account.data_is_empty() && *pool_account.owner == system_program::ID,
-        AlignmentError::InvalidMeteoraPool
-    );
+    validate_creation_account(pool_account, AlignmentError::InvalidMeteoraPool)
+}
+
+/// Accepts a canonical future downstream account with any lamport balance
+/// while it remains an unallocated, non-executable System account.
+pub fn validate_creation_account(
+    account: &AccountInfo<'_>,
+    invalid_error: AlignmentError,
+) -> Result<()> {
+    if !account.data_is_empty() || *account.owner != system_program::ID || account.executable {
+        return Err(invalid_error.into());
+    }
     Ok(())
 }
 
@@ -394,6 +412,11 @@ pub fn validate_add_lock_transition(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anchor_lang::error::Error;
+    use anchor_lang::solana_program::program_pack::Pack;
+    use anchor_spl::token::spl_token::state::{
+        Account as LegacyTokenAccount, AccountState as LegacyAccountState,
+    };
 
     fn test_account_info<'a>(
         key: &'a Pubkey,
@@ -411,6 +434,179 @@ mod tests {
         data[..discriminator.len()].copy_from_slice(discriminator);
         data[discriminator.len()..discriminator.len() + 32].copy_from_slice(mint.as_ref());
         data
+    }
+
+    fn native_wsol_account_data(authority: Pubkey, amount: u64, reserve: u64) -> Vec<u8> {
+        let token_account = LegacyTokenAccount {
+            mint: WSOL_MINT,
+            owner: authority,
+            amount,
+            delegate: COption::None,
+            state: LegacyAccountState::Initialized,
+            is_native: COption::Some(reserve),
+            delegated_amount: 0,
+            close_authority: COption::None,
+        };
+        let mut data = vec![0_u8; LegacyTokenAccount::LEN];
+        LegacyTokenAccount::pack(token_account, &mut data).unwrap();
+        data
+    }
+
+    fn assert_anchor_error(result: Result<()>, expected_name: &str) {
+        match result.expect_err("validation must fail") {
+            Error::AnchorError(error) => assert_eq!(error.error_name, expected_name),
+            error => panic!("expected Anchor error {expected_name}, received {error:?}"),
+        }
+    }
+
+    #[test]
+    fn creation_accounts_accept_zero_or_positive_lamports_only_with_valid_shape() {
+        let key = Pubkey::new_unique();
+        let system_owner = system_program::ID;
+        let wrong_owner = cp_amm::ID;
+
+        for mut lamports in [0_u64, 1, u64::MAX] {
+            let mut empty_data = [];
+            let account =
+                test_account_info(&key, &mut lamports, &mut empty_data, &system_owner, false);
+            assert!(
+                validate_creation_account(&account, AlignmentError::InvalidMeteoraPosition).is_ok()
+            );
+        }
+
+        let mut lamports = 1;
+        let mut empty_data = [];
+        let account = test_account_info(&key, &mut lamports, &mut empty_data, &wrong_owner, false);
+        assert_anchor_error(
+            validate_creation_account(&account, AlignmentError::InvalidMeteoraPosition),
+            "InvalidMeteoraPosition",
+        );
+
+        let mut lamports = 1;
+        let mut populated_data = [1_u8];
+        let account = test_account_info(
+            &key,
+            &mut lamports,
+            &mut populated_data,
+            &system_owner,
+            false,
+        );
+        assert_anchor_error(
+            validate_creation_account(&account, AlignmentError::InvalidMeteoraPosition),
+            "InvalidMeteoraPosition",
+        );
+
+        let mut lamports = 1;
+        let mut empty_data = [];
+        let account = test_account_info(&key, &mut lamports, &mut empty_data, &system_owner, true);
+        assert_anchor_error(
+            validate_creation_account(&account, AlignmentError::InvalidMeteoraPosition),
+            "InvalidMeteoraPosition",
+        );
+    }
+
+    #[test]
+    fn canonical_wsol_source_and_vault_return_native_account_state() {
+        let native_reserve = 2_039_280;
+        let synchronized_amount = 20_000_000;
+        let unsynchronized_lamport_surplus = 777_777;
+        let protocol_authority = Pubkey::new_unique();
+        let source_key = get_associated_token_address_with_program_id(
+            &protocol_authority,
+            &WSOL_MINT,
+            &LEGACY_TOKEN_PROGRAM,
+        );
+        let mut source_lamports =
+            native_reserve + synchronized_amount + unsynchronized_lamport_surplus;
+        let mut source_data =
+            native_wsol_account_data(protocol_authority, synchronized_amount, native_reserve);
+        let source = test_account_info(
+            &source_key,
+            &mut source_lamports,
+            &mut source_data,
+            &LEGACY_TOKEN_PROGRAM,
+            false,
+        );
+
+        let source_state =
+            validate_canonical_wsol_source_account(&source, &protocol_authority, native_reserve)
+                .unwrap();
+        assert_eq!(source_state.synchronized_amount, synchronized_amount);
+        assert_eq!(source_state.native_reserve, native_reserve);
+        assert_eq!(
+            source_state.unsynchronized_lamport_surplus,
+            unsynchronized_lamport_surplus
+        );
+
+        let pool = Pubkey::new_unique();
+        let vault_key = pda::find_meteora_token_vault(&WSOL_MINT, &pool).0;
+        let pool_authority = pda::find_meteora_pool_authority().0;
+        let mut vault_lamports =
+            native_reserve + synchronized_amount + unsynchronized_lamport_surplus;
+        let mut vault_data =
+            native_wsol_account_data(pool_authority, synchronized_amount, native_reserve);
+        let vault = test_account_info(
+            &vault_key,
+            &mut vault_lamports,
+            &mut vault_data,
+            &LEGACY_TOKEN_PROGRAM,
+            false,
+        );
+
+        let vault_state = validate_wsol_vault(&vault, &pool, native_reserve).unwrap();
+        assert_eq!(vault_state.synchronized_amount, synchronized_amount);
+        assert_eq!(vault_state.native_reserve, native_reserve);
+        assert_eq!(
+            vault_state.unsynchronized_lamport_surplus,
+            unsynchronized_lamport_surplus
+        );
+    }
+
+    #[test]
+    fn base_only_source_and_vault_helpers_reject_wsol() {
+        let key = Pubkey::new_unique();
+        let owner = system_program::ID;
+        let protocol_authority = Pubkey::new_unique();
+        let pool = Pubkey::new_unique();
+        let mut lamports = 0;
+        let mut data = [];
+        let account = test_account_info(&key, &mut lamports, &mut data, &owner, false);
+
+        assert_anchor_error(
+            validate_canonical_base_source_account(
+                &account,
+                &protocol_authority,
+                &WSOL_MINT,
+                &LEGACY_TOKEN_PROGRAM,
+            )
+            .map(|_| ()),
+            "BaseMintIsWsol",
+        );
+        assert_anchor_error(
+            validate_base_vault(&account, &WSOL_MINT, &LEGACY_TOKEN_PROGRAM, &pool).map(|_| ()),
+            "BaseMintIsWsol",
+        );
+    }
+
+    #[test]
+    fn initialized_pool_owner_keeps_the_specific_collision_result() {
+        let base_mint = Pubkey::new_unique();
+        let quote_mint = Pubkey::new_unique();
+        let pool_key = pda::find_customizable_pool(&base_mint, &quote_mint).0;
+        let mut lamports = 1;
+        let mut empty_data = [];
+        let account = test_account_info(
+            &pool_key,
+            &mut lamports,
+            &mut empty_data,
+            &cp_amm::ID,
+            false,
+        );
+
+        assert_anchor_error(
+            validate_uninitialized_pool_account(&account, &base_mint, &quote_mint),
+            "MeteoraPoolAlreadyInitialized",
+        );
     }
 
     #[test]

@@ -35,6 +35,34 @@ pub struct FrozenPoolExpectations {
     pub activation_point_ceiling: u64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VaultBalance {
+    pub tracked_amount: u64,
+    pub physical_amount: u64,
+    pub surplus: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VaultSurpluses {
+    pub base: u64,
+    pub quote: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CompoundingVaultSnapshot {
+    pub base: VaultBalance,
+    pub quote: VaultBalance,
+}
+
+impl CompoundingVaultSnapshot {
+    pub fn surpluses(self) -> VaultSurpluses {
+        VaultSurpluses {
+            base: self.base.surplus,
+            quote: self.quote.surplus,
+        }
+    }
+}
+
 pub fn fixed_base_fee_borsh_bytes() -> [u8; 27] {
     let mut data = [0u8; 27];
     data[..8].copy_from_slice(&BASE_FEE_NUMERATOR.to_le_bytes());
@@ -206,28 +234,79 @@ pub fn validate_frozen_pool(
     Ok(())
 }
 
-/// In the frozen 100%-compounding mode there is no ordinary claimable LP-fee
-/// bucket. A vault holds the tracked reserve plus the separately tracked
-/// protocol fee, so direct equality with only `token_*_amount` is too strict
-/// after the first fee-bearing swap.
+pub fn calculate_vault_balance(
+    reserve: u64,
+    protocol_fee: u64,
+    physical_amount: u64,
+) -> Result<VaultBalance> {
+    let tracked_amount = reserve
+        .checked_add(protocol_fee)
+        .ok_or_else(|| error!(AlignmentError::ArithmeticOverflow))?;
+    let surplus = physical_amount
+        .checked_sub(tracked_amount)
+        .ok_or_else(|| error!(AlignmentError::VaultDeficit))?;
+    Ok(VaultBalance {
+        tracked_amount,
+        physical_amount,
+        surplus,
+    })
+}
+
+/// Captures physical balances, tracked liabilities, and token surplus for both
+/// Compounding vaults at one operation boundary.
+pub fn capture_compounding_vault_snapshot(
+    pool: &cp_amm::state::Pool,
+    base_vault_amount: u64,
+    quote_vault_amount: u64,
+) -> Result<CompoundingVaultSnapshot> {
+    let base =
+        calculate_vault_balance(pool.token_a_amount, pool.protocol_a_fee, base_vault_amount)?;
+    let quote =
+        calculate_vault_balance(pool.token_b_amount, pool.protocol_b_fee, quote_vault_amount)?;
+    Ok(CompoundingVaultSnapshot { base, quote })
+}
+
+/// Returns only the surplus fields when callers do not need the complete
+/// operation-boundary accounting snapshot.
+pub fn capture_compounding_vault_surpluses(
+    pool: &cp_amm::state::Pool,
+    base_vault_amount: u64,
+    quote_vault_amount: u64,
+) -> Result<VaultSurpluses> {
+    Ok(
+        capture_compounding_vault_snapshot(pool, base_vault_amount, quote_vault_amount)?
+            .surpluses(),
+    )
+}
+
+pub fn validate_zero_compounding_vault_surplus(
+    pool: &cp_amm::state::Pool,
+    base_vault_amount: u64,
+    quote_vault_amount: u64,
+) -> Result<()> {
+    let surplus = capture_compounding_vault_surpluses(pool, base_vault_amount, quote_vault_amount)?;
+    require!(
+        surplus == (VaultSurpluses { base: 0, quote: 0 }),
+        AlignmentError::MeteoraPostconditionFailed
+    );
+    Ok(())
+}
+
+pub fn validate_preserved_vault_surplus(
+    before: VaultSurpluses,
+    after: VaultSurpluses,
+) -> Result<()> {
+    require!(after == before, AlignmentError::VaultSurplusChanged);
+    Ok(())
+}
+
+/// Retained as the initialization-specific zero-surplus postcondition.
 pub fn validate_compounding_vault_balances(
     pool: &cp_amm::state::Pool,
     base_vault_amount: u64,
     quote_vault_amount: u64,
 ) -> Result<()> {
-    let expected_base = pool
-        .token_a_amount
-        .checked_add(pool.protocol_a_fee)
-        .ok_or_else(|| error!(AlignmentError::ArithmeticOverflow))?;
-    let expected_quote = pool
-        .token_b_amount
-        .checked_add(pool.protocol_b_fee)
-        .ok_or_else(|| error!(AlignmentError::ArithmeticOverflow))?;
-    require!(
-        base_vault_amount == expected_base && quote_vault_amount == expected_quote,
-        AlignmentError::MeteoraPostconditionFailed
-    );
-    Ok(())
+    validate_zero_compounding_vault_surplus(pool, base_vault_amount, quote_vault_amount)
 }
 
 #[cfg(test)]
@@ -295,7 +374,7 @@ mod tests {
     }
 
     #[test]
-    fn vault_coherence_includes_protocol_fees() {
+    fn vault_liability_includes_protocol_fees_and_accepts_positive_surplus() {
         let pool = cp_amm::state::Pool {
             token_a_amount: 100,
             token_b_amount: 200,
@@ -305,5 +384,46 @@ mod tests {
         };
         assert!(validate_compounding_vault_balances(&pool, 103, 204).is_ok());
         assert!(validate_compounding_vault_balances(&pool, 100, 200).is_err());
+        assert_eq!(
+            capture_compounding_vault_surpluses(&pool, 108, 213).unwrap(),
+            VaultSurpluses { base: 5, quote: 9 }
+        );
+        assert_eq!(
+            capture_compounding_vault_snapshot(&pool, 108, 213).unwrap(),
+            CompoundingVaultSnapshot {
+                base: VaultBalance {
+                    tracked_amount: 103,
+                    physical_amount: 108,
+                    surplus: 5,
+                },
+                quote: VaultBalance {
+                    tracked_amount: 204,
+                    physical_amount: 213,
+                    surplus: 9,
+                },
+            }
+        );
+    }
+
+    #[test]
+    fn vault_liability_rejects_deficit_and_checked_overflow() {
+        assert_anchor_error(
+            calculate_vault_balance(10, 2, 11).map(|_| ()),
+            "VaultDeficit",
+        );
+        assert_anchor_error(
+            calculate_vault_balance(u64::MAX, 1, u64::MAX).map(|_| ()),
+            "ArithmeticOverflow",
+        );
+    }
+
+    #[test]
+    fn vault_surplus_must_be_preserved_exactly() {
+        let before = VaultSurpluses { base: 5, quote: 9 };
+        assert!(validate_preserved_vault_surplus(before, before).is_ok());
+        assert_anchor_error(
+            validate_preserved_vault_surplus(before, VaultSurpluses { base: 6, quote: 9 }),
+            "VaultSurplusChanged",
+        );
     }
 }

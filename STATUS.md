@@ -21,16 +21,16 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-`efc61e25dcdb7167f53d40a80ccd1e8d1f8d5eb5`
+`047bd1e9dda1e78b31922d259282975d9eae039a`
 
-This local commit contains the independently reviewed and verified Phase 2
-Meteora/WSOL evidence closure. The complete Phase 3 change set is currently a
-verified, uncommitted working tree based on this commit.
+This local commit contains the independently reviewed and exactly verified
+Phase 3 secure-bootstrap and fixed-WSOL closure.
 
 ## Phase
 
-Phase 3 — secure Config bootstrap and fixed-WSOL specialization; independent
-review and canonical rerun complete, local commit pending.
+Blocked at the Phase 4 exit boundary — all non-conflicting liveness work is
+implemented and verified, but one pair of frozen WSOL-vault requirements
+cannot both hold under the pinned dependencies.
 
 ## Frozen product definition
 
@@ -200,55 +200,244 @@ canary package.
   or behavioral Medium finding. It also confirmed the two Low corrections:
   the wrapper executable and fresh WSOL vault now return their dedicated
   stable errors.
+- Committed the exact reviewed Phase 3 set locally as
+  `047bd1e9dda1e78b31922d259282975d9eae039a`, subject
+  `Secure bootstrap and specialize Meteora to WSOL`, with author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`.
+- Re-ran `scripts/verify-phase3-bootstrap-wsol.sh` on that exact clean commit
+  with exit `0`; all Phase 2/3 gates, 34 program tests, 9 focused support
+  tests, both isolated runtime cases, and both artifact byte checks passed.
+- Added one shared creation-account eligibility check for every deterministic
+  Meteora account created during initialization. Canonical System-owned,
+  zero-data, non-executable accounts now remain eligible at every lamport
+  balance, while wrong-owner, populated, and executable accounts fail. The
+  focused proof exited `0`; log
+  `.codex-logs/v3-phase4-creation-eligibility.log`, SHA-256
+  `af9a840b0cd92ca9983ec6c47a11863784dbed425ab6ef28f8027d40611bedf6`.
+- Added checked vault accounting for reserve plus protocol-fee liabilities,
+  positive physical token surplus, deficits, arithmetic overflow, and exact
+  surplus preservation. Six focused tests, formatting, and strict library
+  Clippy exited `0`; log
+  `.codex-logs/v3-phase4-vault-accounting.log`, SHA-256
+  `6f3c97131b22d59af11a2b3d650e2b1076d5b89fb4d50451feb67bb59fc24cdc`.
+- Added a shared native-WSOL account validator for exact legacy layout,
+  initialized WSOL identity, expected authority and runtime reserve, checked
+  synchronized backing, and positive unsynchronized lamport surplus. The
+  complete program library suite passed `41/41`, and strict library Clippy
+  exited `0`.
+- Wired the native-WSOL validator through every initialization and later-add
+  source/vault boundary using the runtime rent reserve. Debit snapshots now use
+  only synchronized WSOL and require source lamport surplus to remain exact.
+  The later-add flow captures reserve-plus-protocol-fee token surplus before
+  the first CPI and requires it to remain exact before locking and after the
+  final reload; WSOL-vault lamport surplus is also preserved.
+- Removed the alternate generic quote-source validation path. Base and WSOL
+  sources now use separate narrow APIs, so every production WSOL source check
+  includes native-account validation.
+- Added shared integration support for checked raw legacy/Token-2022
+  transfers, WSOL funding plus synchronization, and unsynchronized lamport
+  donation. Test-library compilation and strict Clippy exited `0`; log
+  `.codex-logs/v3-phase4-token-support-rerun3.log`, SHA-256
+  `2226d4e84eb0d9c00f4acc60580be84d26689700777c381a59c0f45967820c7b`.
+- Regenerated the wrapper IDL with stable errors `6081` `VaultDeficit` and
+  `6082` `VaultSurplusChanged`. The tracked/generated IDLs are byte-identical
+  at 29,969 bytes, SHA-256
+  `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+  The post-review Phase 4 Anchor build exited `0`; its 698,216-byte ELF has
+  SHA-256
+  `3e4bfb4d049e5ed5533e8097c22937b2531c869f5d5b9c6dfd1f7bcb61c3e35d`.
+- Revised Broad Test 1 to place six ordinary one-lamport System transfers
+  immediately before the normal wrapper initialization in the same
+  transaction. The test first proves all six deterministic addresses are
+  absent; the wrapper then proves System ownership, empty data, and
+  non-executable state at its instruction boundary. The pinned Agave `3.1.10`
+  run passed, all six accounts reached their exact final owners and lengths,
+  actual rent debit was lower by exactly six lamports, the position was fully
+  locked, and the Launch became Active.
+- Broad Test 1 now also fixes the exact deterministic initial debits at
+  `1,010,000` raw transfer-fee base units and `1,000,000` raw WSOL units, and
+  validates the exact Pool, Position, position-mint, NFT-account, base-vault,
+  and WSOL-vault layouts.
+- Revised Broad Test 3 to transfer `7,777` raw base units and `8,888` raw WSOL
+  units from unrelated donors into the two vaults, add `333` unsynchronized
+  lamports to the WSOL source and `444` to the WSOL vault, and prove all four
+  surplus values remain exact across later add-and-lock. The later source
+  debits are exactly `10,000` raw units on each side, one canonical position
+  remains, and the full liquidity delta is permanently locked.
+- Added `scripts/verify-phase4-liveness.sh`. It rejects an inherited
+  `RUSTUP_TOOLCHAIN`, reuses all Phase 2/3 gates, builds the wrapper, verifies
+  the exact two selected broad-test declarations, starts a fresh source
+  fixture, runs Broad Tests 1 and 3, stops only its validator, hashes the
+  resulting artifacts, and checks the diff.
+- The final post-review Phase 4 verifier exited `0` and printed
+  `PHASE4_LIVENESS_IMPLEMENTED_GATES_OK`. It passed all `46` program library
+  tests, all `9` focused support tests, strict workspace Clippy, both Phase 3
+  runtime cases, wrapper ELF/IDL byte checks, and Broad Tests 1 and 3. Log
+  `.codex-logs/v3-phase4-verifier-post-review.log`, SHA-256
+  `6c0fc6d29f4dcca3f1826293a39c49c9a41c56be374b2a82cdebaabd85261140`.
+  All validator ports were free afterward.
 
 ## In progress
 
-- Commit the exact reviewed Phase 3 change set locally, rerun the canonical
-  verifier on that exact commit, and then begin Phase 4.
+- No implementation command is running. A product decision is required for
+  the remaining frozen WSOL-vault requirement conflict before Phase 4 can
+  close.
 
 ## Remaining
 
-- Remaining Phases 4–10: liveness hardening, the final seven-test suites
-  against both fixtures, metrics and final canonical verification,
-  clean-clone proof, CI, final review, and release/canary freeze.
+- Resolve the single Phase 4 specification conflict, then execute Phases
+  5–10: the final seven-test suites against both fixtures, metrics and final
+  canonical verification, clean-clone proof, CI, final review, and
+  release/canary freeze.
 
 ## Current blocker
 
-None. The former fixed-quote dependency is historical and does not apply to
-canonical WSOL. No v3.0 product blocker has been observed.
+One frozen acceptance conflict prevents the Phase 4 exit condition.
+
+Let `P` be the WSOL-vault prefund, `R = 2,039,280` be the pinned runtime's
+165-byte native-account rent reserve, and `D` be the initial WSOL amount
+deposited by Meteora. Anchor `1.0.2` preserves existing lamports and adds only
+the rent shortfall. SPL Token `9.0.0` native-account initialization then sets
+the synchronized amount to `max(P - R, 0)`. Meteora adds `D` and records only
+`D` as the pool's tracked token-B reserve. Therefore:
+
+```text
+physical synchronized WSOL = D + max(P - R, 0)
+tracked WSOL               = D
+initial WSOL token surplus = max(P - R, 0)
+```
+
+The frozen requirement to accept every positive WSOL-vault prefund includes
+`P > R`, while the separate frozen initialization postcondition requires the
+initial token surplus to equal zero. No wrapper-only change can satisfy both
+under the exact Anchor, SPL Token, Meteora, account-size, and lifecycle pins.
+
+Exact source evidence:
+
+- Anchor account creation preserves the existing balance:
+  `anchor-syn-1.0.2/src/codegen/accounts/constraints.rs`, SHA-256
+  `90f53769b7dc6541a115a104501bf02f7c475eb7bad7a9d3359700e9c38f18b9`.
+- SPL native initialization derives synchronized amount from lamports above
+  rent: `spl-token-9.0.0/src/processor.rs`, SHA-256
+  `3efe7f95f4dac91954971e83776104b1a45ffbac37edb2c49184648f0f982d22`.
+- The pinned Meteora initializer and Pool state hashes are
+  `995ca72ca4d51dbcfebd88c4082633f5db817196de5588af4852ca3021113622`
+  and
+  `9089352ce71b0512321567939bd9161e33b6021c244872f064314a4ab316c956`.
+- The wrapper's tracked-liability and zero-initial-surplus paths have hashes
+  `0bc77c35460ae65cd8ed1364022ac8be716c2980ed73c0b84199a300165b29e0`
+  and
+  `2f2299084701ec970a5bf9f42473896ddcebd558e7db47317e994f553ac362e4`.
+
+The one-lamport requirement is not blocked. Six separately committed transfers
+are rejected by Agave's final rent check, but ordering the same six transfers
+before initialization in one transaction passed Broad Test 1 and preserves
+the literal transfer ordering.
 
 ## Last verified command
 
 ```text
-printf 'running\n' > .codex-logs/v3-phase3-verifier.status; AGAVE_BIN_DIR="$PWD/.codex-logs/tools/agave-3.1.10/bin" ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor bash scripts/verify-phase3-bootstrap-wsol.sh > .codex-logs/v3-phase3-verifier.log 2>&1; phase3_verifier_code=$?; printf '%s\n' "$phase3_verifier_code" > .codex-logs/v3-phase3-verifier.status
+AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor bash scripts/verify-phase4-liveness.sh
 ```
 
-The command ran inside `alignment-liquidity-v3:phase3-verifier`.
+The command ran inside `alignment-liquidity-v3:phase4-verifier`, with stdout
+and stderr preserved in
+`.codex-logs/v3-phase4-verifier-post-review.log`.
 
 ## Last verified result
 
-Exit `0`. Every Phase 2 and Phase 3 gate passed. The script printed
-`PHASE2_METEORA_WSOL_EVIDENCE_OK` and
-`PHASE3_BOOTSTRAP_WSOL_VERIFICATION_OK`. The log is
-`.codex-logs/v3-phase3-verifier.log`, SHA-256
-`cdc822496903b04911379551c8e4e1a11df646d6973b38a6650e7c8f8a84079c`.
+Exit `0`. The script printed `PHASE2_METEORA_WSOL_EVIDENCE_OK`,
+`PHASE3_BOOTSTRAP_WSOL_VERIFICATION_OK`, and
+`PHASE4_LIVENESS_IMPLEMENTED_GATES_OK`. It passed:
+
+- formatting, locked metadata/check/build, strict workspace Clippy, and diff
+  checks;
+- `46/46` program library tests and `9/9` focused support tests;
+- deterministic source/base/WSOL fixture regeneration;
+- both Phase 3 bootstrap runtime cases;
+- a byte-identical `698,216`-byte wrapper ELF and `29,969`-byte IDL;
+- exactly seven broad test declarations; and
+- Broad Test 1 and Broad Test 3 against a fresh source fixture.
+
+The final log SHA-256 is
+`6c0fc6d29f4dcca3f1826293a39c49c9a41c56be374b2a82cdebaabd85261140`.
 The status file contains `0`, SHA-256
 `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+The final validator log is
+`.codex-logs/v3-phase4-runtime.CnFVej/validator.log`, SHA-256
+`157306133e8c46f85b728f4c0e6bf95522ca6d1a32c7666082475856fc5dbce4`.
+The verified broad-test source SHA-256 is
+`27d5d54608809f30e730c1b0a85909a2d2bf8d90f34bfc47c03710aefc144e98`.
 
-Final Phase 3 artifact and runtime results:
+Accompanying Phase 4 focused results:
 
-- Wrapper ELF: `target/deploy/alignment_liquidity.so`, 685,920 bytes,
+- `cargo +1.93.0 test --locked -p alignment-liquidity --lib` exited `0`
+  with `41` passing tests. Log
+  `.codex-logs/v3-phase4-native-helper-lib-tests.log`, SHA-256
+  `c0c8cf768114c85edbd4556728c0b0949b857dff8880116201d73909c7d1e9b1`.
+- The first `cargo +1.93.0 fmt --all -- --check` exited `1` because one
+  newly added line required standard formatting. Failure log
+  `.codex-logs/v3-phase4-native-helper-fmt.failure.log`, SHA-256
+  `52235130cd4646c1707ead6b392be37efa264a68cd82935d01be90cc0beb67d2`.
+  After the local layout correction, the same command exited `0`; its empty
+  success log has SHA-256
+  `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+- Native source/vault validation, five snapshot tests, strict library Clippy,
+  and diff checks exited `0`. Logs:
+  `.codex-logs/v3-phase4-native-validation-rerun.log`, SHA-256
+  `14d162993b03b601a7ca1509600d96545753f33cd0a1d285098413f996d4df78`,
+  and `.codex-logs/v3-phase4-snapshot.log`, SHA-256
+  `ea3aeb21896ec66d52db8f31c08bbb62c5838c3da066b77741b7ea9ab8b1d522`.
+- The Phase 4 Anchor build exited `0`. Log
+  `.codex-logs/v3-phase4-anchor-build.log`, SHA-256
+  `746bd8958254ece9121fe6f8bf90546c703f2376d7f154320fa2138857ce080a`.
+- A flow formatting check exited `1` for one standard line wrap. Failure log
+  `.codex-logs/v3-phase4-flow-fmt.failure.log`, SHA-256
+  `212e938919de8bf487c85b8108aab0c76ecbf443c1a8fb6b3bf7eecb0f3c7753`.
+  `cargo +1.93.0 fmt --all` corrected it, and the same check then exited `0`.
+- The base-only source API rename produced one further standard import wrap.
+  Its formatting check exited `1`; failure log
+  `.codex-logs/v3-phase4-base-source-api-fmt.failure.log`, SHA-256
+  `ffd7ce3e5cbd10d229093a79354add39abf97d6c3706be52edc25e3bcd72a1d2`.
+  Formatting and the identical check then exited `0`.
+- The first combined validation/snapshot compile exited `101` because the
+  SPL Token state enum type came from a different crate path. Failure log
+  `.codex-logs/v3-phase4-snapshot.failure-validation-account-state.log`,
   SHA-256
-  `8c6f143b8b5e5e8e393d6100a70cd65f783aa6e88506b4993c1ba64681998a3b`.
-- Generated and tracked IDL: 29,686 bytes each, SHA-256
-  `6afbee3bb5209f7621d141fa8664b6ea6b54e506e97bc134c1ee6b53dca454ad`;
-  `cmp` passed.
-- Normal validator log:
-  `.codex-logs/v3-phase3-runtime.MfhIuh/validator.log`, SHA-256
-  `304c1c4663b507d30c84b7be89c987115c625a42acf8246c86d340a5733b43f4`.
-- Separate finalized-program validator log:
-  `.codex-logs/v3-phase3-immutable.n46JPs/validator.log`, SHA-256
-  `6de545a37e0dbc3c69eb42ce3da540fe04cbab8867c8b4767bfa4a69ddca1ba5`.
+  `9780c8be5f57126e89cb5faba0a426d93221a2dc97779f5e0706b7ca049e2c49`.
+  Using the matching legacy-account state type fixed the narrow cause; the
+  focused snapshot rerun and final verifier passed.
+- The token-support implementation had three narrow compile/Clippy
+  corrections: an intermediate shared signature mismatch, use of a deprecated
+  unchecked transfer helper, and an argument-count lint. The respective exit
+  `101` log SHA-256 values are
+  `5c0c4ff15dfc8f9d523e06ef4ae04a1e5b7085ebde617484afe466691e6c11c8`,
+  `5054514162c88e03e288169a8aa18c4dc7e6d35bcfd080cdc9ad3096e1230b8e`,
+  and
+  `d9d249698c1875b32f4ae12543ba8c3c5aaaa7bf0d6f360cb147a131659c18c6`.
+  `RawTokenTransfer` plus checked transfer dispatch resolved all three. The
+  final exit-`0` log SHA-256 is
+  `2226d4e84eb0d9c00f4acc60580be84d26689700777c381a59c0f45967820c7b`.
+- The first Broad Tests 1/3 runtime command used a relative wallet path and
+  exited `101`. Failure log SHA-256:
+  `ddfccd70be07387f869aea00ccf0929dd71f48859012be6d2fe3e457b47320f7`.
+  The absolute-path correction reached the tests.
+- Six standalone one-lamport transfers then exited `101` because Agave
+  rejected their under-rent final transaction state. Failure log
+  `.codex-logs/v3-phase4-broad13-runtime-tests.failure-under-rent-transfer.log`,
+  SHA-256
+  `9a896e442c97d60844f60902a5e2a6ff38633aa919de163558f25c6e413b6513`.
+  This was a test-ordering assumption, not a wrapper result. Placing those
+  same transfers before initialization in one transaction resolved it; the
+  focused pass log SHA-256 is
+  `43b5c37efe294b7f2881821f3602a615704a24c512214f8a179f7690f53a4156`.
+- The first Phase 4 verifier reached all Phase 3 gates, then exited `2`
+  because two shell regular expressions were over-escaped. Failure log
+  SHA-256:
+  `dd863eb6425d666a600570a68b8f613aba0d5b5d8154673d8a8a9df8758ec82b`.
+  Correcting the expressions fixed the narrow cause. Review then required
+  exact filtered-test name guards and explicit rejection of inherited
+  `RUSTUP_TOOLCHAIN`; the complete post-review rerun exited `0`.
 
 Post-verifier document-only proof:
 
@@ -610,13 +799,14 @@ Phase 3 canonical-verifier authority-funding correction record:
 ## Current repository state
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
-- HEAD: `efc61e25dcdb7167f53d40a80ccd1e8d1f8d5eb5`
+- HEAD: `047bd1e9dda1e78b31922d259282975d9eae039a`
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`
 - Public `main`: `4121271b4ba86f4e915a90da885f06494288a905`
-- The Phase 1 and Phase 2 v3.0 commits are local and unpushed.
-- The worktree contains only the reviewed Phase 3 implementation, generated
-  IDL, focused proof, canonical Phase 3 verifier, and this status update.
-- The complete Phase 3 verifier passed on this exact working tree.
+- The Phase 1, Phase 2, and Phase 3 v3.0 commits are local and unpushed.
+- The worktree was clean when the exact Phase 3 commit verifier passed.
+- The current worktree contains the reviewed, post-verifier Phase 4
+  implementation, Broad Tests 1 and 3, generated IDL, Phase 4 verifier, and
+  this status update. It is not pushed.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -663,8 +853,19 @@ Phase 3 canonical-verifier authority-funding correction record:
   runtime proof, and compile adaptation while preserving seven broad tests.
 - `idls/alignment_liquidity.json` — generated wrapper IDL.
 - `scripts/verify-phase3-bootstrap-wsol.sh` — canonical Phase 3 verification.
+- `programs/alignment-liquidity/src/core/{errors,wsol}.rs`,
+  `programs/alignment-liquidity/src/features/meteora/{accounts,fee,flow,snapshot,validation}.rs`
+  — Phase 4 creation eligibility, native WSOL validation, tracked vault
+  accounting, and exact surplus preservation.
+- `tests/src/support/token.rs` and `tests/src/meteora_integration.rs` — checked
+  donor transfers, WSOL synchronization/lamport support, the same-transaction
+  six-account prefunding proof, exact initialization layouts/debits, and
+  token/native-surplus later-add proof while retaining exactly seven broad
+  tests.
+- `scripts/verify-phase4-liveness.sh` — complete implemented Phase 4 gates
+  against a fresh source fixture.
 
-No workflow or release file has changed through this Phase 3 checkpoint.
+No workflow or release file has changed through this Phase 4 checkpoint.
 
 ## WSOL evidence
 
@@ -902,14 +1103,34 @@ Phase 3 review-tooling correction record:
   it printed `heading_count=23` and status `0`.
 - No file changed and no persistent log was created.
 
+Phase 4 implementation and verifier review:
+
+- Medium, resolved — the first later-add implementation retained only the two
+  surplus numbers. It now retains complete tracked, physical, and surplus
+  values through both post-CPI comparisons.
+- Low, resolved — generic base-only validation helpers could have accepted
+  WSOL if reused incorrectly. Both base-source and base-vault APIs now reject
+  WSOL explicitly.
+- Medium, resolved — the first Broad Test 1 proof used genesis-preloaded
+  one-lamport accounts because standalone under-rent transfers are rejected.
+  The final test instead puts six ordinary transfers before initialization in
+  one transaction and passes against Agave `3.1.10`, satisfying the frozen
+  transfer order without committed preload fixtures.
+- Low, resolved — the first Phase 4 verifier could return success if a filtered
+  test name stopped matching. It now asserts exactly one declaration for each
+  selected test before execution.
+- Low, resolved — the verifier did not make the known Anchor
+  `RUSTUP_TOOLCHAIN` prerequisite explicit. It now rejects a nonempty inherited
+  value before any build.
+- The final read-only Phase 4 review found no unresolved Critical, High,
+  Medium, or Low implementation/verifier finding. The complete verifier was
+  rerun after every review-driven change and exited `0`.
+
 ## Open implementation risks
 
-- Phase 3 is verified but not yet committed and reverified at an exact commit.
-- WSOL native token-account backing and harmless unsynchronized-lamport-surplus
-  acceptance remain Phase 4 work.
-- Valid prefunded deterministic accounts are currently rejected when their
-  lamport balance is positive.
-- Existing vault coherence rejects harmless positive token surplus.
+- The frozen arbitrary-WSOL-vault-prefund and zero-initial-token-surplus
+  requirements conflict when the prefund exceeds `2,039,280` lamports. Phase 4
+  cannot close without an explicit product-definition change.
 - The same seven final WSOL tests have not passed against both Meteora
   fixtures.
 - Required metrics, the remaining Phase 4–10 canonical-verifier gates,
@@ -917,7 +1138,14 @@ Phase 3 review-tooling correction record:
 
 ## Exact next action
 
-Receive the final integrated Phase 3 review, resolve any material finding,
-commit the exact Phase 3 change set with the required identity, rerun
-`scripts/verify-phase3-bootstrap-wsol.sh` on that exact commit, and then begin
-Phase 4 liveness hardening.
+Choose one explicit frozen-definition correction:
+
+1. preserve arbitrary positive WSOL-vault prefunding and permit the
+   prefund-derived initial WSOL token surplus, requiring that surplus to remain
+   exact afterward; or
+2. preserve exact zero initial WSOL token surplus and limit supported
+   WSOL-vault prefunding to at most the current native rent reserve.
+
+After recording that choice in `SPEC.md` and `ACCEPTANCE.md`, apply the narrow
+production/test correction, rerun `scripts/verify-phase4-liveness.sh`, close
+Phase 4, and proceed to Phase 5.

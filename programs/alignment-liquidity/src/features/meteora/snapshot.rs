@@ -3,13 +3,14 @@ use anchor_spl::token_2022::spl_token_2022::{
     extension::StateWithExtensions, state::Account as SplTokenAccount,
 };
 
-use crate::core::errors::AlignmentError;
+use crate::core::{errors::AlignmentError, wsol::NativeWsolAccountState};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FundingSnapshot {
     pub authority_lamports: u64,
     pub base_source_amount: u64,
     pub quote_source_amount: u64,
+    pub quote_source_unsynchronized_lamport_surplus: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,12 +32,13 @@ pub fn token_account_amount(account: &AccountInfo<'_>) -> Result<u64> {
 pub fn capture_funding_snapshot(
     authority: &AccountInfo<'_>,
     base_source: &AccountInfo<'_>,
-    quote_source: &AccountInfo<'_>,
+    quote_source: NativeWsolAccountState,
 ) -> Result<FundingSnapshot> {
     Ok(FundingSnapshot {
         authority_lamports: authority.lamports(),
         base_source_amount: token_account_amount(base_source)?,
-        quote_source_amount: token_account_amount(quote_source)?,
+        quote_source_amount: quote_source.synchronized_amount,
+        quote_source_unsynchronized_lamport_surplus: quote_source.unsynchronized_lamport_surplus,
     })
 }
 
@@ -44,6 +46,12 @@ pub fn calculate_actual_debits(
     before: FundingSnapshot,
     after: FundingSnapshot,
 ) -> Result<ActualDebits> {
+    require_eq!(
+        before.quote_source_unsynchronized_lamport_surplus,
+        after.quote_source_unsynchronized_lamport_surplus,
+        AlignmentError::InvalidWsolNativeAccountState
+    );
+
     Ok(ActualDebits {
         authority_lamports: before
             .authority_lamports
@@ -138,6 +146,69 @@ pub fn checked_add_locked_liquidity(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anchor_lang::solana_program::{program_option::COption, program_pack::Pack};
+    use anchor_spl::token_2022::spl_token_2022::state::AccountState;
+
+    #[test]
+    fn funding_snapshot_uses_validated_native_wsol_state() {
+        let authority_key = Pubkey::new_unique();
+        let base_mint = Pubkey::new_unique();
+        let base_source_key = Pubkey::new_unique();
+        let system_owner = system_program::ID;
+        let token_program = anchor_spl::token::ID;
+        let mut authority_lamports = 100;
+        let mut authority_data = [];
+        let authority = AccountInfo::new(
+            &authority_key,
+            false,
+            false,
+            &mut authority_lamports,
+            &mut authority_data,
+            &system_owner,
+            false,
+        );
+
+        let mut base_source_lamports = 1;
+        let mut base_source_data = vec![0_u8; SplTokenAccount::LEN];
+        SplTokenAccount::pack(
+            SplTokenAccount {
+                mint: base_mint,
+                owner: authority_key,
+                amount: 80,
+                delegate: COption::None,
+                state: AccountState::Initialized,
+                is_native: COption::None,
+                delegated_amount: 0,
+                close_authority: COption::None,
+            },
+            &mut base_source_data,
+        )
+        .unwrap();
+        let base_source = AccountInfo::new(
+            &base_source_key,
+            false,
+            false,
+            &mut base_source_lamports,
+            &mut base_source_data,
+            &token_program,
+            false,
+        );
+        let quote_source = NativeWsolAccountState {
+            synchronized_amount: 60,
+            native_reserve: 2_039_280,
+            unsynchronized_lamport_surplus: 17,
+        };
+
+        assert_eq!(
+            capture_funding_snapshot(&authority, &base_source, quote_source).unwrap(),
+            FundingSnapshot {
+                authority_lamports: 100,
+                base_source_amount: 80,
+                quote_source_amount: 60,
+                quote_source_unsynchronized_lamport_surplus: 17,
+            }
+        );
+    }
 
     #[test]
     fn debits_are_checked_and_directional() {
@@ -145,11 +216,13 @@ mod tests {
             authority_lamports: 100,
             base_source_amount: 80,
             quote_source_amount: 60,
+            quote_source_unsynchronized_lamport_surplus: 0,
         };
         let after = FundingSnapshot {
             authority_lamports: 70,
             base_source_amount: 50,
             quote_source_amount: 40,
+            quote_source_unsynchronized_lamport_surplus: 0,
         };
         assert_eq!(
             calculate_actual_debits(before, after).unwrap(),
@@ -165,6 +238,54 @@ mod tests {
             ..after
         };
         assert!(calculate_actual_debits(before, increased).is_err());
+    }
+
+    #[test]
+    fn equal_positive_quote_lamport_surplus_is_accepted() {
+        let before = FundingSnapshot {
+            authority_lamports: 100,
+            base_source_amount: 80,
+            quote_source_amount: 60,
+            quote_source_unsynchronized_lamport_surplus: 17,
+        };
+        let after = FundingSnapshot {
+            authority_lamports: 70,
+            base_source_amount: 50,
+            quote_source_amount: 40,
+            quote_source_unsynchronized_lamport_surplus: 17,
+        };
+
+        assert_eq!(
+            calculate_actual_debits(before, after).unwrap(),
+            ActualDebits {
+                authority_lamports: 30,
+                base_amount: 30,
+                quote_amount: 20,
+            }
+        );
+    }
+
+    #[test]
+    fn quote_lamport_surplus_must_be_preserved() {
+        let before = FundingSnapshot {
+            authority_lamports: 100,
+            base_source_amount: 80,
+            quote_source_amount: 60,
+            quote_source_unsynchronized_lamport_surplus: 17,
+        };
+        let after = FundingSnapshot {
+            authority_lamports: 70,
+            base_source_amount: 50,
+            quote_source_amount: 40,
+            quote_source_unsynchronized_lamport_surplus: 18,
+        };
+
+        match calculate_actual_debits(before, after) {
+            Err(anchor_lang::error::Error::AnchorError(error)) => {
+                assert_eq!(error.error_name, "InvalidWsolNativeAccountState");
+            }
+            result => panic!("expected InvalidWsolNativeAccountState, got {result:?}"),
+        }
     }
 
     #[test]

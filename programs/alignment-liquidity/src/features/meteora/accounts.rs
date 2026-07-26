@@ -20,9 +20,10 @@ use crate::{
 /// canonical Meteora DAMM v2 Compounding position.
 ///
 /// Accounts created by the downstream initializer stay unchecked here because
-/// they are zero-lamport System accounts before the CPI. The handler validates
-/// every address before the CPI and deserializes/revalidates every created
-/// account afterward.
+/// they are unallocated System accounts before the CPI and may already hold
+/// donated lamports. The handler validates every address and creation-account
+/// shape before the CPI and deserializes/revalidates every created account
+/// afterward.
 #[derive(Accounts)]
 pub struct InitializeMeteoraCompoundingPool<'info> {
     #[account(

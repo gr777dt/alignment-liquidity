@@ -978,6 +978,16 @@
       "code": 6080,
       "name": "InvalidWsolNativeAccountState",
       "msg": "The WSOL token account native state or backing is invalid"
+    },
+    {
+      "code": 6081,
+      "name": "VaultDeficit",
+      "msg": "A Meteora token vault is below its tracked liability"
+    },
+    {
+      "code": 6082,
+      "name": "VaultSurplusChanged",
+      "msg": "A Meteora token-vault surplus changed during the wrapper operation"
     }
   ],
   "types": [

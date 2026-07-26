@@ -24,6 +24,16 @@ pub struct NativeTokenAccountView {
     pub unsynchronized_lamport_surplus: u64,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RawTokenTransfer {
+    pub source: Pubkey,
+    pub mint: Pubkey,
+    pub destination: Pubkey,
+    pub amount: u64,
+    pub decimals: u8,
+    pub token_program: Pubkey,
+}
+
 pub fn decode_native_token_account(
     data: &[u8],
     lamports: u64,
@@ -223,6 +233,78 @@ pub fn mint_to(
     };
 
     send_transaction(rpc, payer, &[instruction], &[mint_authority as &dyn Signer])
+        .map_err(|error| -> SupportError { Box::new(error) })
+}
+
+pub fn transfer_raw_tokens(
+    rpc: &RpcClient,
+    payer: &Keypair,
+    authority: &Keypair,
+    transfer: RawTokenTransfer,
+) -> SupportResult<Signature> {
+    let instruction = if transfer.token_program == spl_token::ID {
+        spl_token::instruction::transfer_checked(
+            &transfer.token_program,
+            &transfer.source,
+            &transfer.mint,
+            &transfer.destination,
+            &authority.pubkey(),
+            &[],
+            transfer.amount,
+            transfer.decimals,
+        )?
+    } else if transfer.token_program == spl_token_2022::ID {
+        spl_token_2022::instruction::transfer_checked(
+            &transfer.token_program,
+            &transfer.source,
+            &transfer.mint,
+            &transfer.destination,
+            &authority.pubkey(),
+            &[],
+            transfer.amount,
+            transfer.decimals,
+        )?
+    } else {
+        return Err(format!("unsupported token program {}", transfer.token_program).into());
+    };
+
+    send_transaction(rpc, payer, &[instruction], &[authority as &dyn Signer])
+        .map_err(|error| -> SupportError { Box::new(error) })
+}
+
+pub fn fund_and_sync_native_wsol(
+    rpc: &RpcClient,
+    payer: &Keypair,
+    wsol_account: &Pubkey,
+    lamports: u64,
+) -> SupportResult<Signature> {
+    let fund = system_instruction::transfer(&payer.pubkey(), wsol_account, lamports);
+    let sync = spl_token::instruction::sync_native(&spl_token::ID, wsol_account)?;
+
+    send_transaction(rpc, payer, &[fund, sync], &[])
+        .map_err(|error| -> SupportError { Box::new(error) })
+}
+
+pub fn sync_native_wsol(
+    rpc: &RpcClient,
+    payer: &Keypair,
+    wsol_account: &Pubkey,
+) -> SupportResult<Signature> {
+    let instruction = spl_token::instruction::sync_native(&spl_token::ID, wsol_account)?;
+
+    send_transaction(rpc, payer, &[instruction], &[])
+        .map_err(|error| -> SupportError { Box::new(error) })
+}
+
+pub fn donate_unsynchronized_lamports(
+    rpc: &RpcClient,
+    payer: &Keypair,
+    wsol_account: &Pubkey,
+    lamports: u64,
+) -> SupportResult<Signature> {
+    let instruction = system_instruction::transfer(&payer.pubkey(), wsol_account, lamports);
+
+    send_transaction(rpc, payer, &[instruction], &[])
         .map_err(|error| -> SupportError { Box::new(error) })
 }
 

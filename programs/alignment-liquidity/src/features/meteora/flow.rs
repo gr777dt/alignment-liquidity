@@ -1,4 +1,4 @@
-use anchor_lang::prelude::*;
+use anchor_lang::{prelude::*, solana_program::program_pack::Pack};
 
 use crate::{
     core::{
@@ -16,8 +16,7 @@ use super::{
     cpi,
     events::{MeteoraLiquidityAddedAndLocked, MeteoraPoolInitialized},
     fee::{self, FrozenPoolExpectations},
-    pda, snapshot,
-    validation::{self, SourceSide},
+    pda, snapshot, validation,
 };
 
 fn current_timestamp() -> Result<u64> {
@@ -25,18 +24,8 @@ fn current_timestamp() -> Result<u64> {
         .map_err(|_| error!(AlignmentError::InvalidPoolActivationConfiguration))
 }
 
-fn require_fresh_system_account(
-    account: &AccountInfo<'_>,
-    invalid_error: AlignmentError,
-) -> Result<()> {
-    if account.lamports() != 0
-        || !account.data_is_empty()
-        || *account.owner != system_program::ID
-        || account.executable
-    {
-        return Err(invalid_error.into());
-    }
-    Ok(())
+fn native_wsol_rent_reserve() -> Result<u64> {
+    Ok(Rent::get()?.minimum_balance(anchor_spl::token::spl_token::state::Account::LEN))
 }
 
 fn pool_loader<'info>(
@@ -183,6 +172,7 @@ pub fn initialize_pool<'info>(
     let quote_token_program_key = ctx.accounts.quote_token_program.key();
     let position_nft_mint_key = ctx.accounts.position_nft_mint.key();
     let pool_key = ctx.accounts.meteora_pool.key();
+    let expected_native_reserve = native_wsol_rent_reserve()?;
 
     validate_registered_mint_boundary(
         &ctx.accounts.launch,
@@ -216,10 +206,6 @@ pub fn initialize_pool<'info>(
         &base_mint_key,
         &quote_mint_key,
     )?;
-    require!(
-        ctx.accounts.meteora_pool.lamports() == 0,
-        AlignmentError::MeteoraPoolAlreadyInitialized
-    );
     pda::validate_position_address(&ctx.accounts.meteora_position.key(), &position_nft_mint_key)?;
     pda::validate_position_nft_account_address(
         &ctx.accounts.position_nft_account.key(),
@@ -227,23 +213,26 @@ pub fn initialize_pool<'info>(
     )?;
     pda::validate_token_vault_address(&ctx.accounts.base_vault.key(), &base_mint_key, &pool_key)?;
     pda::validate_wsol_vault_address(&ctx.accounts.quote_vault.key(), &pool_key)?;
-    require_fresh_system_account(
+    validation::validate_creation_account(
         &ctx.accounts.position_nft_mint,
         AlignmentError::InvalidPositionNftMint,
     )?;
-    require_fresh_system_account(
+    validation::validate_creation_account(
         &ctx.accounts.position_nft_account,
         AlignmentError::InvalidPositionNftAccount,
     )?;
-    require_fresh_system_account(
+    validation::validate_creation_account(
         &ctx.accounts.meteora_position,
         AlignmentError::InvalidMeteoraPosition,
     )?;
-    require_fresh_system_account(
+    validation::validate_creation_account(
         &ctx.accounts.base_vault,
         AlignmentError::InvalidMeteoraVault,
     )?;
-    require_fresh_system_account(&ctx.accounts.quote_vault, AlignmentError::InvalidWsolVault)?;
+    validation::validate_creation_account(
+        &ctx.accounts.quote_vault,
+        AlignmentError::InvalidWsolVault,
+    )?;
 
     validate_registered_mint_boundary(
         &ctx.accounts.launch,
@@ -254,25 +243,22 @@ pub fn initialize_pool<'info>(
         &ctx.accounts.base_badge,
         &ctx.accounts.quote_badge,
     )?;
-    validation::validate_canonical_source_account(
+    validation::validate_canonical_base_source_account(
         &ctx.accounts.base_source.to_account_info(),
-        SourceSide::Base,
         &protocol_authority_key,
         &base_mint_key,
         &base_token_program_key,
     )?;
-    validation::validate_canonical_source_account(
+    let quote_source_before = validation::validate_canonical_wsol_source_account(
         &ctx.accounts.quote_source.to_account_info(),
-        SourceSide::Quote,
         &protocol_authority_key,
-        &quote_mint_key,
-        &quote_token_program_key,
+        expected_native_reserve,
     )?;
 
     let before = snapshot::capture_funding_snapshot(
         &ctx.accounts.protocol_authority,
         &ctx.accounts.base_source.to_account_info(),
-        &ctx.accounts.quote_source.to_account_info(),
+        quote_source_before,
     )?;
     let (expected_base_debit, expected_quote_debit, expected_lockable, expected_stored_sqrt_price) =
         expected_initial_source_debits(
@@ -367,28 +353,33 @@ pub fn initialize_pool<'info>(
         &ctx.accounts.base_badge,
         &ctx.accounts.quote_badge,
     )?;
-    validation::validate_canonical_source_account(
+    validation::validate_canonical_base_source_account(
         &ctx.accounts.base_source.to_account_info(),
-        SourceSide::Base,
         &protocol_authority_key,
         &base_mint_key,
         &base_token_program_key,
     )?;
-    validation::validate_canonical_source_account(
+    let quote_source_before_lock = validation::validate_canonical_wsol_source_account(
         &ctx.accounts.quote_source.to_account_info(),
-        SourceSide::Quote,
         &protocol_authority_key,
-        &quote_mint_key,
-        &quote_token_program_key,
+        expected_native_reserve,
     )?;
-    let base_vault_before_lock = validation::validate_meteora_vault(
+    require_eq!(
+        quote_source_before_lock.unsynchronized_lamport_surplus,
+        before.quote_source_unsynchronized_lamport_surplus,
+        AlignmentError::InvalidWsolNativeAccountState
+    );
+    let base_vault_before_lock = validation::validate_base_vault(
         &ctx.accounts.base_vault,
         &base_mint_key,
         &base_token_program_key,
         &pool_key,
     )?;
-    let quote_vault_before_lock =
-        validation::validate_wsol_vault(&ctx.accounts.quote_vault, &pool_key)?;
+    let quote_vault_before_lock = validation::validate_wsol_vault(
+        &ctx.accounts.quote_vault,
+        &pool_key,
+        expected_native_reserve,
+    )?;
     {
         let loader = pool_loader(ctx.accounts.meteora_pool.as_ref())?;
         let pool = loader
@@ -411,7 +402,7 @@ pub fn initialize_pool<'info>(
         fee::validate_compounding_vault_balances(
             &pool,
             base_vault_before_lock,
-            quote_vault_before_lock,
+            quote_vault_before_lock.synchronized_amount,
         )?;
     }
     validation::validate_meteora_program(&ctx.accounts.meteora_program)?;
@@ -425,10 +416,15 @@ pub fn initialize_pool<'info>(
     cpi::permanent_lock_initial(ctx.accounts, lockable_liquidity, lock_signers)?;
 
     let activation_ceiling = current_timestamp()?;
+    let quote_source_after = validation::validate_canonical_wsol_source_account(
+        &ctx.accounts.quote_source.to_account_info(),
+        &protocol_authority_key,
+        expected_native_reserve,
+    )?;
     let after = snapshot::capture_funding_snapshot(
         &ctx.accounts.protocol_authority,
         &ctx.accounts.base_source.to_account_info(),
-        &ctx.accounts.quote_source.to_account_info(),
+        quote_source_after,
     )?;
     let actual_debits = snapshot::calculate_actual_debits(before, after)?;
     snapshot::enforce_initial_debit_limits(
@@ -459,27 +455,38 @@ pub fn initialize_pool<'info>(
         &ctx.accounts.base_badge,
         &ctx.accounts.quote_badge,
     )?;
-    validation::validate_canonical_source_account(
+    validation::validate_canonical_base_source_account(
         &ctx.accounts.base_source.to_account_info(),
-        SourceSide::Base,
         &protocol_authority_key,
         &base_mint_key,
         &base_token_program_key,
     )?;
-    validation::validate_canonical_source_account(
+    let quote_source_final = validation::validate_canonical_wsol_source_account(
         &ctx.accounts.quote_source.to_account_info(),
-        SourceSide::Quote,
         &protocol_authority_key,
-        &quote_mint_key,
-        &quote_token_program_key,
+        expected_native_reserve,
     )?;
-    let base_vault_amount = validation::validate_meteora_vault(
+    require_eq!(
+        quote_source_final.unsynchronized_lamport_surplus,
+        before.quote_source_unsynchronized_lamport_surplus,
+        AlignmentError::InvalidWsolNativeAccountState
+    );
+    let base_vault_amount = validation::validate_base_vault(
         &ctx.accounts.base_vault,
         &base_mint_key,
         &base_token_program_key,
         &pool_key,
     )?;
-    let quote_vault_amount = validation::validate_wsol_vault(&ctx.accounts.quote_vault, &pool_key)?;
+    let quote_vault_state = validation::validate_wsol_vault(
+        &ctx.accounts.quote_vault,
+        &pool_key,
+        expected_native_reserve,
+    )?;
+    require_eq!(
+        quote_vault_state.unsynchronized_lamport_surplus,
+        quote_vault_before_lock.unsynchronized_lamport_surplus,
+        AlignmentError::InvalidWsolNativeAccountState
+    );
 
     {
         let loader = pool_loader(ctx.accounts.meteora_pool.as_ref())?;
@@ -500,7 +507,11 @@ pub fn initialize_pool<'info>(
                 activation_point_ceiling: activation_ceiling,
             },
         )?;
-        fee::validate_compounding_vault_balances(&pool, base_vault_amount, quote_vault_amount)?;
+        fee::validate_compounding_vault_balances(
+            &pool,
+            base_vault_amount,
+            quote_vault_state.synchronized_amount,
+        )?;
         require!(
             pool.sqrt_price == expected_stored_sqrt_price
                 && pool.liquidity == initial_liquidity
@@ -569,6 +580,7 @@ pub fn add_and_lock<'info>(
     let pool_key = ctx.accounts.meteora_pool.key();
     let position_key = ctx.accounts.meteora_position.key();
     let position_nft_mint_key = ctx.accounts.position_nft_mint.key();
+    let expected_native_reserve = native_wsol_rent_reserve()?;
 
     validate_registered_mint_boundary(
         &ctx.accounts.launch,
@@ -634,19 +646,16 @@ pub fn add_and_lock<'info>(
         &ctx.accounts.base_badge,
         &ctx.accounts.quote_badge,
     )?;
-    validation::validate_canonical_source_account(
+    validation::validate_canonical_base_source_account(
         &ctx.accounts.base_source.to_account_info(),
-        SourceSide::Base,
         &protocol_authority_key,
         &base_mint_key,
         &base_token_program_key,
     )?;
-    validation::validate_canonical_source_account(
+    let quote_source_before = validation::validate_canonical_wsol_source_account(
         &ctx.accounts.quote_source.to_account_info(),
-        SourceSide::Quote,
         &protocol_authority_key,
-        &quote_mint_key,
-        &quote_token_program_key,
+        expected_native_reserve,
     )?;
     validation::validate_position_nft_mint(
         &ctx.accounts.position_nft_mint,
@@ -659,17 +668,20 @@ pub fn add_and_lock<'info>(
         &position_nft_mint_key,
         &protocol_authority_key,
     )?;
-    let base_vault_before = validation::validate_meteora_vault(
+    let base_vault_before = validation::validate_base_vault(
         &ctx.accounts.base_vault.to_account_info(),
         &base_mint_key,
         &base_token_program_key,
         &pool_key,
     )?;
-    let quote_vault_before =
-        validation::validate_wsol_vault(&ctx.accounts.quote_vault.to_account_info(), &pool_key)?;
+    let quote_vault_before = validation::validate_wsol_vault(
+        &ctx.accounts.quote_vault.to_account_info(),
+        &pool_key,
+        expected_native_reserve,
+    )?;
 
     let now = current_timestamp()?;
-    let (pool_liquidity_before, pool_locked_before) = {
+    let (pool_liquidity_before, pool_locked_before, vault_accounting_before) = {
         let loader = pool_loader(ctx.accounts.meteora_pool.as_ref())?;
         let pool = loader
             .load()
@@ -688,8 +700,16 @@ pub fn add_and_lock<'info>(
                 activation_point_ceiling: now,
             },
         )?;
-        fee::validate_compounding_vault_balances(&pool, base_vault_before, quote_vault_before)?;
-        (pool.liquidity, pool.permanent_lock_liquidity)
+        let vault_accounting = fee::capture_compounding_vault_snapshot(
+            &pool,
+            base_vault_before,
+            quote_vault_before.synchronized_amount,
+        )?;
+        (
+            pool.liquidity,
+            pool.permanent_lock_liquidity,
+            vault_accounting,
+        )
     };
     let permanently_locked_before = {
         let loader = position_loader(ctx.accounts.meteora_position.as_ref())?;
@@ -721,7 +741,7 @@ pub fn add_and_lock<'info>(
     let before = snapshot::capture_funding_snapshot(
         &ctx.accounts.protocol_authority,
         &ctx.accounts.base_source.to_account_info(),
-        &ctx.accounts.quote_source.to_account_info(),
+        quote_source_before,
     )?;
 
     let protocol_bump = [ctx.accounts.launch.protocol_authority_bump];
@@ -781,28 +801,38 @@ pub fn add_and_lock<'info>(
         &ctx.accounts.base_badge,
         &ctx.accounts.quote_badge,
     )?;
-    validation::validate_canonical_source_account(
+    validation::validate_canonical_base_source_account(
         &ctx.accounts.base_source.to_account_info(),
-        SourceSide::Base,
         &protocol_authority_key,
         &base_mint_key,
         &base_token_program_key,
     )?;
-    validation::validate_canonical_source_account(
+    let quote_source_before_lock = validation::validate_canonical_wsol_source_account(
         &ctx.accounts.quote_source.to_account_info(),
-        SourceSide::Quote,
         &protocol_authority_key,
-        &quote_mint_key,
-        &quote_token_program_key,
+        expected_native_reserve,
     )?;
-    let base_vault_before_lock = validation::validate_meteora_vault(
+    require_eq!(
+        quote_source_before_lock.unsynchronized_lamport_surplus,
+        before.quote_source_unsynchronized_lamport_surplus,
+        AlignmentError::InvalidWsolNativeAccountState
+    );
+    let base_vault_before_lock = validation::validate_base_vault(
         &ctx.accounts.base_vault.to_account_info(),
         &base_mint_key,
         &base_token_program_key,
         &pool_key,
     )?;
-    let quote_vault_before_lock =
-        validation::validate_wsol_vault(&ctx.accounts.quote_vault.to_account_info(), &pool_key)?;
+    let quote_vault_before_lock = validation::validate_wsol_vault(
+        &ctx.accounts.quote_vault.to_account_info(),
+        &pool_key,
+        expected_native_reserve,
+    )?;
+    require_eq!(
+        quote_vault_before_lock.unsynchronized_lamport_surplus,
+        quote_vault_before.unsynchronized_lamport_surplus,
+        AlignmentError::InvalidWsolNativeAccountState
+    );
     {
         let loader = pool_loader(ctx.accounts.meteora_pool.as_ref())?;
         let pool = loader
@@ -822,10 +852,14 @@ pub fn add_and_lock<'info>(
                 activation_point_ceiling: current_timestamp()?,
             },
         )?;
-        fee::validate_compounding_vault_balances(
+        let vault_accounting_before_lock = fee::capture_compounding_vault_snapshot(
             &pool,
             base_vault_before_lock,
-            quote_vault_before_lock,
+            quote_vault_before_lock.synchronized_amount,
+        )?;
+        fee::validate_preserved_vault_surplus(
+            vault_accounting_before.surpluses(),
+            vault_accounting_before_lock.surpluses(),
         )?;
     }
     validation::validate_meteora_program(&ctx.accounts.meteora_program)?;
@@ -851,10 +885,15 @@ pub fn add_and_lock<'info>(
     )?;
     cpi::permanent_lock_added(ctx.accounts, liquidity_delta, signer_seeds)?;
 
+    let quote_source_after = validation::validate_canonical_wsol_source_account(
+        &ctx.accounts.quote_source.to_account_info(),
+        &protocol_authority_key,
+        expected_native_reserve,
+    )?;
     let after = snapshot::capture_funding_snapshot(
         &ctx.accounts.protocol_authority,
         &ctx.accounts.base_source.to_account_info(),
-        &ctx.accounts.quote_source.to_account_info(),
+        quote_source_after,
     )?;
     let actual_debits = snapshot::calculate_actual_debits(before, after)?;
     snapshot::enforce_token_debit_limits(actual_debits, max_base_debit, max_quote_debit)?;
@@ -873,28 +912,38 @@ pub fn add_and_lock<'info>(
         &ctx.accounts.base_badge,
         &ctx.accounts.quote_badge,
     )?;
-    validation::validate_canonical_source_account(
+    validation::validate_canonical_base_source_account(
         &ctx.accounts.base_source.to_account_info(),
-        SourceSide::Base,
         &protocol_authority_key,
         &base_mint_key,
         &base_token_program_key,
     )?;
-    validation::validate_canonical_source_account(
+    let quote_source_final = validation::validate_canonical_wsol_source_account(
         &ctx.accounts.quote_source.to_account_info(),
-        SourceSide::Quote,
         &protocol_authority_key,
-        &quote_mint_key,
-        &quote_token_program_key,
+        expected_native_reserve,
     )?;
-    let base_vault_after = validation::validate_meteora_vault(
+    require_eq!(
+        quote_source_final.unsynchronized_lamport_surplus,
+        before.quote_source_unsynchronized_lamport_surplus,
+        AlignmentError::InvalidWsolNativeAccountState
+    );
+    let base_vault_after = validation::validate_base_vault(
         &ctx.accounts.base_vault.to_account_info(),
         &base_mint_key,
         &base_token_program_key,
         &pool_key,
     )?;
-    let quote_vault_after =
-        validation::validate_wsol_vault(&ctx.accounts.quote_vault.to_account_info(), &pool_key)?;
+    let quote_vault_after = validation::validate_wsol_vault(
+        &ctx.accounts.quote_vault.to_account_info(),
+        &pool_key,
+        expected_native_reserve,
+    )?;
+    require_eq!(
+        quote_vault_after.unsynchronized_lamport_surplus,
+        quote_vault_before.unsynchronized_lamport_surplus,
+        AlignmentError::InvalidWsolNativeAccountState
+    );
     {
         let loader = position_loader(ctx.accounts.meteora_position.as_ref())?;
         let position = loader
@@ -931,7 +980,15 @@ pub fn add_and_lock<'info>(
                 activation_point_ceiling: current_timestamp()?,
             },
         )?;
-        fee::validate_compounding_vault_balances(&pool, base_vault_after, quote_vault_after)?;
+        let vault_accounting_after = fee::capture_compounding_vault_snapshot(
+            &pool,
+            base_vault_after,
+            quote_vault_after.synchronized_amount,
+        )?;
+        fee::validate_preserved_vault_surplus(
+            vault_accounting_before.surpluses(),
+            vault_accounting_after.surpluses(),
+        )?;
         require!(
             pool.liquidity
                 == pool_liquidity_before
