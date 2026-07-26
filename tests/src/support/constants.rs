@@ -4,6 +4,11 @@ pub const LOCAL_RPC_URL: &str = "http://127.0.0.1:18899";
 
 pub const ALIGNMENT_LIQUIDITY_ID: Pubkey =
     solana_pubkey::pubkey!("EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv");
+pub const UPGRADEABLE_LOADER_ID: Pubkey =
+    solana_pubkey::pubkey!("BPFLoaderUpgradeab1e11111111111111111111111");
+pub const WRAPPER_PROGRAM_DATA: Pubkey =
+    solana_pubkey::pubkey!("2CC1JVv9jJB6JetMWRqLLjLEpDuHdH5bc9D1K8SssGjs");
+pub const WRAPPER_PROGRAM_DATA_BUMP: u8 = 255;
 pub const CP_AMM_ID: Pubkey = solana_pubkey::pubkey!("cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG");
 pub const CP_AMM_POOL_AUTHORITY: Pubkey =
     solana_pubkey::pubkey!("HLnpSz9h2S4hiLQ43rnSD9XkcUThA7B8hQMKmDaiTLcC");

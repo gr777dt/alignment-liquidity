@@ -1,6 +1,10 @@
 use solana_pubkey::Pubkey;
 
-use super::constants::{ALIGNMENT_LIQUIDITY_ID, CP_AMM_ID};
+use super::constants::{ALIGNMENT_LIQUIDITY_ID, CP_AMM_ID, UPGRADEABLE_LOADER_ID};
+
+pub fn wrapper_program_data() -> (Pubkey, u8) {
+    Pubkey::find_program_address(&[ALIGNMENT_LIQUIDITY_ID.as_ref()], &UPGRADEABLE_LOADER_ID)
+}
 
 pub fn protocol_config() -> (Pubkey, u8) {
     Pubkey::find_program_address(&[b"config"], &ALIGNMENT_LIQUIDITY_ID)
@@ -75,7 +79,8 @@ mod tests {
         CP_AMM_EVENT_AUTHORITY, CP_AMM_POOL_AUTHORITY, LEGACY_TOKEN_PROGRAM, PROTOCOL_AUTHORITY,
         PROTOCOL_AUTHORITY_BUMP, PROTOCOL_AUTHORITY_WSOL_ATA, PROTOCOL_CONFIG,
         PROTOCOL_CONFIG_BUMP, UNSUPPORTED_TOKEN_2022_BADGE, UNSUPPORTED_TOKEN_2022_MINT,
-        WSOL_BADGE_SENTINEL, WSOL_BADGE_SENTINEL_BUMP, WSOL_MINT,
+        WRAPPER_PROGRAM_DATA, WRAPPER_PROGRAM_DATA_BUMP, WSOL_BADGE_SENTINEL,
+        WSOL_BADGE_SENTINEL_BUMP, WSOL_MINT,
     };
 
     #[test]
@@ -94,6 +99,10 @@ mod tests {
 
     #[test]
     fn frozen_protocol_and_wsol_addresses_match_derivations() {
+        let (program_data, program_data_bump) = wrapper_program_data();
+        assert_eq!(program_data, WRAPPER_PROGRAM_DATA);
+        assert_eq!(program_data_bump, WRAPPER_PROGRAM_DATA_BUMP);
+
         let (config, config_bump) = protocol_config();
         assert_eq!(config, PROTOCOL_CONFIG);
         assert_eq!(config_bump, PROTOCOL_CONFIG_BUMP);

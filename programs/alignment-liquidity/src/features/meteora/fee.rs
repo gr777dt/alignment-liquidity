@@ -1,6 +1,9 @@
 use anchor_lang::prelude::*;
 
-use crate::core::errors::AlignmentError;
+use crate::core::{
+    constants::{LEGACY_TOKEN_PROGRAM, WSOL_MINT},
+    errors::AlignmentError,
+};
 
 pub const BASE_TRADING_FEE_BPS: u64 = 25;
 pub const BASE_FEE_NUMERATOR: u64 = 2_500_000;
@@ -122,18 +125,42 @@ pub fn validate_frozen_pool(
     pool: &cp_amm::state::Pool,
     expected: FrozenPoolExpectations,
 ) -> Result<()> {
-    require!(
-        pool.token_a_mint == expected.base_mint
-            && pool.token_b_mint == expected.quote_mint
-            && pool.token_a_vault == expected.base_vault
-            && pool.token_b_vault == expected.quote_vault
-            && pool.creator == expected.creator,
-        AlignmentError::InvalidMeteoraPoolState
+    require_keys_neq!(
+        expected.base_mint,
+        WSOL_MINT,
+        AlignmentError::BaseMintIsWsol
+    );
+    require_keys_eq!(
+        expected.quote_mint,
+        WSOL_MINT,
+        AlignmentError::InvalidWsolMint
+    );
+    require_keys_eq!(
+        expected.quote_token_program,
+        LEGACY_TOKEN_PROGRAM,
+        AlignmentError::InvalidWsolTokenProgram
     );
     require!(
-        pool.token_a_flag == expected_token_program_flag(&expected.base_token_program)?
-            && pool.token_b_flag == expected_token_program_flag(&expected.quote_token_program)?,
+        pool.token_a_mint == expected.base_mint && pool.token_b_mint == WSOL_MINT,
+        AlignmentError::InvalidTokenOrientation
+    );
+    require!(
+        pool.token_a_vault == expected.base_vault && pool.creator == expected.creator,
         AlignmentError::InvalidMeteoraPoolState
+    );
+    require_keys_eq!(
+        pool.token_b_vault,
+        expected.quote_vault,
+        AlignmentError::InvalidWsolVault
+    );
+    require!(
+        pool.token_a_flag == expected_token_program_flag(&expected.base_token_program)?,
+        AlignmentError::InvalidMeteoraPoolState
+    );
+    require_eq!(
+        pool.token_b_flag,
+        TOKEN_PROGRAM_LEGACY_FLAG,
+        AlignmentError::InvalidTokenOrientation
     );
     require!(
         pool.collect_fee_mode == COLLECT_FEE_MODE_COMPOUNDING
@@ -206,6 +233,14 @@ pub fn validate_compounding_vault_balances(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anchor_lang::error::Error;
+
+    fn assert_anchor_error(result: Result<()>, expected_name: &str) {
+        match result.expect_err("validation must fail") {
+            Error::AnchorError(error) => assert_eq!(error.error_name, expected_name),
+            error => panic!("expected Anchor error {expected_name}, received {error:?}"),
+        }
+    }
 
     #[test]
     fn fixed_fee_is_exactly_twenty_five_basis_points() {
@@ -231,6 +266,32 @@ mod tests {
         assert!(!params.has_alpha_vault);
         assert!(params.pool_fees.dynamic_fee.is_none());
         assert_eq!(params.pool_fees.compounding_fee_bps, COMPOUNDING_FEE_BPS);
+    }
+
+    #[test]
+    fn reversed_base_wsol_pool_orientation_is_rejected() {
+        let base_mint = Pubkey::new_unique();
+        let pool = cp_amm::state::Pool {
+            token_a_mint: WSOL_MINT,
+            token_b_mint: base_mint,
+            ..Default::default()
+        };
+        let expected = FrozenPoolExpectations {
+            creator: Pubkey::new_unique(),
+            base_mint,
+            quote_mint: WSOL_MINT,
+            base_vault: Pubkey::new_unique(),
+            quote_vault: Pubkey::new_unique(),
+            base_token_program: anchor_spl::token::ID,
+            quote_token_program: LEGACY_TOKEN_PROGRAM,
+            activation_point_floor: 0,
+            activation_point_ceiling: u64::MAX,
+        };
+
+        assert_anchor_error(
+            validate_frozen_pool(&pool, expected),
+            "InvalidTokenOrientation",
+        );
     }
 
     #[test]

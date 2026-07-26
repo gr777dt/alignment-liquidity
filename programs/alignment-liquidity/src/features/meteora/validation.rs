@@ -8,12 +8,14 @@ use anchor_spl::{
     token_2022_extensions::spl_token_metadata_interface::state::TokenMetadata,
 };
 
-use crate::{core::errors::AlignmentError, features::launch::MintProfile};
-
-use super::{
-    mint::{inspect_mint, validate_stored_mint_profile, MintInspection},
-    pda,
+use crate::core::{
+    constants::{LEGACY_TOKEN_PROGRAM, WSOL_MINT},
+    errors::AlignmentError,
 };
+
+use super::pda;
+
+pub use super::mint::{revalidate_mint_and_badge, validate_mint_and_badge, validate_token_badge};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SourceSide {
@@ -87,75 +89,6 @@ pub fn validate_authority_reserve(
     Ok(())
 }
 
-/// Both badge accounts are always supplied to Meteora in fixed token-A/token-B
-/// remaining-account order. Their addresses are therefore canonical even when
-/// their data is not needed for a permissionless mint.
-pub fn validate_mint_and_badge(
-    mint_account: &AccountInfo<'_>,
-    token_program: &Pubkey,
-    badge_account: &AccountInfo<'_>,
-) -> Result<MintInspection> {
-    pda::validate_token_badge_address(badge_account.key, mint_account.key)?;
-    let inspection = inspect_mint(mint_account, token_program)?;
-    if inspection.requires_badge {
-        validate_token_badge(badge_account, mint_account.key)?;
-    }
-    Ok(inspection)
-}
-
-pub fn revalidate_mint_and_badge(
-    mint_account: &AccountInfo<'_>,
-    token_program: &Pubkey,
-    badge_account: &AccountInfo<'_>,
-    stored_decimals: u8,
-    stored_profile: MintProfile,
-) -> Result<MintInspection> {
-    let inspection = validate_mint_and_badge(mint_account, token_program, badge_account)?;
-    validate_stored_mint_profile(inspection, stored_decimals, stored_profile)?;
-    Ok(inspection)
-}
-
-pub fn validate_token_badge(badge_account: &AccountInfo<'_>, mint: &Pubkey) -> Result<()> {
-    pda::validate_token_badge_address(badge_account.key, mint)?;
-
-    if badge_account.lamports() == 0 || badge_account.data_is_empty() {
-        return err!(AlignmentError::MissingTokenBadge);
-    }
-    require_keys_eq!(
-        *badge_account.owner,
-        cp_amm::ID,
-        AlignmentError::InvalidTokenBadgeOwner
-    );
-
-    let data = badge_account
-        .try_borrow_data()
-        .map_err(|_| error!(AlignmentError::InvalidTokenBadgeData))?;
-    let discriminator = <cp_amm::state::TokenBadge as Discriminator>::DISCRIMINATOR;
-    let expected_len = discriminator.len() + cp_amm::state::TokenBadge::INIT_SPACE;
-    require_eq!(
-        data.len(),
-        expected_len,
-        AlignmentError::InvalidTokenBadgeData
-    );
-    require!(
-        data.starts_with(discriminator),
-        AlignmentError::InvalidTokenBadgeData
-    );
-
-    let mint_start = discriminator.len();
-    let mint_end = mint_start
-        .checked_add(32)
-        .ok_or_else(|| error!(AlignmentError::ArithmeticOverflow))?;
-    let stored_mint = Pubkey::try_from(&data[mint_start..mint_end])
-        .map_err(|_| error!(AlignmentError::InvalidTokenBadgeData))?;
-    require_keys_eq!(stored_mint, *mint, AlignmentError::InvalidTokenBadgeMint);
-    require!(
-        data[mint_end..].iter().all(|byte| *byte == 0),
-        AlignmentError::InvalidTokenBadgeData
-    );
-    Ok(())
-}
-
 pub fn validate_canonical_source_account(
     source_account: &AccountInfo<'_>,
     side: SourceSide,
@@ -163,6 +96,14 @@ pub fn validate_canonical_source_account(
     mint: &Pubkey,
     token_program: &Pubkey,
 ) -> Result<u64> {
+    if side == SourceSide::Quote {
+        require_keys_eq!(*mint, WSOL_MINT, AlignmentError::InvalidWsolMint);
+        require_keys_eq!(
+            *token_program,
+            LEGACY_TOKEN_PROGRAM,
+            AlignmentError::InvalidWsolTokenProgram
+        );
+    }
     let expected =
         get_associated_token_address_with_program_id(protocol_authority, mint, token_program);
     match side {
@@ -171,11 +112,13 @@ pub fn validate_canonical_source_account(
             expected,
             AlignmentError::InvalidBaseSourceAccount
         ),
-        SourceSide::Quote => require_keys_eq!(
-            source_account.key(),
-            expected,
-            AlignmentError::InvalidQuoteSourceAccount
-        ),
+        SourceSide::Quote => {
+            require_keys_eq!(
+                source_account.key(),
+                expected,
+                AlignmentError::InvalidWsolSourceAccount
+            )
+        }
     }
     require_keys_eq!(
         *source_account.owner,
@@ -195,6 +138,24 @@ pub fn validate_canonical_source_account(
         AlignmentError::InvalidSourceState
     );
     Ok(source.amount)
+}
+
+pub fn validate_wsol_vault(vault_account: &AccountInfo<'_>, pool: &Pubkey) -> Result<u64> {
+    pda::validate_wsol_vault_address(vault_account.key, pool)?;
+    require_keys_eq!(
+        *vault_account.owner,
+        LEGACY_TOKEN_PROGRAM,
+        AlignmentError::InvalidWsolVault
+    );
+    let vault = unpack_token_account(vault_account)
+        .map_err(|_| error!(AlignmentError::InvalidWsolVault))?;
+    require!(
+        vault.mint == WSOL_MINT
+            && vault.owner == pda::find_meteora_pool_authority().0
+            && vault.state == AccountState::Initialized,
+        AlignmentError::InvalidWsolVault
+    );
+    Ok(vault.amount)
 }
 
 pub fn validate_meteora_vault(

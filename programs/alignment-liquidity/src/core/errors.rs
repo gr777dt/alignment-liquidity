@@ -6,7 +6,7 @@ use anchor_lang::prelude::*;
 /// distinguish canonical-account failures from economic-limit failures.
 #[error_code]
 pub enum AlignmentError {
-    #[msg("The signer is not the configured protocol authority")]
+    #[msg("The signer is not the configured operational authority")]
     Unauthorized,
     #[msg("The protocol config version is unsupported")]
     InvalidConfigVersion,
@@ -132,4 +132,40 @@ pub enum AlignmentError {
     AccountReloadFailed,
     #[msg("A final Meteora state postcondition failed")]
     MeteoraPostconditionFailed,
+    #[msg("The supplied wrapper program account is invalid")]
+    InvalidWrapperProgram,
+    #[msg("The wrapper program is not owned by the upgradeable loader")]
+    InvalidWrapperProgramOwner,
+    #[msg("The wrapper program loader state is invalid")]
+    InvalidWrapperProgramState,
+    #[msg("The supplied wrapper ProgramData account is not canonical")]
+    InvalidWrapperProgramData,
+    #[msg("The wrapper ProgramData account is not owned by the upgradeable loader")]
+    InvalidProgramDataOwner,
+    #[msg("The wrapper ProgramData loader state is invalid")]
+    InvalidProgramDataState,
+    #[msg("The wrapper ProgramData has no upgrade authority")]
+    ImmutableWrapperProgram,
+    #[msg("The bootstrap signer is not the current wrapper upgrade authority")]
+    InvalidBootstrapAuthority,
+    #[msg("The operational authority must not be the default public key")]
+    InvalidOperationalAuthority,
+    #[msg("The supplied WSOL mint is not canonical")]
+    InvalidWsolMint,
+    #[msg("The supplied WSOL token program is not the legacy SPL Token program")]
+    InvalidWsolTokenProgram,
+    #[msg("The supplied WSOL mint decimals are not nine")]
+    InvalidWsolDecimals,
+    #[msg("The base mint must differ from canonical WSOL")]
+    BaseMintIsWsol,
+    #[msg("The pool token A/base and token B/WSOL orientation is invalid")]
+    InvalidTokenOrientation,
+    #[msg("The supplied WSOL source account is not the canonical protocol-authority ATA")]
+    InvalidWsolSourceAccount,
+    #[msg("The supplied Meteora WSOL vault is not canonical")]
+    InvalidWsolVault,
+    #[msg("The supplied Meteora WSOL badge sentinel is not canonical")]
+    InvalidWsolBadgeSentinel,
+    #[msg("The WSOL token account native state or backing is invalid")]
+    InvalidWsolNativeAccountState,
 }

@@ -1,164 +1,78 @@
-use anchor_lang::prelude::*;
-use anchor_spl::token_2022::spl_token_2022::{
-    extension::{self, BaseStateWithExtensions, ExtensionType, StateWithExtensions},
-    state::Mint,
+use anchor_lang::{prelude::*, Discriminator, Space};
+
+use crate::core::{errors::AlignmentError, mint::MintProfile};
+
+use super::pda;
+
+pub use crate::core::mint::{
+    inspect_mint, validate_profile_program, validate_stored_mint_profile, MintInspection,
 };
 
-use crate::{
-    core::errors::AlignmentError,
-    features::launch::{MintProfile, TokenProgramKind},
-};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct MintInspection {
-    pub token_program: Pubkey,
-    pub decimals: u8,
-    pub extension_flags: u64,
-    pub requires_badge: bool,
-    pub has_non_disabled_transfer_hook: bool,
-}
-
-impl MintInspection {
-    pub fn profile(self) -> MintProfile {
-        if self.token_program == anchor_spl::token::ID {
-            MintProfile::legacy()
-        } else {
-            MintProfile::token_2022(self.extension_flags, self.requires_badge)
-        }
-    }
-}
-
-fn extension_flag(extension: ExtensionType) -> Result<u64> {
-    let discriminant = u16::from(extension);
-    1u64.checked_shl(u32::from(discriminant))
-        .ok_or_else(|| error!(AlignmentError::ArithmeticOverflow))
-}
-
-fn is_permissionless_extension(extension: ExtensionType) -> bool {
-    matches!(
-        extension,
-        ExtensionType::TransferFeeConfig
-            | ExtensionType::MetadataPointer
-            | ExtensionType::TokenMetadata
-    )
-}
-
-/// Applies the exact mint rules from the pinned
-/// `programs/cp-amm/src/utils/token.rs`.
-///
-/// Badge accounts are deliberately not read here. The returned
-/// `requires_badge` bit tells the caller whether the canonical badge must be
-/// validated before the profile can be accepted.
-pub fn inspect_mint(
+/// Validates and captures a mint profile together with its exact canonical
+/// Meteora badge boundary. Permissionless mints still supply the canonical
+/// address, while badge-required profiles validate the complete badge data.
+pub fn validate_mint_and_badge(
     mint_account: &AccountInfo<'_>,
-    supplied_token_program: &Pubkey,
+    token_program: &Pubkey,
+    badge_account: &AccountInfo<'_>,
 ) -> Result<MintInspection> {
-    require!(
-        *supplied_token_program == anchor_spl::token::ID
-            || *supplied_token_program == anchor_spl::token_2022::ID,
-        AlignmentError::InvalidTokenProgram
-    );
-    require!(
-        *mint_account.owner == anchor_spl::token::ID
-            || *mint_account.owner == anchor_spl::token_2022::ID,
-        AlignmentError::InvalidMintOwner
-    );
-    require_keys_eq!(
-        *mint_account.owner,
-        *supplied_token_program,
-        AlignmentError::InvalidMintOwner
-    );
-
-    let mint_data = mint_account
-        .try_borrow_data()
-        .map_err(|_| error!(AlignmentError::InvalidMintData))?;
-    let mint = StateWithExtensions::<Mint>::unpack(&mint_data)
-        .map_err(|_| error!(AlignmentError::InvalidMintData))?;
-    require!(mint.base.is_initialized, AlignmentError::InvalidMintData);
-
-    if *supplied_token_program == anchor_spl::token::ID {
-        return Ok(MintInspection {
-            token_program: *supplied_token_program,
-            decimals: mint.base.decimals,
-            extension_flags: 0,
-            requires_badge: false,
-            has_non_disabled_transfer_hook: false,
-        });
+    pda::validate_token_badge_address(badge_account.key, mint_account.key)?;
+    let inspection = inspect_mint(mint_account, token_program)?;
+    if inspection.requires_badge {
+        validate_token_badge(badge_account, mint_account.key)?;
     }
-
-    require!(
-        !anchor_spl::token_2022::spl_token_2022::native_mint::check_id(mint_account.key),
-        AlignmentError::NativeMintUnsupported
-    );
-
-    let extensions = mint
-        .get_extension_types()
-        .map_err(|_| error!(AlignmentError::InvalidMintData))?;
-    let mut extension_flags = 0u64;
-    let mut requires_badge = false;
-    let mut has_non_disabled_transfer_hook = false;
-
-    for extension_type in extensions {
-        extension_flags = extension_flags
-            .checked_add(extension_flag(extension_type)?)
-            .ok_or_else(|| error!(AlignmentError::ArithmeticOverflow))?;
-
-        if is_permissionless_extension(extension_type) {
-            continue;
-        }
-
-        if extension_type == ExtensionType::TransferHook {
-            let transfer_hook = mint
-                .get_extension::<extension::transfer_hook::TransferHook>()
-                .map_err(|_| error!(AlignmentError::InvalidMintData))?;
-            let program_id = Option::<Pubkey>::from(transfer_hook.program_id);
-            let authority = Option::<Pubkey>::from(transfer_hook.authority);
-            if program_id.is_none() && authority.is_none() {
-                continue;
-            }
-            has_non_disabled_transfer_hook = true;
-        }
-
-        requires_badge = true;
-    }
-
-    Ok(MintInspection {
-        token_program: *supplied_token_program,
-        decimals: mint.base.decimals,
-        extension_flags,
-        requires_badge,
-        has_non_disabled_transfer_hook,
-    })
+    Ok(inspection)
 }
 
-pub fn validate_stored_mint_profile(
-    inspection: MintInspection,
+pub fn revalidate_mint_and_badge(
+    mint_account: &AccountInfo<'_>,
+    token_program: &Pubkey,
+    badge_account: &AccountInfo<'_>,
     stored_decimals: u8,
     stored_profile: MintProfile,
-) -> Result<()> {
-    require_eq!(
-        inspection.decimals,
-        stored_decimals,
-        AlignmentError::MintDecimalsChanged
-    );
-    require!(
-        inspection.profile() == stored_profile,
-        AlignmentError::MintProfileChanged
-    );
-    Ok(())
+) -> Result<MintInspection> {
+    let inspection = validate_mint_and_badge(mint_account, token_program, badge_account)?;
+    validate_stored_mint_profile(inspection, stored_decimals, stored_profile)?;
+    Ok(inspection)
 }
 
-pub fn validate_profile_program(profile: MintProfile, token_program: &Pubkey) -> Result<()> {
-    let expected_kind = if *token_program == anchor_spl::token::ID {
-        TokenProgramKind::Legacy
-    } else if *token_program == anchor_spl::token_2022::ID {
-        TokenProgramKind::Token2022
-    } else {
-        return err!(AlignmentError::InvalidTokenProgram);
-    };
+pub fn validate_token_badge(badge_account: &AccountInfo<'_>, mint: &Pubkey) -> Result<()> {
+    pda::validate_token_badge_address(badge_account.key, mint)?;
+
+    if badge_account.lamports() == 0 || badge_account.data_is_empty() {
+        return err!(AlignmentError::MissingTokenBadge);
+    }
+    require_keys_eq!(
+        *badge_account.owner,
+        cp_amm::ID,
+        AlignmentError::InvalidTokenBadgeOwner
+    );
+
+    let data = badge_account
+        .try_borrow_data()
+        .map_err(|_| error!(AlignmentError::InvalidTokenBadgeData))?;
+    let discriminator = <cp_amm::state::TokenBadge as Discriminator>::DISCRIMINATOR;
+    let expected_len = discriminator.len() + cp_amm::state::TokenBadge::INIT_SPACE;
+    require_eq!(
+        data.len(),
+        expected_len,
+        AlignmentError::InvalidTokenBadgeData
+    );
     require!(
-        profile.token_program_kind == expected_kind,
-        AlignmentError::MintProfileChanged
+        data.starts_with(discriminator),
+        AlignmentError::InvalidTokenBadgeData
+    );
+
+    let mint_start = discriminator.len();
+    let mint_end = mint_start
+        .checked_add(32)
+        .ok_or_else(|| error!(AlignmentError::ArithmeticOverflow))?;
+    let stored_mint = Pubkey::try_from(&data[mint_start..mint_end])
+        .map_err(|_| error!(AlignmentError::InvalidTokenBadgeData))?;
+    require_keys_eq!(stored_mint, *mint, AlignmentError::InvalidTokenBadgeMint);
+    require!(
+        data[mint_end..].iter().all(|byte| *byte == 0),
+        AlignmentError::InvalidTokenBadgeData
     );
     Ok(())
 }
@@ -166,31 +80,51 @@ pub fn validate_profile_program(profile: MintProfile, token_program: &Pubkey) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anchor_lang::solana_program::{program_option::COption, program_pack::Pack};
+    use anchor_spl::token::spl_token::state::Mint as LegacyMint;
 
     #[test]
-    fn only_the_pinned_permissionless_extensions_are_accepted() {
-        assert!(is_permissionless_extension(
-            ExtensionType::TransferFeeConfig
-        ));
-        assert!(is_permissionless_extension(ExtensionType::MetadataPointer));
-        assert!(is_permissionless_extension(ExtensionType::TokenMetadata));
-        assert!(!is_permissionless_extension(
-            ExtensionType::MintCloseAuthority
-        ));
-        assert!(!is_permissionless_extension(
-            ExtensionType::PermanentDelegate
-        ));
-    }
+    fn registration_captures_legacy_profile_through_canonical_base_badge_address() {
+        let mint_key = Pubkey::new_unique();
+        let mut mint_lamports = 1;
+        let mut mint_data = vec![0_u8; LegacyMint::LEN];
+        LegacyMint::pack(
+            LegacyMint {
+                mint_authority: COption::None,
+                supply: 0,
+                decimals: 6,
+                is_initialized: true,
+                freeze_authority: COption::None,
+            },
+            &mut mint_data,
+        )
+        .unwrap();
+        let mint_account = AccountInfo::new(
+            &mint_key,
+            false,
+            false,
+            &mut mint_lamports,
+            &mut mint_data,
+            &anchor_spl::token::ID,
+            false,
+        );
 
-    #[test]
-    fn extension_flags_are_discriminant_stable() {
-        assert_eq!(
-            extension_flag(ExtensionType::TransferFeeConfig).unwrap(),
-            1 << u16::from(ExtensionType::TransferFeeConfig)
+        let (badge_key, _) = pda::find_meteora_token_badge(&mint_key);
+        let mut badge_lamports = 0;
+        let mut badge_data = [];
+        let badge_account = AccountInfo::new(
+            &badge_key,
+            false,
+            false,
+            &mut badge_lamports,
+            &mut badge_data,
+            &system_program::ID,
+            false,
         );
-        assert_ne!(
-            extension_flag(ExtensionType::MetadataPointer).unwrap(),
-            extension_flag(ExtensionType::TokenMetadata).unwrap()
-        );
+
+        let inspection =
+            validate_mint_and_badge(&mint_account, &anchor_spl::token::ID, &badge_account).unwrap();
+        assert_eq!(inspection.decimals, 6);
+        assert_eq!(inspection.profile(), MintProfile::legacy());
     }
 }

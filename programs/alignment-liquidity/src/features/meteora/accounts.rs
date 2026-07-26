@@ -6,12 +6,13 @@ use anchor_spl::{
 
 use crate::{
     core::{
+        constants::{LEGACY_TOKEN_PROGRAM, WSOL_DECIMALS, WSOL_MINT},
         errors::AlignmentError,
         seeds::{CONFIG_SEED, LAUNCH_SEED},
     },
     features::{
         config::{ProtocolConfig, CONFIG_VERSION},
-        launch::{Launch, LAUNCH_VERSION},
+        launch::{Launch, MintProfile, LAUNCH_VERSION},
     },
 };
 
@@ -27,12 +28,12 @@ pub struct InitializeMeteoraCompoundingPool<'info> {
     #[account(
         seeds = [CONFIG_SEED],
         bump = config.config_bump,
-        has_one = authority @ AlignmentError::Unauthorized,
+        has_one = operational_authority @ AlignmentError::Unauthorized,
         constraint = config.version == CONFIG_VERSION
             @ AlignmentError::InvalidConfigVersion,
     )]
     pub config: Account<'info, ProtocolConfig>,
-    pub authority: Signer<'info>,
+    pub operational_authority: Signer<'info>,
     #[account(
         mut,
         seeds = [LAUNCH_SEED, base_mint.key().as_ref()],
@@ -43,21 +44,41 @@ pub struct InitializeMeteoraCompoundingPool<'info> {
             @ AlignmentError::InvalidLaunch,
         constraint = launch.base_mint == base_mint.key()
             @ AlignmentError::InvalidLaunch,
-        constraint = launch.quote_mint == quote_mint.key()
-            @ AlignmentError::InvalidLaunch,
+        constraint = launch.base_mint != WSOL_MINT
+            @ AlignmentError::BaseMintIsWsol,
+        constraint = launch.quote_mint == WSOL_MINT
+            @ AlignmentError::InvalidWsolMint,
         constraint = launch.base_token_program == base_token_program.key()
             @ AlignmentError::InvalidBaseTokenProgram,
-        constraint = launch.quote_token_program == quote_token_program.key()
-            @ AlignmentError::InvalidQuoteTokenProgram,
+        constraint = launch.quote_token_program == LEGACY_TOKEN_PROGRAM
+            @ AlignmentError::InvalidWsolTokenProgram,
+        constraint = launch.quote_decimals == WSOL_DECIMALS
+            @ AlignmentError::InvalidWsolDecimals,
+        constraint = launch.quote_mint_profile == MintProfile::legacy()
+            @ AlignmentError::MintProfileChanged,
     )]
     pub launch: Account<'info, Launch>,
+    #[account(
+        constraint = base_mint.key() != WSOL_MINT
+            @ AlignmentError::BaseMintIsWsol,
+    )]
     pub base_mint: Box<InterfaceAccount<'info, Mint>>,
+    #[account(
+        address = WSOL_MINT @ AlignmentError::InvalidWsolMint,
+        constraint = *quote_mint.to_account_info().owner == LEGACY_TOKEN_PROGRAM
+            @ AlignmentError::InvalidWsolTokenProgram,
+        constraint = quote_mint.decimals == WSOL_DECIMALS
+            @ AlignmentError::InvalidWsolDecimals,
+    )]
     pub quote_mint: Box<InterfaceAccount<'info, Mint>>,
     #[account(mut)]
     pub base_source: Box<InterfaceAccount<'info, TokenAccount>>,
     #[account(mut)]
     pub quote_source: Box<InterfaceAccount<'info, TokenAccount>>,
     pub base_token_program: Interface<'info, TokenInterface>,
+    #[account(
+        address = LEGACY_TOKEN_PROGRAM @ AlignmentError::InvalidWsolTokenProgram,
+    )]
     pub quote_token_program: Interface<'info, TokenInterface>,
     /// CHECK: A System-owned, zero-data signing PDA. The handler validates its
     /// address, owner, data length, executable flag, bump, and SOL reserve.
@@ -108,12 +129,12 @@ pub struct AddAndLockMeteoraLiquidity<'info> {
     #[account(
         seeds = [CONFIG_SEED],
         bump = config.config_bump,
-        has_one = authority @ AlignmentError::Unauthorized,
+        has_one = operational_authority @ AlignmentError::Unauthorized,
         constraint = config.version == CONFIG_VERSION
             @ AlignmentError::InvalidConfigVersion,
     )]
     pub config: Account<'info, ProtocolConfig>,
-    pub authority: Signer<'info>,
+    pub operational_authority: Signer<'info>,
     #[account(
         mut,
         seeds = [LAUNCH_SEED, base_mint.key().as_ref()],
@@ -124,21 +145,41 @@ pub struct AddAndLockMeteoraLiquidity<'info> {
             @ AlignmentError::InvalidLaunch,
         constraint = launch.base_mint == base_mint.key()
             @ AlignmentError::InvalidLaunch,
-        constraint = launch.quote_mint == quote_mint.key()
-            @ AlignmentError::InvalidLaunch,
+        constraint = launch.base_mint != WSOL_MINT
+            @ AlignmentError::BaseMintIsWsol,
+        constraint = launch.quote_mint == WSOL_MINT
+            @ AlignmentError::InvalidWsolMint,
         constraint = launch.base_token_program == base_token_program.key()
             @ AlignmentError::InvalidBaseTokenProgram,
-        constraint = launch.quote_token_program == quote_token_program.key()
-            @ AlignmentError::InvalidQuoteTokenProgram,
+        constraint = launch.quote_token_program == LEGACY_TOKEN_PROGRAM
+            @ AlignmentError::InvalidWsolTokenProgram,
+        constraint = launch.quote_decimals == WSOL_DECIMALS
+            @ AlignmentError::InvalidWsolDecimals,
+        constraint = launch.quote_mint_profile == MintProfile::legacy()
+            @ AlignmentError::MintProfileChanged,
     )]
     pub launch: Account<'info, Launch>,
+    #[account(
+        constraint = base_mint.key() != WSOL_MINT
+            @ AlignmentError::BaseMintIsWsol,
+    )]
     pub base_mint: Box<InterfaceAccount<'info, Mint>>,
+    #[account(
+        address = WSOL_MINT @ AlignmentError::InvalidWsolMint,
+        constraint = *quote_mint.to_account_info().owner == LEGACY_TOKEN_PROGRAM
+            @ AlignmentError::InvalidWsolTokenProgram,
+        constraint = quote_mint.decimals == WSOL_DECIMALS
+            @ AlignmentError::InvalidWsolDecimals,
+    )]
     pub quote_mint: Box<InterfaceAccount<'info, Mint>>,
     #[account(mut)]
     pub base_source: Box<InterfaceAccount<'info, TokenAccount>>,
     #[account(mut)]
     pub quote_source: Box<InterfaceAccount<'info, TokenAccount>>,
     pub base_token_program: Interface<'info, TokenInterface>,
+    #[account(
+        address = LEGACY_TOKEN_PROGRAM @ AlignmentError::InvalidWsolTokenProgram,
+    )]
     pub quote_token_program: Interface<'info, TokenInterface>,
     /// CHECK: Canonical System-owned signing PDA; fully validated by handler.
     pub protocol_authority: UncheckedAccount<'info>,

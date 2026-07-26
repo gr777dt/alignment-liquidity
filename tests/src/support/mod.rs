@@ -3,6 +3,7 @@
 pub mod assertions;
 pub mod constants;
 pub mod fixtures;
+pub mod instruction;
 pub mod pda;
 pub mod rpc;
 pub mod token;

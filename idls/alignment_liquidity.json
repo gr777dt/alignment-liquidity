@@ -1,0 +1,1255 @@
+{
+  "address": "EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv",
+  "metadata": {
+    "name": "alignment_liquidity",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Canonical protocol-owned liquidity integration for Meteora DAMM v2"
+  },
+  "instructions": [
+    {
+      "name": "add_and_lock_meteora_liquidity",
+      "discriminator": [
+        66,
+        155,
+        60,
+        40,
+        177,
+        51,
+        185,
+        203
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "operational_authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "launch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  97,
+                  117,
+                  110,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "base_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "base_mint"
+        },
+        {
+          "name": "quote_mint",
+          "address": "So11111111111111111111111111111111111111112"
+        },
+        {
+          "name": "base_source",
+          "writable": true
+        },
+        {
+          "name": "quote_source",
+          "writable": true
+        },
+        {
+          "name": "base_token_program"
+        },
+        {
+          "name": "quote_token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "protocol_authority"
+        },
+        {
+          "name": "meteora_program",
+          "address": "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG"
+        },
+        {
+          "name": "meteora_pool",
+          "docs": [
+            "frozen state are validated by the handler."
+          ],
+          "writable": true
+        },
+        {
+          "name": "meteora_position",
+          "writable": true
+        },
+        {
+          "name": "position_nft_mint"
+        },
+        {
+          "name": "position_nft_account",
+          "writable": true
+        },
+        {
+          "name": "base_vault",
+          "writable": true
+        },
+        {
+          "name": "quote_vault",
+          "writable": true
+        },
+        {
+          "name": "base_badge"
+        },
+        {
+          "name": "quote_badge"
+        },
+        {
+          "name": "meteora_event_authority"
+        }
+      ],
+      "args": [
+        {
+          "name": "liquidity_delta",
+          "type": "u128"
+        },
+        {
+          "name": "max_base_debit",
+          "type": "u64"
+        },
+        {
+          "name": "max_quote_debit",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "initialize_config",
+      "discriminator": [
+        208,
+        127,
+        21,
+        1,
+        194,
+        190,
+        196,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "protocol_authority",
+          "docs": [
+            "canonical address, owner, data length, and executable flag are all",
+            "constrained here."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  116,
+                  111,
+                  99,
+                  111,
+                  108,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              }
+            ]
+          }
+        },
+        {
+          "name": "bootstrap_authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "wrapper_program",
+          "docs": [
+            "the upgradeable loader, and its serialized Program state."
+          ],
+          "address": "EqEyjzqyXPzQDNtj1sJWQKzw1jqy9VyazXqJS8DineBv"
+        },
+        {
+          "name": "wrapper_program_data",
+          "docs": [
+            "current upgrade authority are validated explicitly."
+          ]
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "min_authority_reserve_lamports",
+          "type": "u64"
+        },
+        {
+          "name": "operational_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "initialize_launch",
+      "discriminator": [
+        90,
+        201,
+        220,
+        142,
+        112,
+        253,
+        100,
+        13
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "operational_authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "base_mint"
+        },
+        {
+          "name": "quote_mint",
+          "address": "So11111111111111111111111111111111111111112"
+        },
+        {
+          "name": "base_token_program"
+        },
+        {
+          "name": "quote_token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "base_badge",
+          "docs": [
+            "owner, discriminator, embedded base mint, and padding when required by",
+            "the captured base profile."
+          ]
+        },
+        {
+          "name": "launch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  97,
+                  117,
+                  110,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "base_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "initialize_meteora_compounding_pool",
+      "discriminator": [
+        166,
+        122,
+        222,
+        96,
+        1,
+        171,
+        206,
+        125
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "operational_authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "launch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  97,
+                  117,
+                  110,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "base_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "base_mint"
+        },
+        {
+          "name": "quote_mint",
+          "address": "So11111111111111111111111111111111111111112"
+        },
+        {
+          "name": "base_source",
+          "writable": true
+        },
+        {
+          "name": "quote_source",
+          "writable": true
+        },
+        {
+          "name": "base_token_program"
+        },
+        {
+          "name": "quote_token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "protocol_authority",
+          "docs": [
+            "address, owner, data length, executable flag, bump, and SOL reserve."
+          ],
+          "writable": true
+        },
+        {
+          "name": "meteora_program",
+          "docs": [
+            "the handler before CPI."
+          ],
+          "address": "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG"
+        },
+        {
+          "name": "meteora_pool_authority"
+        },
+        {
+          "name": "meteora_pool",
+          "docs": [
+            "deserialized after the initializer CPI."
+          ],
+          "writable": true
+        },
+        {
+          "name": "position_nft_mint",
+          "docs": [
+            "CPI and initialized by Meteora as a Token-2022 mint."
+          ],
+          "writable": true
+        },
+        {
+          "name": "position_nft_account",
+          "writable": true
+        },
+        {
+          "name": "meteora_position",
+          "writable": true
+        },
+        {
+          "name": "base_vault",
+          "writable": true
+        },
+        {
+          "name": "quote_vault",
+          "writable": true
+        },
+        {
+          "name": "base_badge",
+          "docs": [
+            "mint is permissionless, and is fully validated when required."
+          ]
+        },
+        {
+          "name": "quote_badge",
+          "docs": [
+            "mint is permissionless, and is fully validated when required."
+          ]
+        },
+        {
+          "name": "meteora_event_authority"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "init_sqrt_price",
+          "type": "u128"
+        },
+        {
+          "name": "initial_liquidity",
+          "type": "u128"
+        },
+        {
+          "name": "max_base_debit",
+          "type": "u64"
+        },
+        {
+          "name": "max_quote_debit",
+          "type": "u64"
+        },
+        {
+          "name": "max_rent_debit_lamports",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Launch",
+      "discriminator": [
+        144,
+        51,
+        51,
+        163,
+        206,
+        85,
+        213,
+        38
+      ]
+    },
+    {
+      "name": "ProtocolConfig",
+      "discriminator": [
+        207,
+        91,
+        250,
+        28,
+        152,
+        179,
+        215,
+        209
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "MeteoraLiquidityAddedAndLocked",
+      "discriminator": [
+        158,
+        47,
+        250,
+        135,
+        122,
+        240,
+        154,
+        32
+      ]
+    },
+    {
+      "name": "MeteoraPoolInitialized",
+      "discriminator": [
+        136,
+        17,
+        87,
+        85,
+        189,
+        169,
+        54,
+        20
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Unauthorized",
+      "msg": "The signer is not the configured operational authority"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidConfigVersion",
+      "msg": "The protocol config version is unsupported"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidLaunchVersion",
+      "msg": "The launch version is unsupported"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidConfig",
+      "msg": "The supplied protocol config is not canonical"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidLaunch",
+      "msg": "The supplied launch account is not canonical"
+    },
+    {
+      "code": 6005,
+      "name": "LaunchNotUninitialized",
+      "msg": "The launch must be uninitialized for this operation"
+    },
+    {
+      "code": 6006,
+      "name": "LaunchNotActive",
+      "msg": "The launch must be active for this operation"
+    },
+    {
+      "code": 6007,
+      "name": "LaunchAlreadyActive",
+      "msg": "The launch is already active"
+    },
+    {
+      "code": 6008,
+      "name": "LaunchNotReady",
+      "msg": "The launch is missing verified state required for activation"
+    },
+    {
+      "code": 6009,
+      "name": "MintsMustDiffer",
+      "msg": "Base and quote mints must be distinct"
+    },
+    {
+      "code": 6010,
+      "name": "InvalidBaseTokenProgram",
+      "msg": "The base mint is not owned by its supplied token program"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidQuoteTokenProgram",
+      "msg": "The quote mint is not owned by its supplied token program"
+    },
+    {
+      "code": 6012,
+      "name": "InvalidMintOwner",
+      "msg": "The mint owner is neither the SPL Token program nor Token-2022"
+    },
+    {
+      "code": 6013,
+      "name": "InvalidMintData",
+      "msg": "The mint account data is malformed or the mint is uninitialized"
+    },
+    {
+      "code": 6014,
+      "name": "InvalidTokenProgram",
+      "msg": "The supplied token program is neither SPL Token nor Token-2022"
+    },
+    {
+      "code": 6015,
+      "name": "NativeMintUnsupported",
+      "msg": "The Token-2022 native mint is not supported"
+    },
+    {
+      "code": 6016,
+      "name": "MintDecimalsChanged",
+      "msg": "The mint decimals no longer match the validated launch state"
+    },
+    {
+      "code": 6017,
+      "name": "MintProfileChanged",
+      "msg": "The mint extension profile no longer matches the validated launch state"
+    },
+    {
+      "code": 6018,
+      "name": "UnsupportedMintExtensions",
+      "msg": "The Token-2022 mint extension profile is unsupported without a badge"
+    },
+    {
+      "code": 6019,
+      "name": "TransferHookNotDisabled",
+      "msg": "The TransferHook extension is not completely disabled"
+    },
+    {
+      "code": 6020,
+      "name": "MissingTokenBadge",
+      "msg": "A required canonical Meteora token badge is missing"
+    },
+    {
+      "code": 6021,
+      "name": "InvalidTokenBadgeAddress",
+      "msg": "The supplied Meteora token badge address is not canonical"
+    },
+    {
+      "code": 6022,
+      "name": "InvalidTokenBadgeOwner",
+      "msg": "The Meteora token badge is owned by the wrong program"
+    },
+    {
+      "code": 6023,
+      "name": "InvalidTokenBadgeData",
+      "msg": "The Meteora token badge data is invalid"
+    },
+    {
+      "code": 6024,
+      "name": "InvalidTokenBadgeMint",
+      "msg": "The Meteora token badge names a different mint"
+    },
+    {
+      "code": 6025,
+      "name": "InvalidProtocolAuthority",
+      "msg": "The protocol-authority PDA address or bump is invalid"
+    },
+    {
+      "code": 6026,
+      "name": "InvalidProtocolAuthorityOwner",
+      "msg": "The protocol-authority PDA must be System Program-owned"
+    },
+    {
+      "code": 6027,
+      "name": "ProtocolAuthorityHasData",
+      "msg": "The protocol-authority PDA must have zero data"
+    },
+    {
+      "code": 6028,
+      "name": "ProtocolAuthorityExecutable",
+      "msg": "The protocol-authority PDA must not be executable"
+    },
+    {
+      "code": 6029,
+      "name": "InsufficientAuthorityLamports",
+      "msg": "The protocol authority cannot cover the requested rent debit and reserve"
+    },
+    {
+      "code": 6030,
+      "name": "AuthorityReserveViolated",
+      "msg": "The protocol authority fell below its configured lamport reserve"
+    },
+    {
+      "code": 6031,
+      "name": "RentDebitExceeded",
+      "msg": "The measured authority rent debit exceeded the caller limit"
+    },
+    {
+      "code": 6032,
+      "name": "InvalidBaseSourceAccount",
+      "msg": "The supplied base source account is not the canonical protocol-authority ATA"
+    },
+    {
+      "code": 6033,
+      "name": "InvalidQuoteSourceAccount",
+      "msg": "The supplied quote source account is not the canonical protocol-authority ATA"
+    },
+    {
+      "code": 6034,
+      "name": "InvalidSourceTokenProgram",
+      "msg": "A source token account is owned by the wrong token program"
+    },
+    {
+      "code": 6035,
+      "name": "InvalidSourceMint",
+      "msg": "A source token account names the wrong mint"
+    },
+    {
+      "code": 6036,
+      "name": "InvalidSourceAuthority",
+      "msg": "A source token account has the wrong authority"
+    },
+    {
+      "code": 6037,
+      "name": "InvalidSourceState",
+      "msg": "A source token account is not initialized and usable"
+    },
+    {
+      "code": 6038,
+      "name": "InvalidMeteoraProgram",
+      "msg": "The supplied Meteora program ID is invalid"
+    },
+    {
+      "code": 6039,
+      "name": "InvalidMeteoraPoolAuthority",
+      "msg": "The supplied Meteora pool authority is not canonical"
+    },
+    {
+      "code": 6040,
+      "name": "InvalidMeteoraEventAuthority",
+      "msg": "The supplied Meteora event authority is not canonical"
+    },
+    {
+      "code": 6041,
+      "name": "InvalidMeteoraPool",
+      "msg": "The supplied Meteora customizable pool is not canonical"
+    },
+    {
+      "code": 6042,
+      "name": "MeteoraPoolAlreadyInitialized",
+      "msg": "The canonical Meteora pool is already initialized"
+    },
+    {
+      "code": 6043,
+      "name": "InvalidMeteoraPosition",
+      "msg": "The supplied Meteora position is not canonical"
+    },
+    {
+      "code": 6044,
+      "name": "InvalidPositionPool",
+      "msg": "The position belongs to a different Meteora pool"
+    },
+    {
+      "code": 6045,
+      "name": "InvalidPositionNftMint",
+      "msg": "The supplied position-NFT mint is not canonical"
+    },
+    {
+      "code": 6046,
+      "name": "InvalidPositionNftAccount",
+      "msg": "The supplied position-NFT token account is not canonical"
+    },
+    {
+      "code": 6047,
+      "name": "InvalidPositionNftOwner",
+      "msg": "The position-NFT token account is not owned by the protocol authority"
+    },
+    {
+      "code": 6048,
+      "name": "InvalidMeteoraVault",
+      "msg": "A supplied Meteora token vault is not canonical"
+    },
+    {
+      "code": 6049,
+      "name": "InvalidPoolFeeConfiguration",
+      "msg": "The Meteora pool fee configuration does not match the frozen configuration"
+    },
+    {
+      "code": 6050,
+      "name": "InvalidPoolActivationConfiguration",
+      "msg": "The Meteora pool activation configuration does not match the frozen configuration"
+    },
+    {
+      "code": 6051,
+      "name": "InvalidPoolAlphaVaultConfiguration",
+      "msg": "The Meteora pool alpha-vault configuration must be disabled"
+    },
+    {
+      "code": 6052,
+      "name": "InvalidMeteoraPoolState",
+      "msg": "The Meteora pool state violates a required invariant"
+    },
+    {
+      "code": 6053,
+      "name": "InvalidLiquidityAmount",
+      "msg": "Liquidity must be greater than zero"
+    },
+    {
+      "code": 6054,
+      "name": "LiquidityDoesNotExceedDeadLiquidity",
+      "msg": "Initial Compounding liquidity must exceed Meteora dead liquidity"
+    },
+    {
+      "code": 6055,
+      "name": "BaseDebitExceeded",
+      "msg": "The measured base-token debit exceeded the caller limit"
+    },
+    {
+      "code": 6056,
+      "name": "QuoteDebitExceeded",
+      "msg": "The measured quote-token debit exceeded the caller limit"
+    },
+    {
+      "code": 6057,
+      "name": "BalanceDebitUnderflow",
+      "msg": "A balance increased where a debit was required"
+    },
+    {
+      "code": 6058,
+      "name": "ArithmeticOverflow",
+      "msg": "Checked arithmetic overflowed"
+    },
+    {
+      "code": 6059,
+      "name": "PermanentLockMismatch",
+      "msg": "The observed permanently locked liquidity delta is incorrect"
+    },
+    {
+      "code": 6060,
+      "name": "UnlockedLiquidityRemains",
+      "msg": "Unlocked position liquidity remains after permanent locking"
+    },
+    {
+      "code": 6061,
+      "name": "AccountReloadFailed",
+      "msg": "An account could not be reloaded after a Meteora CPI"
+    },
+    {
+      "code": 6062,
+      "name": "MeteoraPostconditionFailed",
+      "msg": "A final Meteora state postcondition failed"
+    },
+    {
+      "code": 6063,
+      "name": "InvalidWrapperProgram",
+      "msg": "The supplied wrapper program account is invalid"
+    },
+    {
+      "code": 6064,
+      "name": "InvalidWrapperProgramOwner",
+      "msg": "The wrapper program is not owned by the upgradeable loader"
+    },
+    {
+      "code": 6065,
+      "name": "InvalidWrapperProgramState",
+      "msg": "The wrapper program loader state is invalid"
+    },
+    {
+      "code": 6066,
+      "name": "InvalidWrapperProgramData",
+      "msg": "The supplied wrapper ProgramData account is not canonical"
+    },
+    {
+      "code": 6067,
+      "name": "InvalidProgramDataOwner",
+      "msg": "The wrapper ProgramData account is not owned by the upgradeable loader"
+    },
+    {
+      "code": 6068,
+      "name": "InvalidProgramDataState",
+      "msg": "The wrapper ProgramData loader state is invalid"
+    },
+    {
+      "code": 6069,
+      "name": "ImmutableWrapperProgram",
+      "msg": "The wrapper ProgramData has no upgrade authority"
+    },
+    {
+      "code": 6070,
+      "name": "InvalidBootstrapAuthority",
+      "msg": "The bootstrap signer is not the current wrapper upgrade authority"
+    },
+    {
+      "code": 6071,
+      "name": "InvalidOperationalAuthority",
+      "msg": "The operational authority must not be the default public key"
+    },
+    {
+      "code": 6072,
+      "name": "InvalidWsolMint",
+      "msg": "The supplied WSOL mint is not canonical"
+    },
+    {
+      "code": 6073,
+      "name": "InvalidWsolTokenProgram",
+      "msg": "The supplied WSOL token program is not the legacy SPL Token program"
+    },
+    {
+      "code": 6074,
+      "name": "InvalidWsolDecimals",
+      "msg": "The supplied WSOL mint decimals are not nine"
+    },
+    {
+      "code": 6075,
+      "name": "BaseMintIsWsol",
+      "msg": "The base mint must differ from canonical WSOL"
+    },
+    {
+      "code": 6076,
+      "name": "InvalidTokenOrientation",
+      "msg": "The pool token A/base and token B/WSOL orientation is invalid"
+    },
+    {
+      "code": 6077,
+      "name": "InvalidWsolSourceAccount",
+      "msg": "The supplied WSOL source account is not the canonical protocol-authority ATA"
+    },
+    {
+      "code": 6078,
+      "name": "InvalidWsolVault",
+      "msg": "The supplied Meteora WSOL vault is not canonical"
+    },
+    {
+      "code": 6079,
+      "name": "InvalidWsolBadgeSentinel",
+      "msg": "The supplied Meteora WSOL badge sentinel is not canonical"
+    },
+    {
+      "code": 6080,
+      "name": "InvalidWsolNativeAccountState",
+      "msg": "The WSOL token account native state or backing is invalid"
+    }
+  ],
+  "types": [
+    {
+      "name": "Launch",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "LaunchStatus"
+              }
+            }
+          },
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_token_program",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_token_program",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "quote_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "base_mint_profile",
+            "type": {
+              "defined": {
+                "name": "MintProfile"
+              }
+            }
+          },
+          {
+            "name": "quote_mint_profile",
+            "type": {
+              "defined": {
+                "name": "MintProfile"
+              }
+            }
+          },
+          {
+            "name": "meteora_pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "meteora_position",
+            "type": "pubkey"
+          },
+          {
+            "name": "position_nft_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "position_nft_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "cumulative_base_deposited",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_quote_deposited",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_liquidity_locked",
+            "type": "u128"
+          },
+          {
+            "name": "config_bump",
+            "type": "u8"
+          },
+          {
+            "name": "launch_bump",
+            "type": "u8"
+          },
+          {
+            "name": "protocol_authority_bump",
+            "type": "u8"
+          },
+          {
+            "name": "position_nft_mint_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LaunchStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Uninitialized"
+          },
+          {
+            "name": "Active"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MeteoraLiquidityAddedAndLocked",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "launch",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "actual_base_debit",
+            "type": "u64"
+          },
+          {
+            "name": "actual_quote_debit",
+            "type": "u64"
+          },
+          {
+            "name": "permanently_locked_liquidity_delta",
+            "type": "u128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MeteoraPoolInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "launch",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "position_nft_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "actual_base_debit",
+            "type": "u64"
+          },
+          {
+            "name": "actual_quote_debit",
+            "type": "u64"
+          },
+          {
+            "name": "actual_rent_debit_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "permanently_locked_liquidity",
+            "type": "u128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MintProfile",
+      "docs": [
+        "A deterministic record of the mint checks performed before pool creation.",
+        "",
+        "`extension_flags` uses one bit per Token-2022 `ExtensionType` discriminant.",
+        "It is zero for legacy mints. `requires_badge` records whether validation",
+        "used the canonical Meteora badge path."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "token_program_kind",
+            "type": {
+              "defined": {
+                "name": "TokenProgramKind"
+              }
+            }
+          },
+          {
+            "name": "extension_flags",
+            "type": "u64"
+          },
+          {
+            "name": "requires_badge",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ProtocolConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "operational_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "min_authority_reserve_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "config_bump",
+            "type": "u8"
+          },
+          {
+            "name": "protocol_authority_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokenProgramKind",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Unvalidated"
+          },
+          {
+            "name": "Legacy"
+          },
+          {
+            "name": "Token2022"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -26,7 +26,11 @@ use crate::support::{
         ALIGNMENT_LIQUIDITY_ID, CP_AMM_EVENT_AUTHORITY, CP_AMM_ID, CP_AMM_POOL_AUTHORITY,
         LOCAL_RPC_URL, UNSUPPORTED_TOKEN_2022_BADGE, UNSUPPORTED_TOKEN_2022_MINT,
     },
-    fixtures, pda,
+    fixtures,
+    instruction::{
+        self as wrapper_instruction, InitializeConfigAccounts, InitializeLaunchAccounts,
+    },
+    pda,
     rpc::{self, token_amount},
     token,
     transaction::{self, TransactionFailure},
@@ -136,43 +140,17 @@ fn wallet_path() -> PathBuf {
         })
 }
 
-fn initialize_config_instruction(
-    payer: Pubkey,
-    config: Pubkey,
-    protocol_authority: Pubkey,
-) -> Instruction {
-    Instruction {
-        program_id: ALIGNMENT_LIQUIDITY_ID,
-        accounts: alignment_liquidity::accounts::InitializeConfig {
-            config,
-            protocol_authority,
-            authority: payer,
-            system_program: anchor_lang::system_program::ID,
-        }
-        .to_account_metas(None),
-        data: alignment_liquidity::instruction::InitializeConfig {
-            min_authority_reserve_lamports: MIN_AUTHORITY_RESERVE,
-        }
-        .data(),
-    }
-}
-
 fn initialize_launch_instruction(harness: &Harness, case: &PoolCase) -> Instruction {
-    Instruction {
-        program_id: ALIGNMENT_LIQUIDITY_ID,
-        accounts: alignment_liquidity::accounts::InitializeLaunch {
-            config: harness.config,
-            authority: harness.payer.pubkey(),
-            base_mint: case.base.mint,
-            quote_mint: case.quote.mint,
-            base_token_program: case.base.token_program,
-            quote_token_program: case.quote.token_program,
-            launch: case.launch,
-            system_program: anchor_lang::system_program::ID,
-        }
-        .to_account_metas(None),
-        data: alignment_liquidity::instruction::InitializeLaunch {}.data(),
-    }
+    wrapper_instruction::initialize_launch(InitializeLaunchAccounts {
+        config: harness.config,
+        operational_authority: harness.payer.pubkey(),
+        base_mint: case.base.mint,
+        quote_mint: case.quote.mint,
+        base_token_program: case.base.token_program,
+        quote_token_program: case.quote.token_program,
+        base_badge: case.base_badge,
+        launch: case.launch,
+    })
 }
 
 fn initialize_pool_instruction(
@@ -185,7 +163,7 @@ fn initialize_pool_instruction(
         program_id: ALIGNMENT_LIQUIDITY_ID,
         accounts: alignment_liquidity::accounts::InitializeMeteoraCompoundingPool {
             config: harness.config,
-            authority: harness.payer.pubkey(),
+            operational_authority: harness.payer.pubkey(),
             launch: case.launch,
             base_mint: case.base.mint,
             quote_mint: case.quote.mint,
@@ -237,7 +215,7 @@ fn add_and_lock_instruction(
         program_id: ALIGNMENT_LIQUIDITY_ID,
         accounts: alignment_liquidity::accounts::AddAndLockMeteoraLiquidity {
             config: harness.config,
-            authority: harness.payer.pubkey(),
+            operational_authority: harness.payer.pubkey(),
             launch: case.launch,
             base_mint: case.base.mint,
             quote_mint: case.quote.mint,
@@ -382,17 +360,17 @@ fn harness() -> SupportResult<Harness> {
         transaction::send_transaction(
             &rpc,
             &payer,
-            &[initialize_config_instruction(
+            &[wrapper_instruction::initialize_config(
+                InitializeConfigAccounts::canonical(payer.pubkey()),
+                MIN_AUTHORITY_RESERVE,
                 payer.pubkey(),
-                config,
-                protocol_authority,
             )],
             &[],
         )?;
     }
 
     let stored_config = read_config(&rpc, &config)?;
-    if stored_config.authority != payer.pubkey()
+    if stored_config.operational_authority != payer.pubkey()
         || stored_config.min_authority_reserve_lamports != MIN_AUTHORITY_RESERVE
     {
         return Err("validator Config belongs to another test run; reset the ledger".into());

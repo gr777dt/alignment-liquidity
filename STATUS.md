@@ -21,16 +21,16 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-`d84aa22de284d542035b90a3c29bfb5f5847d720`
+`efc61e25dcdb7167f53d40a80ccd1e8d1f8d5eb5`
 
-This local commit contains the independently reviewed Phase 1 v3.0 document
-freeze. Phase 2 evidence changes are present in the working tree; no
-production-source change has been made.
+This local commit contains the independently reviewed and verified Phase 2
+Meteora/WSOL evidence closure. The complete Phase 3 change set is currently a
+verified, uncommitted working tree based on this commit.
 
 ## Phase
 
-Phase 2 — exact Meteora and WSOL dependency and fixture evidence complete,
-verified, and independently reviewed; local phase commit is in progress.
+Phase 3 — secure Config bootstrap and fixed-WSOL specialization; independent
+review and canonical rerun complete, local commit pending.
 
 ## Frozen product definition
 
@@ -141,18 +141,76 @@ canary package.
   `0`.
 - Three independent read-only Phase 2 reviews verified the complete evidence
   and scope diff with no unresolved Critical, High, Medium, or Low finding.
+- Committed the exact reviewed Phase 2 set locally as
+  `efc61e25dcdb7167f53d40a80ccd1e8d1f8d5eb5`, subject
+  `Pin Meteora and WSOL production evidence`, with author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`.
+- Re-ran `scripts/verify-meteora-wsol.sh` on that exact clean commit with exit
+  `0`; the isolated WSOL runtime and every Phase 2 gate passed.
+- Added secure Config initialization using the exact wrapper executable,
+  canonical linked ProgramData, upgradeable-loader ownership/state, and the
+  current non-null upgrade authority as bootstrap signer.
+- Replaced the implicit stored authority with an explicit non-default
+  `operational_authority` while preserving the 51-byte Config account layout,
+  and required that authority on Launch registration and both Meteora flows.
+- Fixed Launch registration to canonical WSOL mint
+  `So11111111111111111111111111111111111111112`, legacy SPL Token,
+  and nine decimals; base-equals-WSOL and caller-selected quote identity are
+  rejected. The canonical WSOL badge sentinel is enforced in both Meteora
+  flows where the quote badge account is supplied.
+- Captured and stored the validated base-mint profile during registration and
+  revalidated it, the fixed WSOL mint/profile, token orientation, canonical
+  source ATA, vault, and badge sentinel at every initialization and later-add
+  boundary where those accounts are used.
+- Kept generic mint-profile parsing in `core/mint.rs`, fixed WSOL mint-account
+  validation in `core/wsol.rs`, and Meteora-specific badge/PDA logic inside
+  `features/meteora/`.
+- Appended stable errors `6063` through `6080` without changing prior error
+  numbers. They cover wrapper/ProgramData/bootstrap validation and every
+  frozen WSOL identity, orientation, source, vault, badge, and native-state
+  result required by Phase 3.
+- Preserved the Config data size at 43 bytes, Config total size at 51 bytes,
+  Launch data size at 348 bytes, Launch total size at 356 bytes, and the four
+  frozen public instructions.
+- Added shared exact Config/Launch instruction builders and a standalone
+  Phase 3 runtime verifier. The verifier covers wrong wrapper and ProgramData,
+  unrelated bootstrap signer, immutable ProgramData, default operational
+  authority, duplicate Config and Launch, WSOL-as-base, unrelated Launch
+  signer, non-WSOL quote, wrong WSOL program, exact stored state, and unrelated
+  signers for both Meteora instruction account shapes with 14 relevant
+  accounts unchanged.
+- Generated and tracked `idls/alignment_liquidity.json`. It matches the Anchor
+  output byte-for-byte at 29,686 bytes, SHA-256
+  `6afbee3bb5209f7621d141fa8664b6ea6b54e506e97bc134c1ee6b53dca454ad`.
+- Added `scripts/verify-phase3-bootstrap-wsol.sh`. It reruns all Phase 2 gates,
+  formatting, 34 program tests, 9 focused support tests, all-target
+  compilation, strict workspace Clippy, the pinned Anchor build, exact IDL
+  shape/byte checks, the seven-test declaration count, a fresh normal
+  validator proof, and a separate finalized-program validator proof.
+- The complete Phase 3 verifier exited `0` and printed
+  `PHASE2_METEORA_WSOL_EVIDENCE_OK` and
+  `PHASE3_BOOTSTRAP_WSOL_VERIFICATION_OK`. The final wrapper ELF is 685,920
+  bytes, SHA-256
+  `8c6f143b8b5e5e8e393d6100a70cd65f783aa6e88506b4993c1ba64681998a3b`.
+- The normal runtime case printed `PHASE3_BOOTSTRAP_WSOL_OK`; the separate
+  finalized-program case printed
+  `PHASE3_IMMUTABLE_BOOTSTRAP_REJECTION_OK`. All temporary validator ports
+  `32000`, `32200`, and `32400` were confirmed stopped after verification.
+- Focused production architecture review found no unresolved Critical, High,
+  or behavioral Medium finding. It also confirmed the two Low corrections:
+  the wrapper executable and fresh WSOL vault now return their dedicated
+  stable errors.
 
 ## In progress
 
-- Stage the exact reviewed 38-path Phase 2 set, create the local phase commit
-  with the frozen GitHub-linked identity, and verify that exact commit.
+- Commit the exact reviewed Phase 3 change set locally, rerun the canonical
+  verifier on that exact commit, and then begin Phase 4.
 
 ## Remaining
 
-- Remaining Phase 2 evidence work followed by Phases 3–10: secure bootstrap and
-  WSOL specialization, liveness hardening, the final seven-test suites against
-  both fixtures, metrics and canonical verification, clean-clone proof, CI,
-  final review, and release/canary freeze.
+- Remaining Phases 4–10: liveness hardening, the final seven-test suites
+  against both fixtures, metrics and final canonical verification,
+  clean-clone proof, CI, final review, and release/canary freeze.
 
 ## Current blocker
 
@@ -162,19 +220,35 @@ canonical WSOL. No v3.0 product blocker has been observed.
 ## Last verified command
 
 ```text
-printf "running\n" > .codex-logs/v3-phase2-verifier.status; AGAVE_BIN_DIR="$PWD/.codex-logs/tools/agave-3.1.10/bin" bash scripts/verify-meteora-wsol.sh > .codex-logs/v3-phase2-verifier.log 2>&1; phase2_verifier_final_code=$?; printf "%s\n" "$phase2_verifier_final_code" > .codex-logs/v3-phase2-verifier.status
+printf 'running\n' > .codex-logs/v3-phase3-verifier.status; AGAVE_BIN_DIR="$PWD/.codex-logs/tools/agave-3.1.10/bin" ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor bash scripts/verify-phase3-bootstrap-wsol.sh > .codex-logs/v3-phase3-verifier.log 2>&1; phase3_verifier_code=$?; printf '%s\n' "$phase3_verifier_code" > .codex-logs/v3-phase3-verifier.status
 ```
 
-The command ran inside `alignment-liquidity-v3:execution`.
+The command ran inside `alignment-liquidity-v3:phase3-verifier`.
 
 ## Last verified result
 
-Exit `0`. Every Phase 2 evidence gate passed and the script printed
-`PHASE2_METEORA_WSOL_EVIDENCE_OK`. The log is
-`.codex-logs/v3-phase2-verifier.log`, SHA-256
-`fb9682bdc0c041df9915e01742258de6a02a82fcbfaa19c43342c60aa119d644`.
+Exit `0`. Every Phase 2 and Phase 3 gate passed. The script printed
+`PHASE2_METEORA_WSOL_EVIDENCE_OK` and
+`PHASE3_BOOTSTRAP_WSOL_VERIFICATION_OK`. The log is
+`.codex-logs/v3-phase3-verifier.log`, SHA-256
+`cdc822496903b04911379551c8e4e1a11df646d6973b38a6650e7c8f8a84079c`.
 The status file contains `0`, SHA-256
 `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+
+Final Phase 3 artifact and runtime results:
+
+- Wrapper ELF: `target/deploy/alignment_liquidity.so`, 685,920 bytes,
+  SHA-256
+  `8c6f143b8b5e5e8e393d6100a70cd65f783aa6e88506b4993c1ba64681998a3b`.
+- Generated and tracked IDL: 29,686 bytes each, SHA-256
+  `6afbee3bb5209f7621d141fa8664b6ea6b54e506e97bc134c1ee6b53dca454ad`;
+  `cmp` passed.
+- Normal validator log:
+  `.codex-logs/v3-phase3-runtime.MfhIuh/validator.log`, SHA-256
+  `304c1c4663b507d30c84b7be89c987115c625a42acf8246c86d340a5733b43f4`.
+- Separate finalized-program validator log:
+  `.codex-logs/v3-phase3-immutable.n46JPs/validator.log`, SHA-256
+  `6de545a37e0dbc3c69eb42ce3da540fe04cbab8867c8b4767bfa4a69ddca1ba5`.
 
 Post-verifier document-only proof:
 
@@ -382,15 +456,167 @@ Final Phase 1 checklist-reconciliation record:
   `300/0/300`, exact top-level headings, and seven broad test functions.
 - Complete verification remains required before final completion.
 
+Phase 3 bootstrap integration correction record:
+
+- Exact command:
+  `cargo +1.93.0 test --locked -p alignment-liquidity --lib
+  features::config:: -- --nocapture`.
+- Exit status: `101`.
+- Preserved log:
+  `.codex-logs/v3-phase3-bootstrap-integration-failure.log`, SHA-256
+  `233dd42ce31abe3429e0d9027718159e485354d3966d83d1b308f1e3e4cda041`.
+- Status file:
+  `.codex-logs/v3-phase3-bootstrap-integration-failure.status`, SHA-256
+  `39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c`.
+- Classification: repository integration during the Config field rename.
+- Narrow root cause: secure bootstrap renamed the stored Config field to
+  `operational_authority` before the Launch account constraint was updated
+  from its former field name.
+- Correction: updated every privileged instruction account to the explicit
+  operational-authority relationship.
+- Smallest affected rerun: the same focused Config test; exit `0`.
+- Complete Phase 3 verifier result: exit `0`.
+
+Phase 3 Anchor-account syntax correction record:
+
+- First exact test command:
+  `cargo +1.93.0 check --locked -p alignment-liquidity-tests --all-targets`.
+- Exit status: `101`.
+- Classification: repository implementation.
+- Narrow root cause: the first executable-account constraint used invalid
+  Anchor attribute syntax, `executable @ AlignmentError::InvalidWrapperProgram`.
+- Correction: express executable validation as a custom `constraint` with the
+  same stable error.
+- Smallest affected rerun: the same all-target check; exit `0`.
+- The same parser error also caused the exact strict command
+  `cargo +1.93.0 clippy --locked --workspace --all-targets -- -D warnings`
+  to exit `101`; its identical corrected rerun exited `0`.
+- No persistent logs were created for these two short parser diagnostics.
+- Complete Phase 3 verifier result: exit `0`.
+
+Phase 3 formatting correction record:
+
+- Exact command: `cargo +1.93.0 fmt --all -- --check`.
+- Exit status: `1`.
+- Classification: repository implementation formatting.
+- Narrow root cause: the dedicated WSOL-vault error mapping required only
+  rustfmt layout changes.
+- Correction: `cargo +1.93.0 fmt --all`.
+- Smallest affected rerun: the same formatting check; exit `0`.
+- No persistent failure log was created for this short formatting result.
+- Complete Phase 3 verifier result: exit `0`.
+
+Phase 3 Anchor PATH correction records:
+
+- First exact command:
+  `CARGO_NET_OFFLINE=true anchor build --ignore-keys`.
+- Exit status: `127`.
+- Classification: build environment.
+- Narrow root cause: `anchor` was not present in the tmux window's `PATH`.
+- Preserved log:
+  `.codex-logs/v3-phase3-anchor-build.command-not-found.failure.log`,
+  SHA-256
+  `0d2525ad82c67b2eaec36dd0735f16bfaafb154c5b83122244417ab0dfd0ac7d`.
+- Status SHA-256:
+  `743c7850cccfba5e53a9002663ec1ddd1079315a98bdbfdde10e6044f56abefe`.
+- Correction: use exact pinned executable
+  `/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor`.
+- Corrected build and final build both exited `0`; final build log
+  `.codex-logs/v3-phase3-final-anchor-build.log`, SHA-256
+  `c19e0a2402610346aeb15baced888cc9416bb44142bcde72fc67c53f23afc00e`.
+- The focused authority-proof rebuild independently repeated the same
+  unqualified command and exit `127` before using the exact pinned path. Its
+  single build log was replaced by the successful rerun, SHA-256
+  `15ea5e076531fad1ac2fe6f1bbc7760123dc7fb1a94de6f1a4e71dceaf1dce21`.
+- Complete Phase 3 verifier result: exit `0`.
+
+Phase 3 finalized-program fixture correction record:
+
+- First fixture setup used `--upgradeable-program ... none`, followed by the
+  standalone immutable-mode proof.
+- Proof exit status: `1`.
+- Preserved proof log:
+  `.codex-logs/v3-phase3-immutable/proof.log`, SHA-256
+  `fec421508799b6f7967fc930e1598dad4719f7c8a7067f6909f7baf6cbc17f7f`.
+- Classification: validator/runtime fixture.
+- Narrow root cause: Agave encoded the literal `none` argument as
+  `Some(11111111111111111111111111111111)` rather than absent authority.
+- Correction: start with a real local authority, fund it, and finalize the
+  wrapper ProgramData before Config initialization.
+- Corrected standalone proof exited `0` and printed
+  `PHASE3_IMMUTABLE_BOOTSTRAP_REJECTION_OK`; log
+  `.codex-logs/v3-phase3-immutable-corrected/proof.log`, SHA-256
+  `75ff1709a485871f9ca1d8ddf2511fecc15a498e1e960430e847d65a7b698a01`.
+- Finalization log SHA-256:
+  `15b7c09f2c6cdd10a2fb1ba5f8554872668c412637431295a1134523027e6cc8`.
+
+Phase 3 authority-proof placeholder correction record:
+
+- Exact failed command:
+  `ANCHOR_WALLET="$authority_runtime_dir/wallet.json"
+  LOCAL_VALIDATOR_RPC_URL=http://127.0.0.1:33200 cargo +1.93.0 run --quiet
+  --locked -p alignment-liquidity-tests --bin
+  verify_phase3_bootstrap_wsol`.
+- Exit status: `1`.
+- Preserved log:
+  `.codex-logs/v3-authority-runtime.gD3juB/verifier.log`, SHA-256
+  `f287ac7a2be140dc35eeeb8d171e87e4186010dfa856bb83ed8a904ad792643f`.
+- Classification: test assumption.
+- Narrow root cause: the first add-and-lock authority proof reused writable
+  source accounts in three typed account positions, so Anchor returned
+  `ConstraintDuplicateMutableAccount` before the stored-authority constraint.
+- Correction: create three distinct initialized token-account placeholders and
+  include all relevant accounts in unchanged snapshots.
+- Smallest fresh-ledger rerun exited `0`, printed both Meteora authority
+  rejection labels and `PHASE3_BOOTSTRAP_WSOL_OK`; log
+  `.codex-logs/v3-authority-runtime.gD3juB/verifier-rerun.log`, SHA-256
+  `2cd4268a147af3cdb3474886504e0c9f92922ee2653571a9bdf0400a5a0b986e`.
+- Complete Phase 3 verifier result: exit `0`.
+
+Phase 3 canonical-verifier regex correction record:
+
+- Exact command was the canonical Phase 3 command shown under
+  `Last verified command`.
+- Exit status: `2`.
+- Preserved log:
+  `.codex-logs/v3-phase3-verifier-regex.failure.log`, SHA-256
+  `e0460eace4a9b3b94041501e8c19b64bd602ddf366afd16c39016b163040c126`.
+- Status SHA-256:
+  `53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3`.
+- Classification: verification-script implementation.
+- Narrow root cause: the Launch authority source-shape regex contained double
+  escaping inside single quotes and therefore returned no count.
+- Correction: use the single regex escapes required for `key\(\)`.
+- Smallest affected source-shape check and script syntax check exited `0`.
+
+Phase 3 canonical-verifier authority-funding correction record:
+
+- Exact command was the canonical Phase 3 command shown under
+  `Last verified command`.
+- Exit status: `1`.
+- Preserved log:
+  `.codex-logs/v3-phase3-verifier-immutable-funding.failure.log`, SHA-256
+  `45d6940178c42d4e71d0f0f33e5838cb5fa01cd737de8ba823b5710b82966dfe`.
+- Status SHA-256:
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`.
+- Classification: validator/runtime fixture.
+- Narrow root cause: the newly generated finalization authority had no local
+  fee balance before the ProgramData finalization transaction.
+- Correction: airdrop two SOL to that exact isolated authority after validator
+  readiness and before finalization.
+- Smallest setup check passed; the complete canonical verifier rerun exited
+  `0` with both Phase 3 runtime markers.
+
 ## Current repository state
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
-- HEAD: `d84aa22de284d542035b90a3c29bfb5f5847d720`
+- HEAD: `efc61e25dcdb7167f53d40a80ccd1e8d1f8d5eb5`
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`
 - Public `main`: `4121271b4ba86f4e915a90da885f06494288a905`
-- The Phase 1 v3.0 commit is local and unpushed.
-- Phase 2 evidence, support, canonical-document, fixture, lockfile, and script
-  changes are accepted and uncommitted pending the local phase commit.
+- The Phase 1 and Phase 2 v3.0 commits are local and unpushed.
+- The worktree contains only the reviewed Phase 3 implementation, generated
+  IDL, focused proof, canonical Phase 3 verifier, and this status update.
+- The complete Phase 3 verifier passed on this exact working tree.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -420,9 +646,25 @@ Final Phase 1 checklist-reconciliation record:
 - Ten former-quote-only fixture/evidence files, the inherited slot-`435141378`
   Meteora snapshot/ELF set, and
   `tests/src/bin/verify_local_fixture_compatibility.rs` — removed.
+- `programs/alignment-liquidity/src/core/{constants,mint,wsol}.rs`,
+  `core/{errors,mod}.rs` — shared fixed-WSOL constants and exact mint/profile
+  validation with appended stable errors.
+- `programs/alignment-liquidity/src/features/config/{mod,bootstrap}.rs` —
+  secure ProgramData bootstrap and explicit operational authority.
+- `programs/alignment-liquidity/src/features/launch/mod.rs` — fixed-WSOL
+  registration and stored base/quote profiles.
+- `programs/alignment-liquidity/src/features/meteora/{accounts,fee,flow,mint,pda,validation}.rs`
+  and `programs/alignment-liquidity/src/lib.rs` — privileged account
+  relationships, fixed orientation, WSOL source/vault/sentinel validation, and
+  boundary revalidation.
+- `tests/src/support/{constants,instruction,mod,pda}.rs`,
+  `tests/src/bin/verify_phase3_bootstrap_wsol.rs`, and
+  `tests/src/meteora_integration.rs` — exact Phase 3 instruction builders,
+  runtime proof, and compile adaptation while preserving seven broad tests.
+- `idls/alignment_liquidity.json` — generated wrapper IDL.
+- `scripts/verify-phase3-bootstrap-wsol.sh` — canonical Phase 3 verification.
 
-No production source, broad integration test, workflow, or release file has
-changed through this Phase 2 checkpoint.
+No workflow or release file has changed through this Phase 3 checkpoint.
 
 ## WSOL evidence
 
@@ -460,13 +702,22 @@ non-native cases, and strict Clippy all exit `0`. Runtime log:
 `.codex-logs/v3-phase2-wsol-runtime.log`, SHA-256
 `7d5e84e1b1acd8553b56a427879c74303c07e0f1deb6f318571e5879169d74c3`.
 
+Phase 3 production code now validates the exact canonical WSOL mint account,
+owner, 82-byte initialized legacy layout, zero supply, absent authorities,
+nine decimals, fixed token program, canonical source ATA, vault, badge
+sentinel, and stored legacy profile at every applicable registration and
+Meteora flow boundary. Phase 4 adds the remaining native-token-account backing
+and harmless unsynchronized-lamport-surplus behavior.
+
 ## Base-mint fixture profiles
 
 The reusable baseline provides legacy SPL Token, permissionless Token-2022,
 transfer-fee Token-2022, and badge-required Token-2022 paths. The committed
 badge-required fixture mint and canonical Meteora badge regenerate
 byte-for-byte. Two generator tests and seven focused fixture/PDA/WSOL support
-tests pass. Full production-profile integration remains pending Phase 5.
+tests pass. Phase 3 Launch registration captures and stores the validated base
+profile. Full successful production-profile integration remains pending
+Phase 5.
 
 ## Meteora source fixture
 
@@ -614,22 +865,59 @@ Three independent final Phase 2 reviews report no unresolved Critical, High,
 Medium, or Low finding. No v3.0 final implementation review has occurred; the
 required separate review remains Phase 9.
 
+Phase 3 implementation review:
+
+- Medium, resolved — the first Phase 3 runtime verifier did not cover the
+  operational-authority constraint on both Meteora instruction shapes. It now
+  supplies complete account lists for initialization and later add, uses a
+  deterministic unrelated signer, requires the exact stored-authority error,
+  and verifies 14 relevant account snapshots unchanged.
+- Low, resolved — the first wrapper executable constraint used the generic
+  Anchor executable result. It now uses the dedicated stable
+  `InvalidWrapperProgram` result in both the account constraint and handler.
+- Low, resolved — the first fresh quote-vault validation returned the generic
+  Meteora-vault result. It now returns the dedicated stable
+  `InvalidWsolVault` result.
+- Medium, resolved — the fixed base-token-A/WSOL-token-B rule was enforced in
+  production but lacked its required focused reversed-orientation test.
+  `reversed_base_wsol_pool_orientation_is_rejected` now requires the exact
+  `InvalidTokenOrientation` result. The focused command exited `0`; log
+  `.codex-logs/v3-phase3-orientation-test.log`, SHA-256
+  `88d1c9815f26128293962edef35ee4cf1330df370b8c82538aba46648bbbe6b9`.
+- The focused runtime and orientation corrections passed. The integrated
+  independent review found no remaining Critical, High, or Medium production
+  finding. The complete post-correction verifier rerun exited `0`.
+
+Phase 3 review-tooling correction record:
+
+- Exact command:
+  `rg -n '^#' STATUS.md && test "$(rg -c '^## ' STATUS.md)" -eq 24;
+  printf 'status_heading_count_check=%s\n' "$?"`.
+- Overall shell exit: `0` because the final `printf` succeeded; the printed
+  heading-test status was `1`.
+- Classification: read-only review assumption.
+- Narrow root cause: the review used an incorrect expected count of 24; the
+  mandated `STATUS.md` sequence has 23 `##` headings.
+- Corrected command counted the headings into a variable and tested for 23;
+  it printed `heading_count=23` and status `0`.
+- No file changed and no persistent log was created.
+
 ## Open implementation risks
 
-- Secure ProgramData/upgrade-authority bootstrap is not implemented.
-- Fixed WSOL identity and A/B orientation are not enforced in production code.
-- WSOL native-account and unsynchronized-lamport-surplus validation do not yet
-  exist in production code.
+- Phase 3 is verified but not yet committed and reverified at an exact commit.
+- WSOL native token-account backing and harmless unsynchronized-lamport-surplus
+  acceptance remain Phase 4 work.
 - Valid prefunded deterministic accounts are currently rejected when their
   lamport balance is positive.
 - Existing vault coherence rejects harmless positive token surplus.
 - The same seven final WSOL tests have not passed against both Meteora
   fixtures.
-- Required metrics, the remaining Phase 3–10 canonical-verifier gates,
+- Required metrics, the remaining Phase 4–10 canonical-verifier gates,
   clean-clone proof, CI, final review, and canary package do not exist.
 
 ## Exact next action
 
-Stage the exact reviewed Phase 2 set, create the local phase commit, verify
-that exact commit with `scripts/verify-meteora-wsol.sh`, and only then begin
-Phase 3 production work.
+Receive the final integrated Phase 3 review, resolve any material finding,
+commit the exact Phase 3 change set with the required identity, rerun
+`scripts/verify-phase3-bootstrap-wsol.sh` on that exact commit, and then begin
+Phase 4 liveness hardening.

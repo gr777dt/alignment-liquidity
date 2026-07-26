@@ -30,8 +30,9 @@ pub mod alignment_liquidity {
     pub fn initialize_config(
         ctx: Context<InitializeConfig>,
         min_authority_reserve_lamports: u64,
+        operational_authority: Pubkey,
     ) -> Result<()> {
-        features::config::initialize(ctx, min_authority_reserve_lamports)
+        features::config::initialize(ctx, min_authority_reserve_lamports, operational_authority)
     }
 
     pub fn initialize_launch(ctx: Context<InitializeLaunch>) -> Result<()> {

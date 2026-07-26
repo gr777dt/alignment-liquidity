@@ -2,10 +2,13 @@ use anchor_lang::prelude::*;
 
 use crate::{
     core::{
+        constants::{LEGACY_TOKEN_PROGRAM, WSOL_MINT},
         errors::AlignmentError,
+        mint::validate_stored_mint_profile,
         seeds::{POSITION_NFT_MINT_SEED, PROTOCOL_AUTHORITY_SEED},
+        wsol::{validate_base_mint_not_wsol, validate_canonical_wsol_mint},
     },
-    features::launch::{LaunchStatus, TokenProgramKind},
+    features::launch::{Launch, LaunchStatus},
 };
 
 use super::{
@@ -48,6 +51,51 @@ fn position_loader<'info>(
 ) -> Result<AccountLoader<'info, cp_amm::state::Position>> {
     AccountLoader::<cp_amm::state::Position>::try_from(account)
         .map_err(|_| error!(AlignmentError::AccountReloadFailed))
+}
+
+fn validate_registered_mint_boundary(
+    launch: &Launch,
+    base_mint: &AccountInfo<'_>,
+    quote_mint: &AccountInfo<'_>,
+    base_token_program: &Pubkey,
+    quote_token_program: &Pubkey,
+    base_badge: &AccountInfo<'_>,
+    quote_badge: &AccountInfo<'_>,
+) -> Result<()> {
+    launch.validate_registered_identity()?;
+    validate_base_mint_not_wsol(base_mint.key)?;
+    require_keys_eq!(
+        base_mint.key(),
+        launch.base_mint,
+        AlignmentError::InvalidLaunch
+    );
+    require_keys_eq!(quote_mint.key(), WSOL_MINT, AlignmentError::InvalidWsolMint);
+    require_keys_eq!(
+        *base_token_program,
+        launch.base_token_program,
+        AlignmentError::InvalidBaseTokenProgram
+    );
+    require_keys_eq!(
+        *quote_token_program,
+        LEGACY_TOKEN_PROGRAM,
+        AlignmentError::InvalidWsolTokenProgram
+    );
+
+    validation::revalidate_mint_and_badge(
+        base_mint,
+        base_token_program,
+        base_badge,
+        launch.base_decimals,
+        launch.base_mint_profile,
+    )?;
+    pda::validate_wsol_badge_sentinel(quote_badge.key)?;
+    let wsol_inspection = validate_canonical_wsol_mint(quote_mint, quote_token_program)?;
+    validate_stored_mint_profile(
+        wsol_inspection,
+        launch.quote_decimals,
+        launch.quote_mint_profile,
+    )?;
+    Ok(())
 }
 
 fn expected_initial_source_debits(
@@ -107,23 +155,18 @@ pub fn initialize_pool<'info>(
             && ctx.accounts.launch.cumulative_base_deposited == 0
             && ctx.accounts.launch.cumulative_quote_deposited == 0
             && ctx.accounts.launch.cumulative_liquidity_locked == 0
-            && ctx.accounts.launch.base_mint_profile.token_program_kind
-                == TokenProgramKind::Unvalidated
-            && ctx.accounts.launch.quote_mint_profile.token_program_kind
-                == TokenProgramKind::Unvalidated,
+            && ctx.accounts.launch.base_mint_profile.is_validated()
+            && ctx.accounts.launch.quote_mint_profile == crate::core::mint::MintProfile::legacy(),
         AlignmentError::LaunchNotUninitialized
     );
+    ctx.accounts.launch.validate_registered_identity()?;
     require!(
         ctx.accounts.launch.config_bump == ctx.accounts.config.config_bump
             && ctx.accounts.launch.protocol_authority_bump
                 == ctx.accounts.config.protocol_authority_bump,
         AlignmentError::InvalidLaunch
     );
-    require_keys_neq!(
-        ctx.accounts.base_mint.key(),
-        ctx.accounts.quote_mint.key(),
-        AlignmentError::MintsMustDiffer
-    );
+    validate_base_mint_not_wsol(&ctx.accounts.base_mint.key())?;
     fee::validate_initial_liquidity(initial_liquidity)?;
     require!(
         (cp_amm::constants::MIN_SQRT_PRICE..=cp_amm::constants::MAX_SQRT_PRICE)
@@ -141,6 +184,15 @@ pub fn initialize_pool<'info>(
     let position_nft_mint_key = ctx.accounts.position_nft_mint.key();
     let pool_key = ctx.accounts.meteora_pool.key();
 
+    validate_registered_mint_boundary(
+        &ctx.accounts.launch,
+        &ctx.accounts.base_mint.to_account_info(),
+        &ctx.accounts.quote_mint.to_account_info(),
+        &base_token_program_key,
+        &quote_token_program_key,
+        &ctx.accounts.base_badge,
+        &ctx.accounts.quote_badge,
+    )?;
     validation::validate_meteora_program(&ctx.accounts.meteora_program)?;
     validation::validate_protocol_authority(
         &ctx.accounts.protocol_authority,
@@ -174,7 +226,7 @@ pub fn initialize_pool<'info>(
         &position_nft_mint_key,
     )?;
     pda::validate_token_vault_address(&ctx.accounts.base_vault.key(), &base_mint_key, &pool_key)?;
-    pda::validate_token_vault_address(&ctx.accounts.quote_vault.key(), &quote_mint_key, &pool_key)?;
+    pda::validate_wsol_vault_address(&ctx.accounts.quote_vault.key(), &pool_key)?;
     require_fresh_system_account(
         &ctx.accounts.position_nft_mint,
         AlignmentError::InvalidPositionNftMint,
@@ -191,31 +243,17 @@ pub fn initialize_pool<'info>(
         &ctx.accounts.base_vault,
         AlignmentError::InvalidMeteoraVault,
     )?;
-    require_fresh_system_account(
-        &ctx.accounts.quote_vault,
-        AlignmentError::InvalidMeteoraVault,
-    )?;
+    require_fresh_system_account(&ctx.accounts.quote_vault, AlignmentError::InvalidWsolVault)?;
 
-    let base_inspection = validation::validate_mint_and_badge(
+    validate_registered_mint_boundary(
+        &ctx.accounts.launch,
         &ctx.accounts.base_mint.to_account_info(),
-        &base_token_program_key,
-        &ctx.accounts.base_badge,
-    )?;
-    let quote_inspection = validation::validate_mint_and_badge(
         &ctx.accounts.quote_mint.to_account_info(),
+        &base_token_program_key,
         &quote_token_program_key,
+        &ctx.accounts.base_badge,
         &ctx.accounts.quote_badge,
     )?;
-    require_eq!(
-        base_inspection.decimals,
-        ctx.accounts.launch.base_decimals,
-        AlignmentError::MintDecimalsChanged
-    );
-    require_eq!(
-        quote_inspection.decimals,
-        ctx.accounts.launch.quote_decimals,
-        AlignmentError::MintDecimalsChanged
-    );
     validation::validate_canonical_source_account(
         &ctx.accounts.base_source.to_account_info(),
         SourceSide::Base,
@@ -320,6 +358,62 @@ pub fn initialize_pool<'info>(
         &position_nft_mint_key,
         &protocol_authority_key,
     )?;
+    validate_registered_mint_boundary(
+        &ctx.accounts.launch,
+        &ctx.accounts.base_mint.to_account_info(),
+        &ctx.accounts.quote_mint.to_account_info(),
+        &base_token_program_key,
+        &quote_token_program_key,
+        &ctx.accounts.base_badge,
+        &ctx.accounts.quote_badge,
+    )?;
+    validation::validate_canonical_source_account(
+        &ctx.accounts.base_source.to_account_info(),
+        SourceSide::Base,
+        &protocol_authority_key,
+        &base_mint_key,
+        &base_token_program_key,
+    )?;
+    validation::validate_canonical_source_account(
+        &ctx.accounts.quote_source.to_account_info(),
+        SourceSide::Quote,
+        &protocol_authority_key,
+        &quote_mint_key,
+        &quote_token_program_key,
+    )?;
+    let base_vault_before_lock = validation::validate_meteora_vault(
+        &ctx.accounts.base_vault,
+        &base_mint_key,
+        &base_token_program_key,
+        &pool_key,
+    )?;
+    let quote_vault_before_lock =
+        validation::validate_wsol_vault(&ctx.accounts.quote_vault, &pool_key)?;
+    {
+        let loader = pool_loader(ctx.accounts.meteora_pool.as_ref())?;
+        let pool = loader
+            .load()
+            .map_err(|_| error!(AlignmentError::AccountReloadFailed))?;
+        fee::validate_frozen_pool(
+            &pool,
+            FrozenPoolExpectations {
+                creator: protocol_authority_key,
+                base_mint: base_mint_key,
+                quote_mint: WSOL_MINT,
+                base_vault: ctx.accounts.base_vault.key(),
+                quote_vault: ctx.accounts.quote_vault.key(),
+                base_token_program: base_token_program_key,
+                quote_token_program: LEGACY_TOKEN_PROGRAM,
+                activation_point_floor: activation_floor,
+                activation_point_ceiling: current_timestamp()?,
+            },
+        )?;
+        fee::validate_compounding_vault_balances(
+            &pool,
+            base_vault_before_lock,
+            quote_vault_before_lock,
+        )?;
+    }
     validation::validate_meteora_program(&ctx.accounts.meteora_program)?;
     validation::validate_protocol_authority(
         &ctx.accounts.protocol_authority,
@@ -356,18 +450,36 @@ pub fn initialize_pool<'info>(
         AlignmentError::MeteoraPostconditionFailed
     );
 
+    validate_registered_mint_boundary(
+        &ctx.accounts.launch,
+        &ctx.accounts.base_mint.to_account_info(),
+        &ctx.accounts.quote_mint.to_account_info(),
+        &base_token_program_key,
+        &quote_token_program_key,
+        &ctx.accounts.base_badge,
+        &ctx.accounts.quote_badge,
+    )?;
+    validation::validate_canonical_source_account(
+        &ctx.accounts.base_source.to_account_info(),
+        SourceSide::Base,
+        &protocol_authority_key,
+        &base_mint_key,
+        &base_token_program_key,
+    )?;
+    validation::validate_canonical_source_account(
+        &ctx.accounts.quote_source.to_account_info(),
+        SourceSide::Quote,
+        &protocol_authority_key,
+        &quote_mint_key,
+        &quote_token_program_key,
+    )?;
     let base_vault_amount = validation::validate_meteora_vault(
         &ctx.accounts.base_vault,
         &base_mint_key,
         &base_token_program_key,
         &pool_key,
     )?;
-    let quote_vault_amount = validation::validate_meteora_vault(
-        &ctx.accounts.quote_vault,
-        &quote_mint_key,
-        &quote_token_program_key,
-        &pool_key,
-    )?;
+    let quote_vault_amount = validation::validate_wsol_vault(&ctx.accounts.quote_vault, &pool_key)?;
 
     {
         let loader = pool_loader(ctx.accounts.meteora_pool.as_ref())?;
@@ -379,11 +491,11 @@ pub fn initialize_pool<'info>(
             FrozenPoolExpectations {
                 creator: protocol_authority_key,
                 base_mint: base_mint_key,
-                quote_mint: quote_mint_key,
+                quote_mint: WSOL_MINT,
                 base_vault: ctx.accounts.base_vault.key(),
                 quote_vault: ctx.accounts.quote_vault.key(),
                 base_token_program: base_token_program_key,
-                quote_token_program: quote_token_program_key,
+                quote_token_program: LEGACY_TOKEN_PROGRAM,
                 activation_point_floor: activation_floor,
                 activation_point_ceiling: activation_ceiling,
             },
@@ -407,8 +519,6 @@ pub fn initialize_pool<'info>(
     }
 
     let launch = &mut ctx.accounts.launch;
-    launch.base_mint_profile = base_inspection.profile();
-    launch.quote_mint_profile = quote_inspection.profile();
     launch.meteora_pool = pool_key;
     launch.meteora_position = ctx.accounts.meteora_position.key();
     launch.position_nft_mint = position_nft_mint_key;
@@ -440,6 +550,7 @@ pub fn add_and_lock<'info>(
     ctx.accounts.config.validate_version()?;
     ctx.accounts.launch.validate_version()?;
     ctx.accounts.launch.require_active()?;
+    ctx.accounts.launch.validate_registered_identity()?;
     require!(
         ctx.accounts.launch.config_bump == ctx.accounts.config.config_bump
             && ctx.accounts.launch.protocol_authority_bump
@@ -459,6 +570,15 @@ pub fn add_and_lock<'info>(
     let position_key = ctx.accounts.meteora_position.key();
     let position_nft_mint_key = ctx.accounts.position_nft_mint.key();
 
+    validate_registered_mint_boundary(
+        &ctx.accounts.launch,
+        &ctx.accounts.base_mint.to_account_info(),
+        &ctx.accounts.quote_mint.to_account_info(),
+        &base_token_program_key,
+        &quote_token_program_key,
+        &ctx.accounts.base_badge,
+        &ctx.accounts.quote_badge,
+    )?;
     validation::validate_meteora_program(&ctx.accounts.meteora_program)?;
     validation::validate_protocol_authority(
         &ctx.accounts.protocol_authority,
@@ -505,19 +625,14 @@ pub fn add_and_lock<'info>(
         &position_nft_mint_key,
     )?;
 
-    validation::revalidate_mint_and_badge(
+    validate_registered_mint_boundary(
+        &ctx.accounts.launch,
         &ctx.accounts.base_mint.to_account_info(),
-        &base_token_program_key,
-        &ctx.accounts.base_badge,
-        ctx.accounts.launch.base_decimals,
-        ctx.accounts.launch.base_mint_profile,
-    )?;
-    validation::revalidate_mint_and_badge(
         &ctx.accounts.quote_mint.to_account_info(),
+        &base_token_program_key,
         &quote_token_program_key,
+        &ctx.accounts.base_badge,
         &ctx.accounts.quote_badge,
-        ctx.accounts.launch.quote_decimals,
-        ctx.accounts.launch.quote_mint_profile,
     )?;
     validation::validate_canonical_source_account(
         &ctx.accounts.base_source.to_account_info(),
@@ -550,12 +665,8 @@ pub fn add_and_lock<'info>(
         &base_token_program_key,
         &pool_key,
     )?;
-    let quote_vault_before = validation::validate_meteora_vault(
-        &ctx.accounts.quote_vault.to_account_info(),
-        &quote_mint_key,
-        &quote_token_program_key,
-        &pool_key,
-    )?;
+    let quote_vault_before =
+        validation::validate_wsol_vault(&ctx.accounts.quote_vault.to_account_info(), &pool_key)?;
 
     let now = current_timestamp()?;
     let (pool_liquidity_before, pool_locked_before) = {
@@ -568,11 +679,11 @@ pub fn add_and_lock<'info>(
             FrozenPoolExpectations {
                 creator: protocol_authority_key,
                 base_mint: base_mint_key,
-                quote_mint: quote_mint_key,
+                quote_mint: WSOL_MINT,
                 base_vault: ctx.accounts.base_vault.key(),
                 quote_vault: ctx.accounts.quote_vault.key(),
                 base_token_program: base_token_program_key,
-                quote_token_program: quote_token_program_key,
+                quote_token_program: LEGACY_TOKEN_PROGRAM,
                 activation_point_floor: 0,
                 activation_point_ceiling: now,
             },
@@ -661,6 +772,62 @@ pub fn add_and_lock<'info>(
             AlignmentError::PermanentLockMismatch
         );
     }
+    validate_registered_mint_boundary(
+        &ctx.accounts.launch,
+        &ctx.accounts.base_mint.to_account_info(),
+        &ctx.accounts.quote_mint.to_account_info(),
+        &base_token_program_key,
+        &quote_token_program_key,
+        &ctx.accounts.base_badge,
+        &ctx.accounts.quote_badge,
+    )?;
+    validation::validate_canonical_source_account(
+        &ctx.accounts.base_source.to_account_info(),
+        SourceSide::Base,
+        &protocol_authority_key,
+        &base_mint_key,
+        &base_token_program_key,
+    )?;
+    validation::validate_canonical_source_account(
+        &ctx.accounts.quote_source.to_account_info(),
+        SourceSide::Quote,
+        &protocol_authority_key,
+        &quote_mint_key,
+        &quote_token_program_key,
+    )?;
+    let base_vault_before_lock = validation::validate_meteora_vault(
+        &ctx.accounts.base_vault.to_account_info(),
+        &base_mint_key,
+        &base_token_program_key,
+        &pool_key,
+    )?;
+    let quote_vault_before_lock =
+        validation::validate_wsol_vault(&ctx.accounts.quote_vault.to_account_info(), &pool_key)?;
+    {
+        let loader = pool_loader(ctx.accounts.meteora_pool.as_ref())?;
+        let pool = loader
+            .load()
+            .map_err(|_| error!(AlignmentError::AccountReloadFailed))?;
+        fee::validate_frozen_pool(
+            &pool,
+            FrozenPoolExpectations {
+                creator: protocol_authority_key,
+                base_mint: base_mint_key,
+                quote_mint: WSOL_MINT,
+                base_vault: ctx.accounts.base_vault.key(),
+                quote_vault: ctx.accounts.quote_vault.key(),
+                base_token_program: base_token_program_key,
+                quote_token_program: LEGACY_TOKEN_PROGRAM,
+                activation_point_floor: 0,
+                activation_point_ceiling: current_timestamp()?,
+            },
+        )?;
+        fee::validate_compounding_vault_balances(
+            &pool,
+            base_vault_before_lock,
+            quote_vault_before_lock,
+        )?;
+    }
     validation::validate_meteora_program(&ctx.accounts.meteora_program)?;
     validation::validate_protocol_authority(
         &ctx.accounts.protocol_authority,
@@ -697,18 +864,37 @@ pub fn add_and_lock<'info>(
         AlignmentError::MeteoraPostconditionFailed
     );
 
+    validate_registered_mint_boundary(
+        &ctx.accounts.launch,
+        &ctx.accounts.base_mint.to_account_info(),
+        &ctx.accounts.quote_mint.to_account_info(),
+        &base_token_program_key,
+        &quote_token_program_key,
+        &ctx.accounts.base_badge,
+        &ctx.accounts.quote_badge,
+    )?;
+    validation::validate_canonical_source_account(
+        &ctx.accounts.base_source.to_account_info(),
+        SourceSide::Base,
+        &protocol_authority_key,
+        &base_mint_key,
+        &base_token_program_key,
+    )?;
+    validation::validate_canonical_source_account(
+        &ctx.accounts.quote_source.to_account_info(),
+        SourceSide::Quote,
+        &protocol_authority_key,
+        &quote_mint_key,
+        &quote_token_program_key,
+    )?;
     let base_vault_after = validation::validate_meteora_vault(
         &ctx.accounts.base_vault.to_account_info(),
         &base_mint_key,
         &base_token_program_key,
         &pool_key,
     )?;
-    let quote_vault_after = validation::validate_meteora_vault(
-        &ctx.accounts.quote_vault.to_account_info(),
-        &quote_mint_key,
-        &quote_token_program_key,
-        &pool_key,
-    )?;
+    let quote_vault_after =
+        validation::validate_wsol_vault(&ctx.accounts.quote_vault.to_account_info(), &pool_key)?;
     {
         let loader = position_loader(ctx.accounts.meteora_position.as_ref())?;
         let position = loader
@@ -736,11 +922,11 @@ pub fn add_and_lock<'info>(
             FrozenPoolExpectations {
                 creator: protocol_authority_key,
                 base_mint: base_mint_key,
-                quote_mint: quote_mint_key,
+                quote_mint: WSOL_MINT,
                 base_vault: ctx.accounts.base_vault.key(),
                 quote_vault: ctx.accounts.quote_vault.key(),
                 base_token_program: base_token_program_key,
-                quote_token_program: quote_token_program_key,
+                quote_token_program: LEGACY_TOKEN_PROGRAM,
                 activation_point_floor: 0,
                 activation_point_ceiling: current_timestamp()?,
             },

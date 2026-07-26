@@ -3,11 +3,18 @@ use anchor_spl::token_interface::{Mint, TokenInterface};
 
 use crate::{
     core::{
+        constants::{LEGACY_TOKEN_PROGRAM, WSOL_DECIMALS, WSOL_MINT},
         errors::AlignmentError,
         seeds::{find_position_nft_mint, CONFIG_SEED, LAUNCH_SEED},
+        wsol::{validate_base_mint_not_wsol, validate_canonical_wsol_mint},
     },
-    features::config::{ProtocolConfig, CONFIG_VERSION},
+    features::{
+        config::{ProtocolConfig, CONFIG_VERSION},
+        meteora::mint::validate_mint_and_badge,
+    },
 };
+
+pub use crate::core::mint::{MintProfile, TokenProgramKind};
 
 pub const LAUNCH_VERSION: u8 = 1;
 
@@ -16,62 +23,6 @@ pub enum LaunchStatus {
     #[default]
     Uninitialized,
     Active,
-}
-
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum TokenProgramKind {
-    /// Mint ownership is known, but the frozen extension/badge rules have not
-    /// yet been applied.
-    #[default]
-    Unvalidated,
-    /// Legacy SPL Token mint; no Token-2022 extensions exist.
-    Legacy,
-    /// Token-2022 mint.
-    Token2022,
-}
-
-/// A deterministic record of the mint checks performed before pool creation.
-///
-/// `extension_flags` uses one bit per Token-2022 `ExtensionType` discriminant.
-/// It is zero for legacy mints. `requires_badge` records whether validation
-/// used the canonical Meteora badge path.
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct MintProfile {
-    pub token_program_kind: TokenProgramKind,
-    pub extension_flags: u64,
-    pub requires_badge: bool,
-}
-
-impl MintProfile {
-    pub const SERIALIZED_LEN: usize = 1 + 8 + 1;
-
-    pub const fn unvalidated() -> Self {
-        Self {
-            token_program_kind: TokenProgramKind::Unvalidated,
-            extension_flags: 0,
-            requires_badge: false,
-        }
-    }
-
-    pub const fn legacy() -> Self {
-        Self {
-            token_program_kind: TokenProgramKind::Legacy,
-            extension_flags: 0,
-            requires_badge: false,
-        }
-    }
-
-    pub const fn token_2022(extension_flags: u64, requires_badge: bool) -> Self {
-        Self {
-            token_program_kind: TokenProgramKind::Token2022,
-            extension_flags,
-            requires_badge,
-        }
-    }
-
-    pub const fn is_validated(self) -> bool {
-        !matches!(self.token_program_kind, TokenProgramKind::Unvalidated)
-    }
 }
 
 #[account]
@@ -139,13 +90,33 @@ impl Launch {
         Ok(())
     }
 
+    pub fn validate_registered_identity(&self) -> Result<()> {
+        validate_base_mint_not_wsol(&self.base_mint)?;
+        require_keys_eq!(self.quote_mint, WSOL_MINT, AlignmentError::InvalidWsolMint);
+        require_keys_eq!(
+            self.quote_token_program,
+            LEGACY_TOKEN_PROGRAM,
+            AlignmentError::InvalidWsolTokenProgram
+        );
+        require_eq!(
+            self.quote_decimals,
+            WSOL_DECIMALS,
+            AlignmentError::InvalidWsolDecimals
+        );
+        require!(
+            self.quote_mint_profile == MintProfile::legacy(),
+            AlignmentError::InvalidWsolMint
+        );
+        Ok(())
+    }
+
     /// Marks a fully verified launch active. CPI handlers should call this
     /// only after all reloads, debit checks, and permanent-lock postconditions.
     pub fn mark_active(&mut self) -> Result<()> {
         self.require_uninitialized()?;
+        self.validate_registered_identity()?;
         require!(
             self.base_mint_profile.is_validated()
-                && self.quote_mint_profile.is_validated()
                 && self.meteora_pool != Pubkey::default()
                 && self.meteora_position != Pubkey::default()
                 && self.position_nft_mint != Pubkey::default()
@@ -163,32 +134,43 @@ pub struct InitializeLaunch<'info> {
     #[account(
         seeds = [CONFIG_SEED],
         bump = config.config_bump,
-        has_one = authority @ AlignmentError::Unauthorized,
+        constraint = config.operational_authority == operational_authority.key()
+            @ AlignmentError::Unauthorized,
         constraint = config.version == CONFIG_VERSION
             @ AlignmentError::InvalidConfigVersion,
     )]
     pub config: Account<'info, ProtocolConfig>,
     #[account(mut)]
-    pub authority: Signer<'info>,
+    pub operational_authority: Signer<'info>,
     #[account(
-        constraint = base_mint.key() != quote_mint.key()
-            @ AlignmentError::MintsMustDiffer,
+        constraint = base_mint.key() != WSOL_MINT
+            @ AlignmentError::BaseMintIsWsol,
         constraint = *base_mint.to_account_info().owner
             == base_token_program.key()
             @ AlignmentError::InvalidBaseTokenProgram,
     )]
     pub base_mint: Box<InterfaceAccount<'info, Mint>>,
     #[account(
+        address = WSOL_MINT @ AlignmentError::InvalidWsolMint,
         constraint = *quote_mint.to_account_info().owner
-            == quote_token_program.key()
-            @ AlignmentError::InvalidQuoteTokenProgram,
+            == LEGACY_TOKEN_PROGRAM
+            @ AlignmentError::InvalidWsolTokenProgram,
+        constraint = quote_mint.decimals == WSOL_DECIMALS
+            @ AlignmentError::InvalidWsolDecimals,
     )]
     pub quote_mint: Box<InterfaceAccount<'info, Mint>>,
     pub base_token_program: Interface<'info, TokenInterface>,
+    #[account(
+        address = LEGACY_TOKEN_PROGRAM @ AlignmentError::InvalidWsolTokenProgram,
+    )]
     pub quote_token_program: Interface<'info, TokenInterface>,
+    /// CHECK: The handler validates the canonical Meteora TokenBadge address,
+    /// owner, discriminator, embedded base mint, and padding when required by
+    /// the captured base profile.
+    pub base_badge: UncheckedAccount<'info>,
     #[account(
         init,
-        payer = authority,
+        payer = operational_authority,
         space = Launch::SPACE,
         seeds = [LAUNCH_SEED, base_mint.key().as_ref()],
         bump,
@@ -203,21 +185,33 @@ pub fn initialize(ctx: Context<InitializeLaunch>) -> Result<()> {
     let quote_mint = ctx.accounts.quote_mint.key();
     let base_token_program = ctx.accounts.base_token_program.key();
     let quote_token_program = ctx.accounts.quote_token_program.key();
-    let base_decimals = ctx.accounts.base_mint.decimals;
-    let quote_decimals = ctx.accounts.quote_mint.decimals;
     let (_, position_nft_mint_bump) =
         find_position_nft_mint(ctx.program_id, &ctx.accounts.launch.key());
 
-    require_keys_neq!(base_mint, quote_mint, AlignmentError::MintsMustDiffer);
+    validate_base_mint_not_wsol(&base_mint)?;
+    require_keys_eq!(quote_mint, WSOL_MINT, AlignmentError::InvalidWsolMint);
     require_keys_eq!(
         *ctx.accounts.base_mint.to_account_info().owner,
         base_token_program,
         AlignmentError::InvalidBaseTokenProgram
     );
     require_keys_eq!(
-        *ctx.accounts.quote_mint.to_account_info().owner,
         quote_token_program,
-        AlignmentError::InvalidQuoteTokenProgram
+        LEGACY_TOKEN_PROGRAM,
+        AlignmentError::InvalidWsolTokenProgram
+    );
+    let base_inspection = validate_mint_and_badge(
+        &ctx.accounts.base_mint.to_account_info(),
+        &base_token_program,
+        &ctx.accounts.base_badge,
+    )?;
+    let quote_inspection = validate_canonical_wsol_mint(
+        &ctx.accounts.quote_mint.to_account_info(),
+        &quote_token_program,
+    )?;
+    require!(
+        quote_inspection.profile() == MintProfile::legacy(),
+        AlignmentError::InvalidWsolMint
     );
 
     let launch = &mut ctx.accounts.launch;
@@ -225,13 +219,13 @@ pub fn initialize(ctx: Context<InitializeLaunch>) -> Result<()> {
     launch.status = LaunchStatus::Uninitialized;
     launch.config = config_key;
     launch.base_mint = base_mint;
-    launch.quote_mint = quote_mint;
+    launch.quote_mint = WSOL_MINT;
     launch.base_token_program = base_token_program;
-    launch.quote_token_program = quote_token_program;
-    launch.base_decimals = base_decimals;
-    launch.quote_decimals = quote_decimals;
-    launch.base_mint_profile = MintProfile::unvalidated();
-    launch.quote_mint_profile = MintProfile::unvalidated();
+    launch.quote_token_program = LEGACY_TOKEN_PROGRAM;
+    launch.base_decimals = base_inspection.decimals;
+    launch.quote_decimals = WSOL_DECIMALS;
+    launch.base_mint_profile = base_inspection.profile();
+    launch.quote_mint_profile = MintProfile::legacy();
     launch.meteora_pool = Pubkey::default();
     launch.meteora_position = Pubkey::default();
     launch.position_nft_mint = Pubkey::default();
@@ -257,13 +251,13 @@ mod tests {
             status: LaunchStatus::Uninitialized,
             config: Pubkey::new_unique(),
             base_mint: Pubkey::new_unique(),
-            quote_mint: Pubkey::new_unique(),
-            base_token_program: Pubkey::new_unique(),
-            quote_token_program: Pubkey::new_unique(),
-            base_decimals: 9,
-            quote_decimals: 6,
-            base_mint_profile: MintProfile::unvalidated(),
-            quote_mint_profile: MintProfile::unvalidated(),
+            quote_mint: WSOL_MINT,
+            base_token_program: anchor_spl::token::ID,
+            quote_token_program: LEGACY_TOKEN_PROGRAM,
+            base_decimals: 6,
+            quote_decimals: WSOL_DECIMALS,
+            base_mint_profile: MintProfile::legacy(),
+            quote_mint_profile: MintProfile::legacy(),
             meteora_pool: Pubkey::default(),
             meteora_position: Pubkey::default(),
             position_nft_mint: Pubkey::default(),
@@ -293,12 +287,11 @@ mod tests {
     fn launch_only_transitions_to_active_once() {
         let mut launch = uninitialized_launch();
 
-        assert!(!launch.base_mint_profile.is_validated());
+        assert!(launch.base_mint_profile.is_validated());
+        assert!(launch.validate_registered_identity().is_ok());
         assert!(launch.require_uninitialized().is_ok());
         assert!(launch.mark_active().is_err());
 
-        launch.base_mint_profile = MintProfile::legacy();
-        launch.quote_mint_profile = MintProfile::token_2022(1, false);
         launch.meteora_pool = Pubkey::new_unique();
         launch.meteora_position = Pubkey::new_unique();
         launch.position_nft_mint = Pubkey::new_unique();
@@ -308,5 +301,28 @@ mod tests {
         assert_eq!(launch.status, LaunchStatus::Active);
         assert!(launch.require_active().is_ok());
         assert!(launch.mark_active().is_err());
+    }
+
+    #[test]
+    fn launch_rejects_every_mutable_wsol_identity_field() {
+        let mut launch = uninitialized_launch();
+        launch.base_mint = WSOL_MINT;
+        assert!(launch.validate_registered_identity().is_err());
+
+        let mut launch = uninitialized_launch();
+        launch.quote_mint = Pubkey::new_unique();
+        assert!(launch.validate_registered_identity().is_err());
+
+        let mut launch = uninitialized_launch();
+        launch.quote_token_program = anchor_spl::token_2022::ID;
+        assert!(launch.validate_registered_identity().is_err());
+
+        let mut launch = uninitialized_launch();
+        launch.quote_decimals = WSOL_DECIMALS - 1;
+        assert!(launch.validate_registered_identity().is_err());
+
+        let mut launch = uninitialized_launch();
+        launch.quote_mint_profile = MintProfile::token_2022(0, false);
+        assert!(launch.validate_registered_identity().is_err());
     }
 }

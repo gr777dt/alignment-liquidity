@@ -1,7 +1,8 @@
-use anchor_lang::prelude::*;
+use anchor_lang::{prelude::*, pubkey};
 
 use crate::{
     core::{
+        constants::WSOL_MINT,
         errors::AlignmentError,
         seeds::{find_position_nft_mint, find_protocol_authority},
     },
@@ -15,6 +16,10 @@ pub const TOKEN_VAULT_SEED: &[u8] = b"token_vault";
 pub const TOKEN_BADGE_SEED: &[u8] = b"token_badge";
 pub const POOL_AUTHORITY_SEED: &[u8] = b"pool_authority";
 pub const EVENT_AUTHORITY_SEED: &[u8] = b"__event_authority";
+
+/// Canonical Meteora TokenBadge PDA supplied for WSOL. Legacy WSOL does not
+/// require initialized badge data, but the account address remains fixed.
+pub const WSOL_BADGE_SENTINEL: Pubkey = pubkey!("8dnhmayAP3LA957YgSdP3Nw48ZJM6C4248qfFeyfnxTP");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CanonicalMeteoraAccounts {
@@ -159,12 +164,27 @@ pub fn validate_token_vault_address(supplied: &Pubkey, mint: &Pubkey, pool: &Pub
     Ok(bump)
 }
 
+pub fn validate_wsol_vault_address(supplied: &Pubkey, pool: &Pubkey) -> Result<u8> {
+    let (expected, bump) = find_meteora_token_vault(&WSOL_MINT, pool);
+    require_keys_eq!(*supplied, expected, AlignmentError::InvalidWsolVault);
+    Ok(bump)
+}
+
 pub fn validate_token_badge_address(supplied: &Pubkey, mint: &Pubkey) -> Result<u8> {
     let (expected, bump) = find_meteora_token_badge(mint);
     require_keys_eq!(
         *supplied,
         expected,
         AlignmentError::InvalidTokenBadgeAddress
+    );
+    Ok(bump)
+}
+
+pub fn validate_wsol_badge_sentinel(supplied: &Pubkey) -> Result<u8> {
+    let (expected, bump) = find_meteora_token_badge(&WSOL_MINT);
+    require!(
+        expected == WSOL_BADGE_SENTINEL && *supplied == WSOL_BADGE_SENTINEL,
+        AlignmentError::InvalidWsolBadgeSentinel
     );
     Ok(bump)
 }
@@ -227,6 +247,25 @@ mod tests {
             find_customizable_pool(&mint_a, &mint_b),
             find_customizable_pool(&mint_b, &mint_a)
         );
+    }
+
+    #[test]
+    fn fixed_wsol_vault_and_badge_use_canonical_derivations() {
+        let base_mint = Pubkey::new_unique();
+        let pool = find_customizable_pool(&base_mint, &WSOL_MINT).0;
+        let wsol_vault = find_meteora_token_vault(&WSOL_MINT, &pool).0;
+
+        assert!(validate_wsol_vault_address(&wsol_vault, &pool).is_ok());
+        assert!(validate_wsol_vault_address(&Pubkey::new_unique(), &pool).is_err());
+        assert!(validate_wsol_badge_sentinel(&WSOL_BADGE_SENTINEL).is_ok());
+        assert!(validate_wsol_badge_sentinel(&Pubkey::new_unique()).is_err());
+    }
+
+    #[test]
+    fn shared_wsol_badge_derivation_matches_frozen_sentinel() {
+        let (badge, bump) = find_meteora_token_badge(&WSOL_MINT);
+        assert_eq!(badge, WSOL_BADGE_SENTINEL);
+        assert_eq!(bump, 255);
     }
 
     #[test]
