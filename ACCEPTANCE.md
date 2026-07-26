@@ -1,91 +1,83 @@
-# Meteora Production Closure v2.0 Acceptance Checklist
+# Meteora Production Closure v3.0 Acceptance Checklist
 
 A box may be checked only when all three forms of evidence exist:
 
-1. Production implementation.
-2. A passing automated test or deterministic validation command.
-3. The exact command and result recorded in `STATUS.md`.
+1. The required production behavior or final artifact is implemented.
+2. A matching automated test or deterministic validation command passes.
+3. The exact command and result are recorded in `STATUS.md`.
 
-**Frozen total: 192 criteria.**
-**Completed: 31.**
-**Unchecked: 161.**
+Historical v2.0 results are baseline evidence only. A v3.0 box remains
+unchecked until the final v3.0 implementation satisfies its complete criterion.
+
+**Frozen total: 300 criteria.**
+**Completed: 0.**
+**Unchecked: 300.**
 **Required broad behavioral test functions: exactly 7.**
 
+Frozen quote identity:
 
-ACCEPTANCE.md must contain explicit checkboxes for every item below.
+- Mint: `So11111111111111111111111111111111111111112`
+- Token program: `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA`
+- Decimals: `9`
 
-## 27.1 Repository and durable memory
+## 33.1 Repository and durable memory — 9
 
-- [x] Fresh clone uses public starting commit.
-- [x] Git history is based on the public root.
-- [x] AGENTS.md is v2.0 and current.
-- [x] SPEC.md is v2.0 and current.
-- [x] UPSTREAM.md is current.
-- [x] ACCEPTANCE.md is complete and counted.
-- [x] STATUS.md is current.
-- [x] Source hierarchy is recorded.
+- [ ] v3.0 branch created from the exact clean starting commit.
+- [ ] AGENTS.md is v3.0 and current.
+- [ ] SPEC.md is v3.0 and current.
+- [ ] UPSTREAM.md is current.
+- [ ] ACCEPTANCE.md is complete and counted.
+- [ ] STATUS.md is current.
+- [ ] Source hierarchy is recorded.
+- [ ] Final active artifacts describe base/WSOL.
 - [ ] Every final claim has evidence.
 
-## 27.2 Toolchain
+## 33.2 Toolchain — 10
 
-- [x] Rust 1.93.0.
-- [x] Edition 2021.
-- [x] Anchor CLI 1.0.2.
-- [x] anchor-lang =1.0.2.
-- [x] anchor-spl =1.0.2.
-- [x] Agave 3.1.10.
-- [x] Cargo.lock committed.
-- [x] Exact Meteora source pin.
-- [x] Exact matching IDL pin.
-- [x] Clean locked build.
+- [ ] Rust 1.93.0.
+- [ ] Edition 2021.
+- [ ] Anchor CLI 1.0.2.
+- [ ] anchor-lang =1.0.2.
+- [ ] anchor-spl =1.0.2.
+- [ ] Agave 3.1.10.
+- [ ] Cargo.lock committed.
+- [ ] Exact Meteora source pin.
+- [ ] Exact matching IDL pin.
+- [ ] Clean locked build.
 
-## 27.3 Official PUMP
+## 33.3 WSOL specialization — 15
 
-- [ ] PUMP_MINT constant exact.
-- [x] Finalized mint capture recorded.
-- [x] Context slot recorded.
-- [x] Token program recorded.
-- [x] Raw data hash recorded.
-- [x] Decimals recorded.
-- [x] Authorities recorded.
-- [x] Extensions recorded.
-- [x] TransferHook state recorded where present.
-- [x] Canonical badge PDA recorded.
-- [x] Badge existence and contents recorded.
-- [x] Deterministic mint fixture passes integrity checks.
-- [x] Canonical PUMP source ATA fixture passes integrity checks.
-
-## 27.4 Secure Config bootstrap
-
-- [ ] Canonical executable program account validated.
-- [ ] Canonical ProgramData validated.
-- [ ] Loader ownership validated.
-- [ ] Upgrade authority parsed.
-- [ ] Bootstrap signer matched.
-- [ ] Explicit operational authority stored.
-- [ ] Unauthorized signer rejected.
-- [ ] Wrong ProgramData rejected.
-- [ ] Immutable-before-init state rejected.
-- [ ] Duplicate Config initialization rejected.
-- [ ] Successful bootstrap validator proof passes.
-
-## 27.5 PUMP specialization
-
-- [ ] Launch quote is fixed to PUMP.
-- [ ] Base differs from PUMP.
-- [ ] Pool token A is launched token.
-- [ ] Pool token B is PUMP.
-- [ ] PUMP token program validated.
-- [ ] PUMP profile stored.
-- [ ] PUMP profile revalidated.
-- [ ] PUMP badge address validated.
-- [ ] PUMP source ATA canonical.
-- [ ] PUMP vault canonical.
+- [ ] WSOL mint constant exact.
+- [ ] WSOL token program exact.
+- [ ] WSOL decimals exact.
+- [ ] Base differs from WSOL.
+- [ ] Launch quote fixed to WSOL.
+- [ ] Pool token A is base.
+- [ ] Pool token B is WSOL.
+- [ ] WSOL source ATA canonical.
+- [ ] WSOL vault canonical.
+- [ ] WSOL badge sentinel canonical.
+- [ ] WSOL native-account state validated.
+- [ ] Unsynchronized lamport surplus handled.
 - [ ] Wrong quote rejected.
 - [ ] Wrong orientation rejected.
 - [ ] IDL updated.
 
-## 27.6 Protocol authority
+## 33.4 Secure Config bootstrap — 11
+
+- [ ] Executable wrapper account validated.
+- [ ] ProgramData validated.
+- [ ] Loader ownership validated.
+- [ ] Upgrade authority parsed.
+- [ ] Bootstrap signer matched.
+- [ ] Operational authority stored.
+- [ ] Unauthorized signer rejected.
+- [ ] Wrong ProgramData rejected.
+- [ ] Immutable-before-init state rejected.
+- [ ] Duplicate Config initialization rejected.
+- [ ] Bootstrap support proof passes.
+
+## 33.5 Protocol authority — 13
 
 - [ ] Canonical seeds.
 - [ ] System-owned.
@@ -94,18 +86,33 @@ ACCEPTANCE.md must contain explicit checkboxes for every item below.
 - [ ] Correct bump.
 - [ ] Correct source-ATA authority.
 - [ ] Correct pool creator.
+- [ ] Correct position owner.
 - [ ] Correct NFT owner.
 - [ ] Correct rent payer.
 - [ ] Correct invoke_signed path.
 - [ ] Rent maximum enforced.
 - [ ] Reserve enforced.
 
-## 27.7 Pool
+## 33.6 Base-mint validation — 11
 
-- [ ] Canonical customizable PDA.
-- [ ] Pre-existing pool collision detected.
-- [ ] Correct mints.
-- [ ] Correct A/B orientation.
+- [ ] Legacy base supported.
+- [ ] Actual base token program validated.
+- [ ] Base decimals validated.
+- [ ] Raw units used.
+- [ ] Permissionless Token-2022 profile exact.
+- [ ] Disabled TransferHook rule exact.
+- [ ] Badge-required profile exact.
+- [ ] Missing badge rejected.
+- [ ] Mismatched badge rejected.
+- [ ] Spoofed badge rejected.
+- [ ] Base profile stored and revalidated.
+
+## 33.7 Pool — 14
+
+- [ ] Canonical customizable pool derived.
+- [ ] Existing-pool collision detected.
+- [ ] Correct base and WSOL mints.
+- [ ] Correct orientation.
 - [ ] Fixed 25-BPS fee.
 - [ ] Compounding mode 2.
 - [ ] 10,000 Compounding BPS.
@@ -117,7 +124,7 @@ ACCEPTANCE.md must contain explicit checkboxes for every item below.
 - [ ] Exact creator.
 - [ ] Full post-CPI validation.
 
-## 27.8 Position and locking
+## 33.8 Position and permanent locking — 17
 
 - [ ] Canonical position-mint PDA.
 - [ ] Position mint signs.
@@ -125,7 +132,7 @@ ACCEPTANCE.md must contain explicit checkboxes for every item below.
 - [ ] Canonical NFT account.
 - [ ] NFT account owned by protocol authority.
 - [ ] Position belongs to pool.
-- [ ] One position only.
+- [ ] One position per base mint.
 - [ ] Exact dead-liquidity handling.
 - [ ] Initial lock exact.
 - [ ] Later lock exact.
@@ -137,52 +144,54 @@ ACCEPTANCE.md must contain explicit checkboxes for every item below.
 - [ ] Later flow atomic.
 - [ ] Permanent removal rejected.
 
-## 27.9 Debits and accounting
+## 33.9 Debits and accounting — 17
 
 - [ ] Initial expected base debit.
-- [ ] Initial expected PUMP debit.
-- [ ] Transfer-fee-inclusive handling.
+- [ ] Initial expected WSOL debit.
+- [ ] Transfer-fee-inclusive base handling.
 - [ ] Initial base maximum.
-- [ ] Initial PUMP maximum.
+- [ ] Initial WSOL maximum.
 - [ ] Rent maximum.
 - [ ] Later native base threshold.
-- [ ] Later native PUMP threshold.
+- [ ] Later native WSOL threshold.
 - [ ] Later wrapper base maximum.
-- [ ] Later wrapper PUMP maximum.
+- [ ] Later wrapper WSOL maximum.
 - [ ] Checked subtraction.
 - [ ] Checked cumulative addition.
 - [ ] Underflow rejected.
 - [ ] Overflow rejected.
 - [ ] Actual values stored.
-- [ ] Caller maxima never stored as actual values.
+- [ ] Caller maxima never stored as actuals.
 - [ ] Rollback after post-CPI failure.
 
-## 27.10 Prefunded accounts
+## 33.10 Prefunded accounts — 10
 
 - [ ] Pool prefunding supported.
 - [ ] Position prefunding supported.
 - [ ] NFT-mint prefunding supported.
 - [ ] NFT-account prefunding supported.
 - [ ] Base-vault prefunding supported.
-- [ ] PUMP-vault prefunding supported.
+- [ ] WSOL-vault prefunding supported.
 - [ ] Incorrect owner rejected.
 - [ ] Populated data rejected.
 - [ ] Executable account rejected.
-- [ ] Actual reduced rent debit measured.
+- [ ] Reduced actual rent debit measured.
 
-## 27.11 Vault surplus
+## 33.11 Vault and WSOL surplus — 11
 
 - [ ] Tracked liabilities include protocol fees.
-- [ ] Exact zero-surplus initialization.
-- [ ] Positive base surplus accepted.
-- [ ] Positive PUMP surplus accepted.
+- [ ] Exact zero-token-surplus initialization.
+- [ ] Positive base token surplus accepted.
+- [ ] Positive WSOL token surplus accepted.
 - [ ] Base surplus preserved.
-- [ ] PUMP surplus preserved.
-- [ ] Deficit rejected.
-- [ ] Overflow/underflow rejected.
-- [ ] Post-swap behavior remains coherent.
+- [ ] WSOL surplus preserved.
+- [ ] Vault deficit rejected.
+- [ ] WSOL unsynchronized lamport surplus accepted.
+- [ ] WSOL token accounting excludes unsynchronized lamports.
+- [ ] Checked overflow/underflow.
+- [ ] Post-swap behavior coherent.
 
-## 27.12 Tests
+## 33.12 Tests — 16
 
 - [ ] Exactly seven broad tests.
 - [ ] Broad Test 1 passes.
@@ -194,28 +203,29 @@ ACCEPTANCE.md must contain explicit checkboxes for every item below.
 - [ ] Broad Test 7 passes.
 - [ ] Secure-bootstrap support test passes.
 - [ ] Unit/support tests pass.
-- [x] PUMP fixture integrity passes.
+- [ ] Fixture integrity passes.
 - [ ] Source-fixture seven-test suite passes.
-- [ ] Live-fixture seven-test suite passes.
-- [ ] Tests are deterministic.
+- [ ] Deployed-fixture seven-test suite passes.
+- [ ] Tests deterministic.
 - [ ] One bounded harness.
-- [ ] Fresh ledger handling is deterministic.
+- [ ] Fresh ledger behavior deterministic.
 
-## 27.13 Metrics
+## 33.13 Metrics — 12
 
-- [ ] PUMP initialization CU recorded.
+- [ ] Permissionless Token-2022 base/WSOL initialization CU recorded.
 - [ ] Prefunded initialization CU recorded.
-- [ ] Badge initialization CU recorded.
+- [ ] Badge-required initialization CU recorded.
 - [ ] Normal add CU recorded.
 - [ ] Surplus add CU recorded.
 - [ ] Post-swap add CU recorded.
-- [ ] Every case has at least 10% CU headroom.
+- [ ] Bootstrap CU recorded.
+- [ ] Every required case has at least 10% CU headroom.
 - [ ] Transaction sizes recorded.
-- [ ] Every case has at least 5% size headroom.
+- [ ] Every required case has at least 5% size headroom.
 - [ ] Account counts recorded.
-- [ ] Signer/writable counts recorded.
+- [ ] Signer and writable counts recorded.
 
-## 27.14 Reproducibility and CI
+## 33.14 Reproducibility and CI — 12
 
 - [ ] Canonical script exists.
 - [ ] Canonical script exits zero locally.
@@ -230,7 +240,7 @@ ACCEPTANCE.md must contain explicit checkboxes for every item below.
 - [ ] CI green on final commit.
 - [ ] Workflow run ID recorded.
 
-## 27.15 Final review
+## 33.15 Final review — 7
 
 - [ ] Separate review completed.
 - [ ] Critical findings resolved.
@@ -240,16 +250,123 @@ ACCEPTANCE.md must contain explicit checkboxes for every item below.
 - [ ] Low/informational findings recorded.
 - [ ] Full verification rerun after review changes.
 
-## 27.16 Release readiness
+## 33.16 Release readiness — 11
 
 - [ ] Final commit identified.
-- [ ] Final branch/tag identified.
-- [ ] Final source/live Meteora hashes recorded.
-- [ ] Final PUMP snapshot recorded.
+- [ ] Final branch or tag identified.
+- [ ] Source and deployed Meteora hashes recorded.
+- [ ] WSOL constants recorded.
 - [ ] Deployment manifest complete.
-- [ ] Secure Config bootstrap sequence complete.
-- [ ] Canary sequence complete.
-- [ ] Canary sequence passes locally against live Meteora fixture.
+- [ ] Secure Config-bootstrap sequence complete.
+- [ ] Local canary sequence complete.
+- [ ] Canary passes against deployed Meteora fixture.
 - [ ] STATUS.md reports zero incomplete criteria.
-- [ ] Final diff contains only acceptance-mapped changes.
-- [ ] Module is frozen.
+- [ ] Final diff contains acceptance-mapped changes only.
+- [ ] Module frozen.
+
+## Cross-cutting explicit goal requirements — 104
+
+- [ ] The prior v2.0 branch remains preserved as historical evidence.
+- [ ] Publication remains a separate explicit repository action.
+- [ ] Phases 0–10 execute in order and every phase exit condition is recorded.
+- [ ] Every command failure follows and records the complete section 32 procedure.
+- [ ] Every final build, test, metric, and review result names the exact commit and dependency graph.
+- [ ] Canonical Config PDA, version, reserve, Config bump, and protocol-authority bump are validated and stored.
+- [ ] Operational authority is non-default, stored exactly, and required by every later privileged flow.
+- [ ] Launch PDA derives exactly from `[b"launch", base_mint]`.
+- [ ] Exactly one Launch may register per base mint and duplicate registration is rejected.
+- [ ] Launch persists the complete frozen v3.0 field set.
+- [ ] Launch becomes Active only after all initialization and lock postconditions and later additions require Active.
+- [ ] Canonical base source ATA address, program owner, mint, authority, usable state, and raw amount are validated.
+- [ ] Canonical WSOL uses its badge sentinel address without requiring initialized badge data.
+- [ ] Exact Meteora program ID is validated.
+- [ ] Canonical Meteora pool authority is validated.
+- [ ] Canonical Meteora event authority is validated.
+- [ ] Canonical base vault is validated.
+- [ ] Base and WSOL badge accounts are supplied and validated in exact token-A/token-B order.
+- [ ] Initial price uses bounded Q64.64 `sqrt(raw WSOL units / raw base units)` semantics.
+- [ ] Initial liquidity must exceed pinned dead liquidity.
+- [ ] Frozen pool identity and configuration are revalidated before every later addition while documented mutable fields remain permitted.
+- [ ] Every later addition uses the same canonical position.
+- [ ] Pool liquidity increases by exactly `liquidity_delta`.
+- [ ] Position unlocked liquidity increases by exactly `liquidity_delta` before permanent locking.
+- [ ] Initialization event contents are emitted and validated.
+- [ ] Later-liquidity event contents are emitted and validated.
+- [ ] Requested, actual, remaining, and percentage compute units are recorded for every required transaction.
+- [ ] Effective transaction-size ceiling, remaining bytes, and percentage headroom are recorded.
+- [ ] Instruction count is recorded for every required transaction.
+- [ ] Canonical verification script implements all 23 mandatory section 26 gates.
+- [ ] Clean-clone ELF and IDL are byte-compared with development artifacts or exact platform differences are recorded.
+- [ ] CI enforces download checksums, useful failure-log retention, and cache safety.
+- [ ] Final review uses a clean checkout, every required input/topic, and the required finding-record schema.
+- [ ] Final completion report contains all 22 mandatory fields.
+- [ ] AGENTS.md requires every agent turn to begin by reading AGENTS.md, SPEC.md, ACCEPTANCE.md, UPSTREAM.md, and STATUS.md completely in the required order before any assignment, inspection, command, or edit.
+- [ ] AGENTS.md requires exact successful and failed commands, exit statuses, log paths, hashes, slots, program addresses, account addresses, and metrics to be recorded.
+- [ ] STATUS.md uses exactly the mandated top-level heading sequence without additional top-level sections.
+- [ ] Final local delivery has a clean v3.0 worktree and one fully verified commit or intentional small commit series, with the exact final SHA reported.
+- [ ] Cargo remains the package manager, compatibility-sensitive resolved versions remain pinned, and no unrelated dependency is upgraded.
+- [ ] The canonical WSOL mint account owner, initialized legacy-mint profile, and stored Launch quote profile are validated exactly.
+- [ ] A required base TokenBadge validates canonical address, Meteora ownership, exact account length, discriminator, embedded mint, and required zero padding or pinned layout fields.
+- [ ] Stable errors cover wrong WSOL mint, wrong WSOL token program, wrong WSOL decimals, base equal to WSOL, wrong A/B orientation, wrong WSOL ATA, wrong WSOL vault, wrong WSOL badge sentinel, and invalid WSOL native-account state.
+- [ ] WSOL is not caller-selectable as a product parameter; any retained explicit quote account is validation-only.
+- [ ] The initialization flow deposits actual base-token and synchronized raw WSOL liquidity before permanently locking the resulting position liquidity.
+- [ ] Later add-and-lock requires `liquidity_delta > 0`.
+- [ ] The source-built Meteora fixture and matching IDL are freshly rebuilt from the exact commit, tree, command, and frozen toolchain, with sizes, SHA-256 values, and byte comparisons recorded.
+- [ ] A fresh finalized deployed-Meteora program and ProgramData capture records context slot, deployment slot, ProgramData address, current upgrade authority, ELF path, size, and SHA-256.
+- [ ] The source-built and deployed Meteora fixtures are separately named, compared explicitly, and their behavioral and wrapper-interface relationship is recorded.
+- [ ] A committed same-context finalized WSOL mint and badge-sentinel response records complete account metadata, raw bytes and hashes, canonical derivation and lookup result, and pinned-library decode.
+- [ ] Deterministic runtime WSOL proof covers canonical native-mint exposure, runtime creation of the protocol-authority WSOL ATA, lamport funding plus `sync_native`, positive unsynchronized surplus, underbacking, invalid reserve, and non-native rejection.
+- [ ] The final deterministic token-fixture set contains canonical WSOL setup, legacy base, permissionless Token-2022 base, transfer-fee base, badge-required base and canonical badge, donor base, and donor WSOL accounts.
+- [ ] Every committed synthetic fixture validates address, owner, raw-data length, decimals, extension list, badge derivation and layout, raw-data hash, ATA derivation, and WSOL native-account state, and regenerates byte-for-byte.
+- [ ] The exact same seven broad test source functions and assertions run against both Meteora fixtures with deterministic validator-state reset between suites.
+- [ ] The explicit 1,400,000-compute-unit request remains the ceiling unless the pinned runtime provides exact evidence for another effective value.
+- [ ] Clean-clone evidence records the clone path, exact commit, commands, exit statuses, summarized results, and confirms every final result references that same passing commit.
+- [ ] CI uses exactly one operating-system target, one frozen dependency graph, and a clean hosted runner.
+- [ ] The final report states total, completed, and unchecked v3.0 criteria; broad-test count; focused unit/support-test count; and final verification commit.
+- [ ] The Meteora module exposes the frozen four-flow lifecycle and semantically exact interfaces: secure Config initialization, fixed-WSOL Launch registration, `initialize_meteora_compounding_pool(init_sqrt_price: u128, initial_liquidity: u128, max_base_debit: u64, max_quote_debit: u64, max_rent_debit_lamports: u64)`, and `add_and_lock_meteora_liquidity(liquidity_delta: u128, max_base_debit: u64, max_quote_debit: u64)`, with `max_quote_debit` interpreted as synchronized raw WSOL.
+- [ ] Before initialization CPIs, the wrapper snapshots protocol-authority lamports, base-source raw balance, WSOL-source raw balance, and WSOL-source unsynchronized lamport surplus, then reloads pool, position, NFT, sources, vaults, and authority after execution.
+- [ ] Before later add-and-lock CPIs, the wrapper snapshots source balances, pool liquidity and permanent lock, position unlocked/vested/permanent liquidity, tracked vault values, token-vault surpluses, and WSOL source/vault lamport surpluses, then reloads every affected account after execution.
+- [ ] Every canonical deterministic creation account in the pinned Meteora path, including any equivalent account beyond the six named accounts, accepts zero or positive lamports only while System-owned, zero-data, and non-executable, and successful initialization tops it up, allocates it, and assigns its exact final owner and data.
+- [ ] An already initialized canonical customizable pool returns the specific collision result, reports the conflicting pool address, leaves Launch Uninitialized, and leaves all sources and canonical accounts unchanged.
+- [ ] No genuine product blocker is claimed without exact canonical WSOL state, source/account evidence, binary/IDL evidence, deterministic reproduction, and identification of the precise unsupported canonical or atomic guarantee.
+- [ ] Phase 0 records branch, HEAD, clean status, tracked files, remote, and reproduces the inherited locked host checks.
+- [ ] Every former-quote-only active file, fixture, script, environment flag, acceptance item, and status entry is removed or replaced.
+- [ ] Reusable Meteora, Token-2022, badge-required-base, source-ATA, PDA, and generic integration evidence is retained.
+- [ ] The v3.0 checklist is reset and no historical v2.0 result receives v3.0 completion credit.
+- [ ] AGENTS.md encodes every section 5.1 operating rule, including baseline preservation, acceptance mapping, status updates, compact subcases, evidence reuse, and immediate freeze.
+- [ ] UPSTREAM.md contains every enumerated Meteora and WSOL fact, each tied to exact source, account, deterministic command, or hash evidence.
+- [ ] STATUS.md remains concise, current, and factual and is updated after every required discovery, failure, milestone, fixture change, test, metric, or review finding.
+- [ ] Acceptance completion itself enforces implemented behavior, a passing deterministic proof, and matching exact STATUS.md evidence.
+- [ ] The exact Meteora CPI repository, commit, release, program ID, matching IDL artifact commit, and IDL/lockfile relationship remain pinned together.
+- [ ] One-global-Config, one-global-protocol-authority, and one shared canonical protocol-authority WSOL ATA are enforced alongside one Launch, pool, position, and canonical base-source ATA per base mint.
+- [ ] Protocol authority is SOL-funded and its address, bump, owner, data length, and executable state are revalidated before every relevant CPI.
+- [ ] The wrapper executable account is canonically linked to the supplied ProgramData account.
+- [ ] ProgramData deserializes as the correct upgradeable-loader state.
+- [ ] ProgramData belonging to another program is independently rejected.
+- [ ] `initialize_config` requires the exact canonical Config, protocol authority, bootstrap signer, wrapper executable, ProgramData, and System Program account set.
+- [ ] Launch stores the legacy quote token program and quote decimals `9` exactly in addition to the canonical Legacy WSOL quote profile.
+- [ ] The WSOL source owner program, mint, token authority, initialized usable state, and synchronized raw amount are explicitly validated.
+- [ ] WSOL source and vault accounts require a valid native reserve and `lamports >= reserve + synchronized_amount` in production validation.
+- [ ] WSOL mint, program, decimals, profile, orientation, source, vault, and sentinel are independently reasserted at every boundary where each field or account is supplied, stored, or relevant.
+- [ ] Every Token-2022 extension on a base mint is decoded before the pinned Meteora rules are applied.
+- [ ] The accepted base profile is revalidated before every later addition and immediately before each sensitive lock CPI.
+- [ ] Sensitive identities and mint profiles are revalidated immediately before the initial permanent lock.
+- [ ] The initialized WSOL vault is independently proven native and correctly backed.
+- [ ] Later add-and-lock starts only when position unlocked liquidity and vested liquidity are both zero.
+- [ ] Later-flow sensitive identities are revalidated after add and before lock, and every affected account is reloaded before measurements and postconditions.
+- [ ] Broad Test 1 transfers exactly one lamport to every future deterministic creation account and proves its eligible pre-shape, exact final shape, reduced rent debit, full lock, Active Launch, and retained authority reserve.
+- [ ] Broad Test 3 performs deterministic base and WSOL vault transfers from unrelated donors and records both pre-operation surpluses.
+- [ ] Focused native-account tests separately prove exact backing and that native-token transfer preserves pre-existing extra lamports.
+- [ ] The pure unordered customizable-pool PDA unit proof is retained.
+- [ ] Broad Test 4 executes every specified substitution, requires meaningful logs and no mutation, then proves valid badge-required-base/WSOL success.
+- [ ] Broad Test 5 proves exact rollback snapshots for every specified account in both initialization and later-add post-CPI failure paths.
+- [ ] Broad Test 6 executes a real swap, derives expected output and fees, separates LP reserve, protocol, and pending fees, validates native WSOL, then performs post-swap add-and-lock.
+- [ ] Broad Test 7 reaches the downstream authorized-liquidity check and documents its permanent-lock state-proof boundary.
+- [ ] Every section 24 focused invariant and inherited PDA, layout, fee, arithmetic, authority, and state-transition test remains present and passes.
+- [ ] Every intended source, test, fixture, IDL, script, workflow, lockfile, and canonical document is committed before clean-clone verification.
+- [ ] Final review begins only after deterministic tests pass and uses a clean checkout of the exact final commit.
+- [ ] Every review-driven change reruns both the complete canonical verifier and CI.
+- [ ] The release package records the final wrapper ID, Config and protocol-authority PDAs, bootstrap accounts and arguments, intended authority, reserve, and required SOL funding.
+- [ ] The release package records Launch, position, Meteora, and source-ATA derivations; instruction arguments; events; postconditions; diagnostics; compute recommendation; size result; and deployed snapshot slot and hash.
+- [ ] The canary uses the final ELF, a disposable base, canonical WSOL, trivial bounded amounts, final authority, and canonical source ATAs.
+- [ ] The canary performs initialization and one later add-and-lock, verifying state after each on local Agave with the deployed Meteora fixture, canonical WSOL, and final wrapper ELF.
