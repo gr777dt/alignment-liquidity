@@ -27,6 +27,56 @@ test "$("$solana_cli" --version)" = \
 test "$("$anchor_cli" --version)" = "anchor-cli 1.0.2"
 test -z "${RUSTUP_TOOLCHAIN:-}"
 
+meteora_fixture_profile="${METEORA_FIXTURE_PROFILE:-source}"
+case "$meteora_fixture_profile" in
+  source)
+    suite_marker="PHASE5_SOURCE"
+    suite_runtime_prefix="v3-phase5-source"
+    meteora_fixture="tests/fixtures/cp_amm.so"
+    meteora_fixture_size=1523720
+    meteora_fixture_sha256="b25ffdcbd984891d937500cddbcb8f1a7c29d13d92d4e40f1acdbb86c0ff2d63"
+    phase5_rpc_port=32600
+    phase5_websocket_port=32601
+    phase5_faucet_port=32602
+    phase5_gossip_port=32603
+    phase5_dynamic_ports=32604-32700
+    ;;
+  deployed)
+    suite_marker="PHASE6_DEPLOYED"
+    suite_runtime_prefix="v3-phase6-deployed"
+    meteora_fixture="tests/fixtures/cp_amm_live_deploy-428936648_capture-435283743.so"
+    meteora_fixture_size=2174352
+    meteora_fixture_sha256="16eeb0c2f116a0b43849f8de2422c915fea2e35d47fbe3bf705cb95570f1ebfb"
+    phase5_rpc_port=33000
+    phase5_websocket_port=33001
+    phase5_faucet_port=33002
+    phase5_gossip_port=33003
+    phase5_dynamic_ports=33004-33100
+    ;;
+  *)
+    printf 'unsupported METEORA_FIXTURE_PROFILE: %s\n' \
+      "$meteora_fixture_profile" >&2
+    exit 2
+    ;;
+esac
+
+git ls-files --error-unmatch scripts/verify-phase5-source-suite.sh >/dev/null
+git diff HEAD --check
+test -z "$(git status --porcelain --untracked-files=all)"
+
+expected_git_identity="gr777dt <302641503+gr777dt@users.noreply.github.com>"
+suite_commit="$(git rev-parse HEAD)"
+suite_tree="$(git rev-parse HEAD^{tree})"
+assert_suite_git_state() {
+  test "$(git rev-parse HEAD)" = "$suite_commit"
+  test "$(git rev-parse HEAD^{tree})" = "$suite_tree"
+  test "$(git show -s --format='%an <%ae>' "$suite_commit")" = \
+    "$expected_git_identity"
+  test "$(git show -s --format='%cn <%ce>' "$suite_commit")" = \
+    "$expected_git_identity"
+}
+assert_suite_git_state
+
 AGAVE_BIN_DIR="$agave_bin_dir" \
 ANCHOR_BIN="$anchor_cli" \
   bash scripts/verify-phase4-liveness.sh
@@ -51,27 +101,27 @@ for test_name in "${phase5_tests[@]}"; do
   )" -eq 1
 done
 ! rg -q 'prepare_case\(' tests/src/meteora_integration.rs
-git ls-files --error-unmatch scripts/verify-phase5-source-suite.sh >/dev/null
+assert_suite_git_state
 git diff HEAD --check
 test -z "$(git status --porcelain --untracked-files=all)"
 
 CARGO_NET_OFFLINE=true "$anchor_cli" build --ignore-keys
 cmp target/idl/alignment_liquidity.json idls/alignment_liquidity.json
 
-source_fixture="tests/fixtures/cp_amm.so"
-source_idl="idls/cp_amm.json"
-test "$(stat -f '%z' "$source_fixture")" -eq 1523720
-test "$(shasum -a 256 "$source_fixture" | awk '{print $1}')" = \
-  "b25ffdcbd984891d937500cddbcb8f1a7c29d13d92d4e40f1acdbb86c0ff2d63"
-test "$(stat -f '%z' "$source_idl")" -eq 153207
-test "$(shasum -a 256 "$source_idl" | awk '{print $1}')" = \
+cp_amm_idl="idls/cp_amm.json"
+test "$(stat -f '%z' "$meteora_fixture")" -eq "$meteora_fixture_size"
+test "$(shasum -a 256 "$meteora_fixture" | awk '{print $1}')" = \
+  "$meteora_fixture_sha256"
+test "$(stat -f '%z' "$cp_amm_idl")" -eq 153207
+test "$(shasum -a 256 "$cp_amm_idl" | awk '{print $1}')" = \
   "77dbfc4eb160873fc0e3a6d793765bdd4d8a41abd025907ed0defc0dd09db4c7"
 test "$(shasum -a 256 tests/fixtures/unsupported_token_2022_mint.json | awk '{print $1}')" = \
   "83b67810450fb6a947b8b220ac5f21dec1fcb89034cc7041abb6d67e9b6215cd"
 test "$(shasum -a 256 tests/fixtures/unsupported_token_2022_badge.json | awk '{print $1}')" = \
   "bdffb3b6b8e28946475161f15cec3aeb99ac9e926360f0b58560d404683b637a"
+assert_suite_git_state
 
-preflight_ports() {
+check_ports_available() {
   python3 - "$1" "$2" "$3" "$4" "$5" <<'PY'
 import socket
 import sys
@@ -86,8 +136,31 @@ for port in ports:
             probe.bind(("127.0.0.1", port))
         finally:
             probe.close()
-print("PHASE5_SOURCE_PORT_PREFLIGHT_OK")
 PY
+}
+
+preflight_ports() {
+  check_ports_available "$1" "$2" "$3" "$4" "$5"
+  printf '%s_PORT_PREFLIGHT_OK\n' "$suite_marker"
+}
+
+wait_for_ports_available() {
+  local attempts=240
+
+  for _ in $(seq 1 "$attempts"); do
+    if check_ports_available "$1" "$2" "$3" "$4" "$5" \
+      >/dev/null 2>&1; then
+      printf '%s_PORTS_RELEASED_OK\n' "$suite_marker"
+      return
+    fi
+    sleep 0.25
+  done
+  if check_ports_available "$1" "$2" "$3" "$4" "$5"; then
+    printf '%s_PORTS_RELEASED_OK\n' "$suite_marker"
+    return
+  fi
+  printf '%s_PORTS_RELEASE_FAILED\n' "$suite_marker" >&2
+  return 1
 }
 
 wait_for_validator() {
@@ -138,10 +211,14 @@ finalize_phase5_runtime_evidence() {
   )
   shopt -u nullglob
   if test "${#evidence_files[@]}" -gt 0; then
-    printf 'PHASE5_SOURCE_RUNTIME_EVIDENCE %s\n' "$phase5_runtime_dir"
+    printf '%s_RUNTIME_EVIDENCE %s\n' \
+      "$suite_marker" \
+      "$phase5_runtime_dir"
     shasum -a 256 "${evidence_files[@]}"
   else
-    printf 'PHASE5_SOURCE_RUNTIME_EVIDENCE_EMPTY %s\n' "$phase5_runtime_dir"
+    printf '%s_RUNTIME_EVIDENCE_EMPTY %s\n' \
+      "$suite_marker" \
+      "$phase5_runtime_dir"
   fi
 }
 
@@ -151,26 +228,32 @@ phase5_exit_handler() {
   trap - EXIT
   set +e
   cleanup_phase5_validator
+  if test -n "$phase5_runtime_dir"; then
+    if ! wait_for_ports_available \
+      "$phase5_rpc_port" \
+      "$phase5_websocket_port" \
+      "$phase5_faucet_port" \
+      "$phase5_gossip_port" \
+      "$phase5_dynamic_ports"; then
+      printf '%s_FAILURE_CLEANUP_PORTS_NOT_RELEASED\n' \
+        "$suite_marker" >&2
+    fi
+  fi
   if test "$phase5_runtime_evidence_finalized" -eq 0; then
     finalize_phase5_runtime_evidence
   fi
   if test "$exit_code" -ne 0; then
-    printf 'PHASE5_SOURCE_RUN_FAILED exit=%s\n' "$exit_code"
+    printf '%s_RUN_FAILED exit=%s\n' "$suite_marker" "$exit_code"
   fi
   exit "$exit_code"
 }
 trap phase5_exit_handler EXIT
 
-phase5_runtime_dir="$(mktemp -d .codex-logs/v3-phase5-source.XXXXXX)"
+phase5_runtime_dir="$(mktemp -d ".codex-logs/${suite_runtime_prefix}.XXXXXX")"
 phase5_wallet="$phase5_runtime_dir/wallet.json"
 phase5_validator_log="$phase5_runtime_dir/validator.log"
-phase5_rpc_port=32600
-phase5_websocket_port=32601
-phase5_faucet_port=32602
-phase5_gossip_port=32603
-phase5_dynamic_ports=32604-32700
 phase5_rpc_url="http://127.0.0.1:${phase5_rpc_port}"
-printf 'PHASE5_SOURCE_RUNTIME_DIR %s\n' "$phase5_runtime_dir"
+printf '%s_RUNTIME_DIR %s\n' "$suite_marker" "$phase5_runtime_dir"
 
 preflight_ports \
   "$phase5_rpc_port" \
@@ -195,7 +278,7 @@ preflight_ports \
     "$phase5_wallet" \
   --upgradeable-program \
     cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG \
-    "$source_fixture" \
+    "$meteora_fixture" \
     "$phase5_wallet" \
   --account \
     Gx94yFBPZ4bQu5EtAqG6zPNuxEFpT2BtvWGYhMjSbC2c \
@@ -238,7 +321,8 @@ for test_name in "${phase5_tests[@]}"; do
   )"
   test "${named_test_count:-0}" -eq 1
   test "${result_line_count:-0}" -eq 1
-  printf 'PHASE5_SOURCE_TEST name=%s exit=%s duration_seconds=%s log=%s\n' \
+  printf '%s_TEST name=%s exit=%s duration_seconds=%s log=%s\n' \
+    "$suite_marker" \
     "$test_name" \
     "$result" \
     "$((finished_at - started_at))" \
@@ -246,15 +330,34 @@ for test_name in "${phase5_tests[@]}"; do
 done
 
 cleanup_phase5_validator
+wait_for_ports_available \
+  "$phase5_rpc_port" \
+  "$phase5_websocket_port" \
+  "$phase5_faucet_port" \
+  "$phase5_gossip_port" \
+  "$phase5_dynamic_ports"
+assert_suite_git_state
 
-printf 'PHASE5_SOURCE_COMMIT %s\n' "$(git rev-parse HEAD)"
-printf 'PHASE5_SOURCE_FIXTURE_COMMIT %s\n' \
-  "bdd8a1e355f484b3cff131578a662c560b97b72f"
-printf 'PHASE5_SOURCE_FIXTURE_TREE %s\n' \
-  "7102a49d2324e84ac7c339b7f55e7d156b2dea72"
+printf '%s_COMMIT %s\n' "$suite_marker" "$suite_commit"
+printf '%s_TREE %s\n' "$suite_marker" "$suite_tree"
+printf '%s_AUTHOR %s\n' "$suite_marker" "$expected_git_identity"
+printf '%s_COMMITTER %s\n' "$suite_marker" "$expected_git_identity"
+if test "$meteora_fixture_profile" = source; then
+  printf 'PHASE5_SOURCE_FIXTURE_COMMIT %s\n' \
+    "bdd8a1e355f484b3cff131578a662c560b97b72f"
+  printf 'PHASE5_SOURCE_FIXTURE_TREE %s\n' \
+    "7102a49d2324e84ac7c339b7f55e7d156b2dea72"
+else
+  printf 'PHASE6_DEPLOYED_CAPTURE_SLOT %s\n' "435283743"
+  printf 'PHASE6_DEPLOYED_DEPLOYMENT_SLOT %s\n' "428936648"
+  printf 'PHASE6_DEPLOYED_PROGRAMDATA %s\n' \
+    "AUh8bm2XsMfex3KjYGcM3G4uBqUNSDw6HEhWaWMYnyPH"
+  printf 'PHASE6_DEPLOYED_UPGRADE_AUTHORITY %s\n' \
+    "JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd"
+fi
 shasum -a 256 \
-  "$source_fixture" \
-  "$source_idl" \
+  "$meteora_fixture" \
+  "$cp_amm_idl" \
   tests/fixtures/unsupported_token_2022_mint.json \
   tests/fixtures/unsupported_token_2022_badge.json \
   scripts/verify-phase5-source-suite.sh \
@@ -264,7 +367,8 @@ shasum -a 256 \
   idls/alignment_liquidity.json
 finalize_phase5_runtime_evidence
 phase5_runtime_evidence_finalized=1
+assert_suite_git_state
 git diff HEAD --check
 test -z "$(git status --porcelain --untracked-files=all)"
 trap - EXIT
-printf 'PHASE5_SOURCE_SEVEN_TEST_SUITE_OK\n'
+printf '%s_SEVEN_TEST_SUITE_OK\n' "$suite_marker"
