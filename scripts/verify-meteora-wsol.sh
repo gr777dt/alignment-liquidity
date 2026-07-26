@@ -65,6 +65,7 @@ printf 'FINAL_GATE_02_GIT_IDENTITY_OK\n'
 cargo +1.93.0 fmt --all -- --check
 printf 'FINAL_GATE_03_FORMAT_OK\n'
 
+cargo +1.93.0 fetch --locked
 verification_runtime_dir="$(
   mktemp -d "$repository_root/.codex-logs/v3-final-verification.XXXXXX"
 )"
