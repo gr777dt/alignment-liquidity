@@ -26,6 +26,11 @@ Current published Phase 8 evidence-record commit:
 `deee7e133450cdda459867415f453c34affd3d34`. The remote v3 branch resolves
 to this exact commit.
 
+Exact locally verified locked-fetch correction commit and current canonical
+verifier target:
+`a47c9516e3042e3847a49a67c7dbdbc83e0e03d9`, tree
+`d8bf2b391d105a182d8e8e7f0f8a290a8d7a37a9`.
+
 Exact locally verified Phase 8 correction commit and canonical-verifier target:
 `2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`, tree
 `7cc9fdac467b01e43ffdafda0e8b453469e6a3a9`. The remote v3 branch remains
@@ -81,8 +86,11 @@ complete local canonical verifier at
 commit `723c948f396e6c9d3e6ae0239f28beae9b4b23b6`. Replacement hosted run
 `30208666847` passed canonical gates 1 through 14, including the corrected
 Linux all-target link, then found one clean-runner dependency-cache
-requirement during the offline Anchor IDL build in gate 15. The smallest
-locked-fetch correction is under focused verification. Phase 9 has not begun.
+requirement during the offline Anchor IDL build in gate 15. The one-line
+locked-fetch correction is independently reviewed, committed, and passes the
+complete local canonical verifier at
+`a47c9516e3042e3847a49a67c7dbdbc83e0e03d9`. Its evidence record, push, and
+replacement hosted run remain pending. Phase 9 has not begun.
 Phase 7 is closed at
 `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`.
 
@@ -1579,12 +1587,68 @@ lamport surplus.
   `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`,
   and
   `c1cf0135b473d8fb248224ffeafd592cb6595c2f503c86e34535d6b60d011b70`.
+- Committed the exact two-file locked-fetch correction as
+  `a47c9516e3042e3847a49a67c7dbdbc83e0e03d9`, tree
+  `d8bf2b391d105a182d8e8e7f0f8a290a8d7a37a9`, parent
+  `723c948f396e6c9d3e6ae0239f28beae9b4b23b6`, subject
+  `Prepare locked Anchor IDL dependencies`, with exact author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`. It changes only
+  `STATUS.md` and `scripts/verify-meteora-wsol.sh`. The exact reconstructed
+  commit record has SHA-256
+  `a7cf81089762621e932145ac74c12011231a0bf71669935e96bc2f2df96b0d6c`.
+- The complete canonical command
+  `env -u RUSTUP_TOOLCHAIN -u PYTHONOPTIMIZE
+  AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin
+  ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor
+  bash scripts/verify-meteora-wsol.sh` ran in
+  `alignment-liquidity-v3:phase8-locked-fetch-canonical` and exited `0` on
+  exact clean commit
+  `a47c9516e3042e3847a49a67c7dbdbc83e0e03d9`, tree
+  `d8bf2b391d105a182d8e8e7f0f8a290a8d7a37a9`, with the required author and
+  committer identity. All 23 gates passed, including the locked fetch and the
+  offline Anchor IDL build at gate 15. `48/48` program tests and `11/11`
+  focused support tests passed.
+- The same exact seven broad tests passed against source runtime
+  `.codex-logs/v3-phase5-source.O57Avi` and deployed runtime
+  `.codex-logs/v3-phase6-deployed.CHTO92`; all profile ports were released.
+  The 14 transaction records in runtime
+  `.codex-logs/v3-final-verification.OX1l4W` passed every metric assertion.
+  The limiting compute headroom is `77.22%` and the limiting transaction-size
+  headroom is `13.14%`. The verifier printed
+  `FINAL_GATE_23_ALL_REQUIRED_GATES_OK` and
+  `METEORA_WSOL_CANONICAL_VERIFICATION_OK`.
+- Outer canonical log/status SHA-256 values are
+  `c9b5548c1474c239f9e611779895e1849b363c2e75a66620a4519e7ec516d7b7`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Cargo metadata, raw metrics, and metrics-summary SHA-256 values are
+  `9c8d491959744cf2003ba08b1475f2313a21d50270b4878111557c4151211b4b`,
+  `425edc575769c721e22ae6f7b03d4c332e79a41c0b800f990e14a2edd8e703fa`,
+  and
+  `607b0f23ab55cd66c047ce8ddf41645464930362ead5031bec1fb5400cfb60a6`.
+  Generated ELF and both IDL copies retain SHA-256 values
+  `e29fc1cbeb5ad0fe8ff881c333200dff9393a3cc887cd30ad800ffe2fa8767fc`
+  and
+  `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+- The status-only evidence-record command
+  `bash .codex-logs/run-v3-phase8-locked-fetch-evidence-record.sh >
+  .codex-logs/v3-phase8-locked-fetch-evidence-record.log 2>&1` ran in
+  `alignment-liquidity-v3:phase8-fetch-evidence`, exited `0`, and printed
+  `PHASE8_LOCKED_FETCH_EVIDENCE_RECORD_OK`. It confirmed exact
+  commit/tree/identity, one-file `STATUS.md` scope, no staged file, diff and
+  syntax checks, one exact locked-fetch line, all 23 status headings, exactly
+  seven broad tests, exact `300/0/300` acceptance counts, terminal canonical
+  markers, 14 metric rows, unchanged lockfile/workflow hashes, and every
+  recorded artifact hash. Helper, log, and status SHA-256 values are
+  `25bac1a15490ba03f9c8ea187da3e2c29351cc97feb828dc211d566a45d2f609`,
+  `e0677206d9a0d559e1b19e569465cdf7c8ad0e576a1db9cf23fc313bd7663452`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
 
 ## In progress
 
-- Complete the independent review of the one-line locked-fetch correction,
-  commit the exact two-file scope, rerun the complete local verifier, then
-  publish and monitor the replacement hosted run.
+- Commit this successful canonical evidence record, publish the corrected
+  branch, and monitor the replacement hosted run to a terminal result.
 
 ## Remaining
 
@@ -1602,9 +1666,10 @@ selection issue. Its narrow manifest and evidence-pin correction is reviewed,
 committed, passes the complete local canonical verifier, and passed the same
 Linux all-target gate in replacement run `30208666847`. That replacement run
 then found one clean-runner cache-preparation requirement for the later
-offline Anchor IDL build. The locked-fetch correction is under focused
-verification. Phase 9 does not begin before the Phase 8 exit condition is
-met.
+offline Anchor IDL build. The locked-fetch correction is independently
+reviewed, committed, and passes the complete local canonical verifier. Hosted
+confirmation remains required. Phase 9 does not begin before the Phase 8 exit
+condition is met.
 
 Let `P` be the WSOL-vault prefund, `R = 2,039,280` be the pinned runtime's
 165-byte native-account rent reserve, and `D` be the initial WSOL amount
@@ -1659,34 +1724,38 @@ the literal transfer ordering.
 ## Last verified command
 
 ```text
-bash .codex-logs/run-v3-phase8-cargo-fetch-independent.sh >
-.codex-logs/v3-phase8-cargo-fetch-independent.log 2>&1
+env -u RUSTUP_TOOLCHAIN -u PYTHONOPTIMIZE \
+  AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin \
+  ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor \
+  bash scripts/verify-meteora-wsol.sh
 ```
 
 ## Last verified result
 
-Exit `0` with marker `PHASE8_CARGO_FETCH_INDEPENDENT_OK`. Starting with an
-empty Cargo cache, the command fetched exact locked `cargo_toml 0.19.2`,
-confirmed its lockfile checksum, resolved the exact Anchor IDL feature graph
-with networking disabled, and ran the real offline Anchor IDL build. All five
-private IDL tests passed, and the generated IDL was byte-identical to the
-committed IDL.
+Exit `0` on exact clean commit
+`a47c9516e3042e3847a49a67c7dbdbc83e0e03d9`, tree
+`d8bf2b391d105a182d8e8e7f0f8a290a8d7a37a9`, with exact author and
+committer `gr777dt <302641503+gr777dt@users.noreply.github.com>`. All 23 gates
+passed, including the locked fetch, offline Anchor IDL build, both exact
+seven-test fixture suites, fresh-ledger reset, all 14 transaction records,
+headroom assertions, and the final diff check. The command printed
+`FINAL_GATE_23_ALL_REQUIRED_GATES_OK` and
+`METEORA_WSOL_CANONICAL_VERIFICATION_OK`.
 
-Helper SHA-256:
-`7d7f18c4714d401989170ea29521298fe80f7dcd8a289bdbec8a377f5d2b06cd`.
-Log SHA-256:
-`939097070834a71b5217fa45867d69168360af19ffc01ebea286b08e5584f990`.
+Runtime directory:
+`.codex-logs/v3-final-verification.OX1l4W`.
+Outer log SHA-256:
+`c9b5548c1474c239f9e611779895e1849b363c2e75a66620a4519e7ec516d7b7`.
 Status SHA-256:
 `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
-The exact fetched `cargo_toml-0.19.2.crate` hash is
-`a98356df42a2eb1bd8f1793ae4ee4de48e384dd974ce5eac8eee802edb7492be`,
-matching `Cargo.lock`.
-
-The preceding complete local canonical verifier remains passing at exact
-commit `2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`; its 23 gates, dual-fixture
-results, runtime paths, metrics, and hashes are recorded under `Completed`.
-The complete canonical verifier must now be rerun after committing this
-one-line correction.
+Cargo metadata SHA-256:
+`9c8d491959744cf2003ba08b1475f2313a21d50270b4878111557c4151211b4b`.
+Raw metrics SHA-256:
+`425edc575769c721e22ae6f7b03d4c332e79a41c0b800f990e14a2edd8e703fa`.
+Metrics-summary SHA-256:
+`607b0f23ab55cd66c047ce8ddf41645464930362ead5031bec1fb5400cfb60a6`.
+The limiting compute headroom is `77.22%`; the limiting transaction-size
+headroom is `13.14%`.
 
 The immediately preceding hosted run `30207776364` failed at canonical gate 6
 with the exact Linux linker result recorded under `Completed`. Its checkout
@@ -2315,6 +2384,10 @@ Phase 3 canonical-verifier authority-funding correction record:
   `2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`
 - Locally verified correction tree:
   `7cc9fdac467b01e43ffdafda0e8b453469e6a3a9`
+- Locally verified locked-fetch correction commit:
+  `a47c9516e3042e3847a49a67c7dbdbc83e0e03d9`
+- Locally verified locked-fetch correction tree:
+  `d8bf2b391d105a182d8e8e7f0f8a290a8d7a37a9`
 - Current upstream:
   `origin/agent/meteora-wsol-production-closure-v3`, resolving to exact
   evidence-record commit
@@ -2358,9 +2431,8 @@ Phase 3 canonical-verifier authority-funding correction record:
   `gr777dt <302641503+gr777dt@users.noreply.github.com>`, and the worktree was
   clean before and after its complete verifier.
 - Relative to locally verified correction commit
-  `2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`, the current worktree modifies
-  only `STATUS.md` and `scripts/verify-meteora-wsol.sh` to record and perform
-  the locked fetch before the existing offline Anchor IDL build. No production
+  `a47c9516e3042e3847a49a67c7dbdbc83e0e03d9`, the current worktree modifies
+  only `STATUS.md` to record the successful complete verifier. No production
   program, fixture, workflow, IDL, lockfile, dependency version, or release
   file is modified.
 - `shared_chat_transcript.txt` remains local-only and excluded through
@@ -3610,10 +3682,10 @@ Phase 4 implementation and verifier review:
   checksum are already present in `Cargo.lock`; it is selected only by
   Anchor's `idl-build` feature. The proposed correction performs a locked
   fetch before the offline build and preserves the offline IDL step, every
-  pinned version, and the committed lockfile. The focused fresh-cache proof
-  passed. An independent read-only audit found no additional issue and
-  confirmed the one-line placement is sufficient and minimal. A complete
-  canonical rerun remains required.
+  pinned version, and the committed lockfile. Two independent fresh-cache
+  proofs and one independent placement audit passed. The complete canonical
+  rerun also passed all 23 gates, closing the local part of this finding;
+  hosted confirmation remains required.
 - The first complete clean-commit rerun after that correction found one
   expected evidence-maintenance item rather than another linkage issue.
   Canonical gates 1 through 8 passed, proving the observed all-target link was
@@ -3638,15 +3710,14 @@ Phase 4 implementation and verifier review:
   one Linux-only direct test-dependency feature correction. The correction
   passes the complete local canonical verifier and the corrected Linux gate
   passed in replacement run `30208666847`. That run found the later
-  clean-runner locked-fetch requirement for the offline IDL build. Phase 8
-  does not close until the smallest correction and a replacement hosted run
-  are green.
+  clean-runner locked-fetch requirement for the offline IDL build. Its
+  one-line correction now passes the complete local canonical verifier.
+  Phase 8 does not close until the replacement hosted run is green.
 - The separate Phase 9 final review and Phase 10 local release/canary package
   do not yet exist.
 
 ## Exact next action
 
-Complete the independent read-only review of the one-line locked-fetch
-correction, commit the exact two-file scope with the required identity, rerun
-the complete local verifier, then publish and monitor the replacement hosted
+Commit this exact status-only canonical evidence record with the required
+identity, publish the corrected v3 branch, and monitor the replacement hosted
 run. Begin Phase 9 only if the Phase 8 exit condition is satisfied.
