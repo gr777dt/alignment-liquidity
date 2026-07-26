@@ -21,7 +21,11 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-Current local branch head and exact passing Phase 7 verification commit:
+Current local branch head and Phase 7 closure-record commit:
+`045fb63117ed9691ad12b20c66c51f4eb936bab8`, tree
+`3fa5c968c30c0666a0c639896bb771f2271736e5`.
+
+Exact passing Phase 7 verification commit:
 `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`, tree
 `aa4d4f635166768adf2e16c14cd7237002861cf3`.
 
@@ -37,12 +41,13 @@ Phase 4 closure commit:
 Pre-amendment Phase 4 implementation checkpoint:
 `9f775d9f31a8bc6346590e14f006227acfebeaa9`.
 
-The local, unpushed Phase 7 commit contains the reviewed metric recorder,
-seven required scenarios, final canonical verifier, runner integration, and
-transaction-ceiling evidence. Its complete development-checkout and new
-clean-clone runs both passed all 23 gates against both Meteora fixtures.
-This status update records Phase 7 closure and opens Phase 8; no
-production-program file is modified.
+The local, unpushed Phase 7 verification commit contains the reviewed metric
+recorder, seven required scenarios, final canonical verifier, runner
+integration, and transaction-ceiling evidence. Its complete
+development-checkout and new clean-clone runs both passed all 23 gates against
+both Meteora fixtures. Commit `045fb631…` records that closure and opens Phase
+8. The current worktree adds the single Phase 8 workflow and exact Linux tool
+evidence; no production-program file is modified.
 
 ## Phase
 
@@ -1010,11 +1015,128 @@ lamport surplus.
   `b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`;
   status SHA-256
   `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- Committed the Phase 7 closure record locally as
+  `045fb63117ed9691ad12b20c66c51f4eb936bab8`, tree
+  `3fa5c968c30c0666a0c639896bb771f2271736e5`, subject
+  `Record Phase 7 verification closure`, with exact author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`. The commit modifies
+  only `STATUS.md`; the worktree was clean immediately afterward and no
+  publication occurred.
+- Two read-only Phase 8 audits mapped every minimal-CI requirement and the
+  clean-runner installation path. They confirmed the workflow must be
+  committed before the new canonical and clean-clone runs, and that a hosted
+  green result and run ID cannot be produced until publication is separately
+  authorized.
+- Added exactly one workflow,
+  `.github/workflows/meteora-wsol.yml`. It has one
+  `canonical-verification` job on `ubuntu-24.04`, read-only contents
+  permission, no matrix, no restored cache, and one canonical entry-point
+  invocation. It checks out the exact head revision with
+  `actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683`, preserves
+  pipeline status while writing `.codex-logs/ci-canonical.log`, and on failure
+  retains only log/status files plus named Cargo-metadata and
+  transaction-metric files with
+  `actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02`.
+  Its push event covers the exact v3 branch commit as well as `main`; temporary
+  test key JSON files are not selected. The intended required status is the
+  single
+  `Meteora WSOL / canonical-verification` job.
+- The workflow installs primary Rust `1.93.0` with Clippy and rustfmt. It also
+  installs dated Anchor IDL helper `nightly-2025-07-13`, maps the `nightly`
+  name to that exact clean-runner installation, and requires Rust
+  `1.90.0-nightly (bfc046a4b 2025-07-12)` and Cargo
+  `1.90.0-nightly (eabb4cd92 2025-07-09)`. This preserves the canonical
+  verifier's requirement that `RUSTUP_TOOLCHAIN` remain unset while making
+  Anchor 1.0.2's IDL subprocess reproducible.
+- The exact dated-nightly command
+  `bash .codex-logs/run-v3-phase8-nightly-proof.sh >
+  .codex-logs/v3-phase8-nightly-proof-rerun.log 2>&1` downloaded the official
+  `2025-07-13/channel-rust-nightly.toml`, verified manifest SHA-256
+  `6291d51c9f5a1697e5817cbe076de1cb415e2959f4db0deda6d6f848d963f41d`,
+  confirmed its Rust and Cargo source revisions, and matched the installed
+  local `+nightly` outputs required by the workflow and printed
+  `PHASE8_NIGHTLY_PROOF_OK`. It exited `0`; helper, manifest, log, and status
+  SHA-256 values are
+  `3ded7b84b73cd0d642845c89e90df1588b93dbe0adbfc7f066fba58d41f5d692`,
+  `6291d51c9f5a1697e5817cbe076de1cb415e2959f4db0deda6d6f848d963f41d`,
+  `5b119f11d0802894f86ccaa7ad9e4cbb5cdb7c3b9eeb9852885190a59ee1cd7f`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The exact Anchor/Agave artifact command
+  `bash .codex-logs/run-v3-phase8-artifact-proof.sh >
+  .codex-logs/v3-phase8-artifact-proof.log 2>&1` ran in the dedicated
+  `alignment-liquidity-v3:phase8-artifacts` tmux window and exited `0`.
+  Runtime
+  `/Users/statius/Desktop/meteora_init_contract/.codex-logs/v3-phase8-artifacts.tvTJBm`
+  downloaded the official Linux Anchor 1.0.2 binary and Agave 3.1.10 archive,
+  matched their release-metadata digests, verified Agave channel
+  `v3.1.10` and commit
+  `7bc9c805218ca06769956e2cb61601329f5a0f6c`, and confirmed the required
+  archive paths. Anchor and Agave SHA-256 values are
+  `51c158a7b66db6d9802afe59cd73e6d78928791114b55567de5c0732e88770eb`
+  and
+  `a7205ff29bcf0f7199740225ecae2b85a28ea9668892d5ec21bd9749882984a1`.
+  Helper, log, and status SHA-256 values are
+  `ad5e17c1ca2701be39f2232221eedb98092b71318724269145227ce9119fbb5e`,
+  `5b1807899168723315be60a6e34d733599b556e09888fec2881dea45f66c95e7`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The corrected SBF artifact command
+  `PHASE8_SBF_RUNTIME_DIR=/Users/statius/Desktop/meteora_init_contract/.codex-logs/v3-phase8-sbf.oNdv5z
+  bash .codex-logs/run-v3-phase8-sbf-artifact-proof.sh >
+  .codex-logs/v3-phase8-sbf-artifact-proof-rerun.log 2>&1` exited `0`.
+  It independently downloaded the official `v1.52` Linux x86-64 archive,
+  matched size `519,270,959` and SHA-256
+  `8b3861e93daf085ec12b65c4fac374d9bec4587a3de16871da6b08ab0c1d907e`,
+  confirmed its root-relative Rust/LLVM layout, and confirmed Agave v3.1.10
+  source selects platform tools `v1.52` and SBF Rust `1.89.0`. Corrected
+  helper, log, and status SHA-256 values are
+  `9b7b9ca8f50953574d6aa03f0fbfe97e9f4f7b6629e73237d7f8dd2ae1e11b20`,
+  `241287620e17b813db2a7d65435ce49221aec3a29cfaab3e9832dc7f34d11b46`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The strict workflow command
+  `{ set -euo pipefail; ruby
+  .codex-logs/run-v3-phase8-workflow-audit.rb; go run
+  github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+  .github/workflows/meteora-wsol.yml; git diff --check; } >
+  .codex-logs/v3-phase8-workflow-audit-review-fixes.log 2>&1` exited `0` and
+  printed
+  `PHASE8_WORKFLOW_AUDIT_OK`. It verifies exactly one workflow/job/OS, exact
+  tool and action pins, runner packages, verified archive installation,
+  dated-nightly mapping, one canonical invocation, pipeline status
+  preservation, absence of cache actions, and restricted failure artifacts.
+  Helper, log, and status SHA-256 values are
+  `9533b70fed9dddd4ee5b990b448aac5568c0888b134b5da71a095bcca7e45eb8`,
+  `0ec77de31787184bc541c6e55b435dcde46387ea1e3c91e8b7d3d6befdf682a5`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- Two independent read-only reviews re-read the final three-file diff and
+  clean-runner installation. Both found no remaining Critical, High, Medium,
+  or Low issue. They confirmed the single workflow/job/OS structure, exact
+  pins and archive layouts, event coverage, dated-nightly mapping, environment
+  propagation, single canonical invocation, pipeline result preservation, no
+  restored cache, and the evidence-only failure artifact allowlist.
+- The corrected final pre-commit command
+  `bash .codex-logs/run-v3-phase8-precommit-final.sh >
+  .codex-logs/v3-phase8-precommit-final-rerun.log 2>&1`, run in the dedicated
+  `alignment-liquidity-v3:phase8-precommit-rerun` tmux window, exited `0` and
+  printed `PHASE8_PRECOMMIT_FINAL_OK`. It reran the structural workflow audit,
+  actionlint `v1.7.7`, the v3 document/count/heading audit, the diff check, the
+  one-workflow and one-canonical-invocation assertions, the seven-broad-test
+  assertion, exact `300/0/300` acceptance counts, and the exact three-file
+  worktree-scope assertion. Corrected helper, log, and status SHA-256 values
+  are
+  `22c2cf0c45f97e56d4f7c838a7c6c48f7633a54ff44e45f14c44876f2644f5d5`,
+  `8e4b327968579fb277882d295fc11dd4d290469dec81665d187046788f026df4`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
 
 ## In progress
 
-- Map the frozen Phase 8 CI requirements to one minimal local GitHub Actions
-  workflow without publishing the branch.
+- Review and commit the single Phase 8 workflow and exact Linux tool evidence,
+  then rerun the canonical verifier and clean-clone reproduction on that exact
+  local commit.
 
 ## Remaining
 
@@ -1025,6 +1147,12 @@ lamport surplus.
 
 No current product-definition blocker. The former conflict is resolved by the
 explicit Option 1 directive.
+
+The local Phase 8 work is not blocked. The required hosted green run and run ID
+do require publishing the exact workflow commit, and publication remains
+withheld until the user provides separate explicit authorization. The workflow,
+local canonical run, and new clean-clone evidence can be completed before that
+external step.
 
 Let `P` be the WSOL-vault prefund, `R = 2,039,280` be the pinned runtime's
 165-byte native-account rent reserve, and `D` be the initial WSOL amount
@@ -1079,28 +1207,35 @@ the literal transfer ordering.
 ## Last verified command
 
 ```text
-bash .codex-logs/run-v3-phase1-docs.sh >
-.codex-logs/v3-phase7-final-status-docs.log 2>&1
+bash .codex-logs/run-v3-phase8-precommit-final.sh >
+.codex-logs/v3-phase8-precommit-ready.log 2>&1
 ```
 
 ## Last verified result
 
-Exit `0` on the Phase 7 closure record based on exact commit
-`36e463bffc815bc61128ce8c1d95dd2a5dfaf719`, tree
-`aa4d4f635166768adf2e16c14cd7237002861cf3`. The command confirmed exact
-`300/0/300` acceptance counts, exactly seven broad tests, v3.0 document titles
-and hierarchy, canonical WSOL constants, the required status-heading
-sequence, and a clean diff check.
+Exit `0` on the in-progress Phase 8 worktree based on exact local HEAD
+`045fb63117ed9691ad12b20c66c51f4eb936bab8`, tree
+`3fa5c968c30c0666a0c639896bb771f2271736e5`. The command printed
+`PHASE8_WORKFLOW_AUDIT_OK` and `PHASE8_PRECOMMIT_FINAL_OK`. It confirmed one
+workflow, one job, one OS target, exact action/tool/archive pins, dated Anchor
+IDL toolchain setup, verified platform-tools installation, one canonical
+script invocation, no cache action, pipeline status preservation, and
+restricted failure-log retention. It also confirmed exact `300/0/300`
+acceptance counts, exactly seven broad tests, the required v3 document
+headings and hierarchy, the exact three-file worktree scope, and a clean diff
+check.
 
+Helper SHA-256:
+`22c2cf0c45f97e56d4f7c838a7c6c48f7633a54ff44e45f14c44876f2644f5d5`.
 Log SHA-256:
-`b01c541de0811d914a9560a64e3b800bdbb2c7a39bc601b55f36fef392e955c6`.
+`c28a10bf84d270278921173f52e66e89406e313ec05e424d93d6732e94f052ce`.
 Status SHA-256:
 `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
 
-The immediately preceding Phase 7 closure audit exited `0` and printed
-`PHASE7_CLOSURE_AUDIT_OK`; its complete command, hashes, canonical-run
-references, clean-clone evidence, artifact comparisons, and metric comparisons
-are recorded under `Completed`. Phase 7 is complete. No publication occurred.
+The immediately preceding strict workflow audit and corrected SBF artifact
+proof both exited `0`; their exact commands, runtime/source facts, hashes, and
+statuses are recorded under `Completed`. The workflow is not yet committed,
+and no hosted run or publication has occurred.
 
 Preceding retained Phase 6 result:
 
@@ -1718,9 +1853,11 @@ Phase 3 canonical-verifier authority-funding correction record:
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
 - Current local HEAD:
-  `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`
+  `045fb63117ed9691ad12b20c66c51f4eb936bab8`
 - Current HEAD tree:
-  `aa4d4f635166768adf2e16c14cd7237002861cf3`
+  `3fa5c968c30c0666a0c639896bb771f2271736e5`
+- Phase 7 closure-record commit:
+  `045fb63117ed9691ad12b20c66c51f4eb936bab8`
 - Phase 7 verification commit:
   `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`
 - Phase 6 closure commit:
@@ -1736,6 +1873,8 @@ Phase 3 canonical-verifier authority-funding correction record:
 - Remote: `https://github.com/gr777dt/alignment-liquidity.git`
 - Public `main`: `4121271b4ba86f4e915a90da885f06494288a905`
 - The Phase 1 through Phase 7 v3.0 commits are local and unpushed.
+- The Phase 7 closure-record commit uses exact author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`.
 - The Phase 7 commit and its complete development and clean-clone evidence use
   exact author and committer
   `gr777dt <302641503+gr777dt@users.noreply.github.com>`.
@@ -1744,10 +1883,11 @@ Phase 3 canonical-verifier authority-funding correction record:
 - The Phase 5 closure was committed with exact author and committer
   `gr777dt <302641503+gr777dt@users.noreply.github.com>`, and the worktree was
   clean before and after its complete verifier.
-- The current worktree modifies only `STATUS.md` to record the completed Phase
-  7 canonical run, clean-clone reproduction, closure audit, and Phase 8
-  transition. No production-program file, fixture, IDL, workflow, dependency,
-  or release file is modified.
+- The current worktree adds
+  `.github/workflows/meteora-wsol.yml` and modifies only `UPSTREAM.md` and
+  `STATUS.md`. It contains the single Phase 8 workflow, exact Linux tool
+  evidence, and this implementation record. No production-program file,
+  fixture, IDL, lockfile, dependency manifest, or release file is modified.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -1759,8 +1899,10 @@ Phase 3 canonical-verifier authority-funding correction record:
 - `SPEC.md` — complete frozen v3.0 product and execution specification.
 - `ACCEPTANCE.md` — corrected counted 300-criterion v3.0 checklist.
 - `UPSTREAM.md` — exact completed Phase 2 Meteora, WSOL, source-fixture, and
-  runtime evidence.
-- `STATUS.md` — exact branch, baseline, Phase 0, Phase 1, and Phase 2 records.
+  runtime evidence; Phase 7 transaction ceiling; and Phase 8 Linux
+  Anchor/Agave/platform-tools hashes plus dated Anchor IDL toolchain.
+- `STATUS.md` — exact branch, phase, implementation, verification, review,
+  metric, and remaining-work records.
 - `Cargo.lock`, `tests/Cargo.toml` — exact direct decoder dependencies.
 - `tests/src/bin/decode_wsol_snapshot.rs` and three slot-`435282892` snapshot
   files — finalized WSOL evidence.
@@ -1834,10 +1976,12 @@ Phase 3 canonical-verifier authority-funding correction record:
   all 23 canonical gates, exact metric validation, both fixture profiles,
   deterministic environment checks, robust source scan, and portable artifact
   size checks.
-- `UPSTREAM.md` — exact locked `solana-packet 3.0.0` checksum, reviewed source
-  hash/lines, 1,232-byte transaction ceiling, and final verifier call graph.
+- `.github/workflows/meteora-wsol.yml` — the single Phase 8 workflow: one
+  Ubuntu job, exact tool/action pins, checksum-verified Linux artifacts, one
+  canonical verifier invocation, no restored cache, and restricted failure
+  evidence retention.
 
-No workflow or release file has changed through the current Phase 7 work.
+No release file has changed.
 
 ## WSOL evidence
 
@@ -2776,6 +2920,131 @@ Phase 4 implementation and verifier review:
   fresh clean-clone canonical run, byte comparison of generated artifacts,
   exact comparison of all 28 metric records, and the independent closure
   audit. There is no unresolved Phase 7 Critical, High, Medium, or Low finding.
+- Phase 8 workflow review finding, Medium, resolved before commit: the first
+  draft installed primary Rust, Anchor, and Agave but relied on the clean
+  runner to supply Anchor's `+nightly` IDL helper and allowed
+  `cargo-build-sbf` to obtain platform tools during its build. Classification:
+  clean-runner tool reproducibility. Narrow root cause: both dependencies were
+  present on the development machine and were not named in the original
+  minimal install map. Correction: pin dated nightly
+  `nightly-2025-07-13`, verify its exact Rust/Cargo versions, download
+  platform-tools `v1.52` separately, require its official SHA-256 before
+  extraction, and verify SBF rustc `1.89.0-dev`. The strict workflow audit and
+  corrected platform-tools artifact proof both exited `0`.
+- Phase 8 workflow review finding, Medium, resolved before commit: an
+  intermediate draft extracted the root-relative platform-tools archive with
+  `--strip-components 1`. Classification: Linux tool installation layout.
+  Narrow root cause: the Agave release archive has a top-level
+  `solana-release/` directory, while the platform-tools build archives the
+  contents of its deployment directory as `./rust`, `./llvm`, and
+  `./version.md`. Correction: retain stripping for Agave only and extract
+  platform tools directly into
+  `$HOME/.cache/solana/v1.52/platform-tools`. The actual official archive
+  listing and strict workflow audit both passed.
+- Phase 8 workflow review finding, Medium, resolved before commit: the first
+  failure-artifact pattern selected every JSON file under `.codex-logs`,
+  including temporary local-validator wallet and keypair files.
+  Classification: CI evidence selection. Narrow root cause: a generic
+  `**/*.json` pattern was broader than the useful evidence set. Correction:
+  allow only logs, status files, `cargo-metadata.json`,
+  `transaction-metrics.jsonl`, and `transaction-metrics-summary.json`.
+  Temporary test key files and ledger data are not selected. The strict
+  workflow audit and actionlint rerun exited `0`.
+- Phase 8 workflow review finding, Medium, resolved before commit: the first
+  push event selected only `main`, so publishing the exact v3 branch alone
+  would not start its hosted run. Classification: CI event coverage. Narrow
+  root cause: the draft assumed a later default-branch or pull-request route
+  that is not presently authorized. Correction: allow the single job on every
+  pushed branch while retaining pull-request and manual events. A later
+  authorized push of the exact v3 commit can therefore create an unambiguous
+  run for that commit without requiring a different publication action. The
+  strict workflow audit and actionlint rerun exited `0`.
+- The first final pre-commit helper invocation exited `1` after its workflow,
+  actionlint, document, count, heading, and diff checks had passed.
+  Classification: local audit-helper assertion. Narrow root cause: the next
+  assertion used an over-escaped canonical-command regular expression; the
+  same helper draft also named an obsolete broad-test source path and did not
+  explicitly handle the expected zero-match checked-box query. Correction:
+  use a fixed-string canonical-command count, count `#[test]` in
+  `tests/src/meteora_integration.rs`, and handle the zero checked-box result.
+  The smallest rerun exited `0` and printed
+  `PHASE8_PRECOMMIT_FINAL_OK`. Failure log and status SHA-256 values are
+  `0c4873980705e61b4ee6d0b79704139b43d9cc6fcaaad73e9cc0bee76ad1bfbf`
+  and
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`;
+  the corrected helper, log, and status hashes are recorded under
+  `Completed`.
+- Final independent Phase 8 requirements and clean-runner reviews found no
+  remaining Critical, High, Medium, or Low issue in the current workflow,
+  `UPSTREAM.md`, or `STATUS.md` diff. The earlier artifact-scope review was
+  repeated against the current file and confirmed that temporary wallet,
+  keypair, and ledger JSON files are excluded.
+- The first Ruby workflow audit log contained
+  `NoMethodError: undefined method 'filter_map'` because the host Ruby predates
+  `Array#filter_map`. Its surrounding shell group nevertheless returned `0`
+  because later commands succeeded. Classification: local audit
+  compatibility and result propagation. Narrow root causes: one unsupported
+  Ruby method and a non-fail-fast group. Correction: replace `filter_map` with
+  `map.compact` and run the final group with `set -euo pipefail`. The original
+  helper/log SHA-256 values are
+  `5bf69fbc593c0ba0abe81feb4292b32bee2e654fe06123283c139ee1d6820ddd`
+  and
+  `3404efadd19e8d94648250d33082fab5a59540da1e68bffdf658ab6b866cdc0b`;
+  the original aggregate status was `0`, which is the propagation defect.
+  The smallest strict rerun exited `0` with the final helper/log/status hashes
+  recorded under `Completed`.
+- The first SBF artifact proof exited `1` after successfully verifying the
+  official archive digest and Agave source constants. Classification: local
+  evidence assertion. Narrow root cause: its four archive-list regular
+  expressions contained one extra backslash and did not match valid paths
+  such as `./rust/bin/rustc`. Correction: use literal-dot patterns and permit
+  reuse of the already verified runtime. First helper, log, and status
+  SHA-256 values are
+  `8352e779443991fc1e7284991a3291b0a07cbe013e10b797bf687ee0c2cdef9a`,
+  `20cb4c13458db2e9a78144e8f5df315c801cfec53bced710f55042914fd1828c`,
+  and
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`.
+  The smallest rerun exited `0`; its exact command and corrected hashes are
+  recorded under `Completed`.
+- The optional local container availability command
+  `docker info --format '{{.ServerVersion}}'` exited `1`.
+  Classification: optional Linux-container availability check. Narrow root
+  cause: the local Docker service was not running. No repository or host
+  setting was changed because a container is not required for the Phase 8
+  local proof. The correction used actual checksum-verified Linux artifacts,
+  source inspection, actionlint, and the structural workflow audit; all
+  replacement checks exited `0`. Preserved availability log and status
+  SHA-256 values are
+  `11325b0482b965a046d92f85833cba3c600caf27ff32fdbe3ee7f45ba3612d71`
+  and
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`.
+- A read-only Agave source query initially left `?ref=v3.1.10` unquoted under
+  zsh and exited `1`. Classification: source-evidence command construction.
+  Narrow root cause: zsh treated the query string as a filename pattern.
+  Correction: quote the complete API path. The corrected query exited `0` and
+  returned the exact `v1.52`/`1.89.0` source constants. Failure log/status
+  SHA-256 values are
+  `4eda8db5503b63f37ed8be170f610716b02b57d4da995898361bd8f0d80fc39e`
+  and
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`;
+  corrected log/status SHA-256 values are
+  `550f4c36486453a481c78a4678dfbc5d82b039d2b5c78bd36c85f114833e9659`
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- The Ubuntu runner inventory search for four runtime library package names
+  returned no match with status `1`. Classification: read-only inventory
+  no-match. Narrow cause: the published inventory does not enumerate those
+  base runtime packages. Correction: inspect the actual downloaded Linux
+  binaries, identify their required standard libraries, and explicitly
+  install `libudev1` plus the small canonical-script prerequisites in the
+  workflow. The empty search log/status SHA-256 values are
+  `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
+  and
+  `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`;
+  corrected evidence log/status SHA-256 values are
+  `f405e87f7ec296de675307bb4c8183465345fc1e35c440d66dca2a831abeae`
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
 
 ## Open implementation risks
 
@@ -2783,15 +3052,18 @@ Phase 4 implementation and verifier review:
   `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`: both fixture profiles, all 23
   canonical gates, all required metrics, and the clean-clone reproduction
   pass.
-- The single Phase 8 workflow, hosted-run record, separate Phase 9 final review,
-  and Phase 10 local release/canary package do not yet exist.
-- A hosted CI run requires a later authorized publication action. Local
-  workflow construction and validation do not require publication and are the
-  current Phase 8 work.
+- The single Phase 8 workflow exists in the local worktree and passes strict
+  structural, Actions, archive, and source-evidence checks. It is not yet
+  committed, and therefore its required complete canonical run and new
+  clean-clone reproduction are pending.
+- The hosted Phase 8 run and run ID require a later authorized publication
+  action. The branch remains local and unpushed.
+- The separate Phase 9 final review and Phase 10 local release/canary package
+  do not yet exist.
 
 ## Exact next action
 
-Verify and commit this Phase 7 closure record locally with the required
-identity. Then map the frozen Phase 8 requirements, add exactly one GitHub
-Actions workflow that invokes `scripts/verify-meteora-wsol.sh`, and validate
-its structure and local behavior without publishing the branch.
+Run the document and final diff checks, review the exact three-file Phase 8
+change, and commit it locally with the required identity. Then run the complete
+canonical verifier and a new clean-clone reproduction on that exact workflow
+commit without publishing the branch.

@@ -46,6 +46,47 @@ resolved in the workspace graph: `base64 =0.22.1`, `serde_json =1.0.151`, and
 `42356e7afbf061dbcec5761766eda2c77ee37f8824229d19cd08b409013f3dbb`;
 no unrelated dependency was upgraded.
 
+### Phase 8 hosted-runner tool artifacts
+
+The single Linux CI job uses these exact official release artifacts:
+
+| Tool | Official asset | Size | SHA-256 |
+| --- | --- | ---: | --- |
+| Anchor CLI 1.0.2 | `solana-foundation/anchor` tag `v1.0.2`, `anchor-1.0.2-x86_64-unknown-linux-gnu` | `14,956,192` | `51c158a7b66db6d9802afe59cd73e6d78928791114b55567de5c0732e88770eb` |
+| Agave 3.1.10 | `anza-xyz/agave` tag `v3.1.10`, `solana-release-x86_64-unknown-linux-gnu.tar.bz2` | `215,216,606` | `a7205ff29bcf0f7199740225ecae2b85a28ea9668892d5ec21bd9749882984a1` |
+| SBF platform tools 1.52 | `anza-xyz/platform-tools` tag `v1.52`, `platform-tools-linux-x86_64.tar.bz2` | `519,270,959` | `8b3861e93daf085ec12b65c4fac374d9bec4587a3de16871da6b08ab0c1d907e` |
+
+The workflow downloads each archive from the listed release, compares its
+literal SHA-256 before installation, and then verifies the exact installed
+version. Agave source tag `v3.1.10`,
+`platform-tools-sdk/cargo-build-sbf/src/toolchain.rs`, selects platform-tools
+`v1.52` and SBF Rust `1.89.0`. The workflow installs the verified archive at
+`$HOME/.cache/solana/v1.52/platform-tools`, the exact cache path selected by
+that source, and requires its `rustc` to report `rustc 1.89.0-dev`. No CI cache
+is restored.
+
+Anchor 1.0.2 resolves `anchor-lang-idl 0.1.2` from the committed lockfile with
+registry checksum
+`32e8599d21995f68e296265aa5ab0c3cef582fd58afec014d01bd0bce18a4418`.
+Its reviewed `src/build.rs`, SHA-256
+`670781cbc64b8eb4992602ff045cfacdd624861d1572359ff2e6e0d2d762c915`,
+uses the toolchain named `+nightly` for the IDL subprocess when
+`RUSTUP_TOOLCHAIN` is unset. The hosted job installs exact dated toolchain
+`nightly-2025-07-13`, maps the `nightly` name to that installation on the clean
+runner, and requires:
+
+```text
+rustc 1.90.0-nightly (bfc046a4b 2025-07-12)
+cargo 1.90.0-nightly (eabb4cd92 2025-07-09)
+```
+
+The official dated channel manifest has SHA-256
+`6291d51c9f5a1697e5817cbe076de1cb415e2959f4db0deda6d6f848d963f41d`
+and records those Rust and Cargo source revisions. Rustup validates the dated
+toolchain component downloads. Primary workspace compilation remains pinned
+to Rust and Cargo 1.93.0; the dated nightly is used only by Anchor's IDL
+subprocess.
+
 ## Meteora repository and revision
 
 | Field | Pinned value |
