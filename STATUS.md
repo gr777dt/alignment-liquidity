@@ -21,10 +21,13 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-Current local branch head and published Phase 8 evidence commit:
+Exact locally verified Phase 8 correction commit and canonical-verifier target:
+`2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`, tree
+`7cc9fdac467b01e43ffdafda0e8b453469e6a3a9`. The remote v3 branch remains
+at published Phase 8 evidence commit
 `268ba041947abe93a54de986ad8157243947307b`, tree
-`d2bf4dd7c3cff0fbda886754c8c988c5bb7eb25c`. The remote v3 branch
-resolves to the same commit.
+`d2bf4dd7c3cff0fbda886754c8c988c5bb7eb25c`; the local branch is one commit
+ahead.
 
 Exact locally passing Phase 8 workflow implementation commit:
 `96336c611cbf6639dd744663fe0e3f3ad34d86ba`, tree
@@ -56,10 +59,11 @@ fresh clean-clone runs both passed all 23 gates and both seven-test Meteora
 fixture suites. Generated ELF and IDL files are byte-identical, and all 28
 development/clone metric rows match on every stable field. The first hosted
 run identified one Linux-only test-dependency linkage correction. The current
-worktree modifies only `STATUS.md`, `UPSTREAM.md`, and
-`scripts/verify-phase2-evidence.sh` to update the resulting exact manifest
-evidence; no production program, fixture, workflow, IDL, or lockfile is
-modified.
+local correction commit enables the three existing test-only
+`no-entrypoint` features and updates only the directly affected manifest
+evidence pin. Its complete canonical verifier passes all 23 gates and both
+seven-test fixture suites. No production program, fixture, workflow, IDL,
+lockfile, dependency version, or release file is modified.
 
 ## Phase
 
@@ -67,9 +71,11 @@ Phase 8 — the branch was published with explicit authorization. Hosted run
 `30207776364` on exact commit
 `268ba041947abe93a54de986ad8157243947307b` reached canonical gate 6 and
 identified one Linux-only duplicate-entrypoint linkage issue in three direct
-test dependencies. The narrow manifest correction is locally verified; its
-review, commit, push, and hosted rerun remain in progress. Phase 9 has not
-begun. Phase 7 is closed at
+test dependencies. The narrow correction is reviewed, committed, and passes
+the complete local canonical verifier at
+`2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`. Pushing this correction and
+obtaining its hosted result remain in progress. Phase 9 has not begun.
+Phase 7 is closed at
 `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`.
 
 ## Frozen product definition
@@ -1351,13 +1357,90 @@ lamport surplus.
   `9ba02985926e2ad4ffcdc60db8aeddc4ccfb030fd1ac3cba8249789ff85c3e8a`
   /
   `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+- Amended the correction commit to include only the directly affected
+  manifest, verifier evidence pin, upstream evidence statement, and status
+  record. The resulting exact commit is
+  `2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`, tree
+  `7cc9fdac467b01e43ffdafda0e8b453469e6a3a9`, subject
+  `Fix Linux test linkage`, with exact author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`. The amended commit
+  log/status SHA-256 values are
+  `6b40e747e2bfe7a7ebef2ab3467b77e75b10ab10b04245ef3996ec21d5f2d51f`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Relative to parent
+  `268ba041947abe93a54de986ad8157243947307b`, exactly `STATUS.md`,
+  `UPSTREAM.md`, `scripts/verify-phase2-evidence.sh`, and
+  `tests/Cargo.toml` changed.
+- The first immediate read of
+  `.codex-logs/v3-phase8-linux-link-correction-canonical-final.status`
+  occurred before the detached verifier created that file and returned
+  nonzero. Classification: local session observation. Narrow root cause: the
+  status read and detached process start occurred in the same short interval.
+  The corrected follow-up confirmed the status file, outer log, validator
+  processes, and `running` state; the verifier itself continued normally and
+  required no correction.
+- The complete canonical command
+  `env -u RUSTUP_TOOLCHAIN -u PYTHONOPTIMIZE
+  AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin
+  ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor
+  bash scripts/verify-meteora-wsol.sh` ran in the dedicated
+  `alignment-liquidity-v3:phase8-ci-fix-canonical` tmux window and exited `0`
+  on exact clean commit
+  `2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`, tree
+  `7cc9fdac467b01e43ffdafda0e8b453469e6a3a9`, with the required author and
+  committer identity. All 23 gates, `48/48` program tests, and `11/11`
+  focused support tests passed. The same exact seven broad tests passed
+  against source runtime
+  `.codex-logs/v3-phase5-source.g2hjfR` and deployed runtime
+  `.codex-logs/v3-phase6-deployed.hVVTGq`; all profile ports were released.
+  The verifier printed `FINAL_GATE_23_ALL_REQUIRED_GATES_OK` and
+  `METEORA_WSOL_CANONICAL_VERIFICATION_OK`.
+- The successful verifier runtime directory is
+  `.codex-logs/v3-final-verification.VYYyZt`. Its 14 transaction records cover
+  seven scenarios against both fixture profiles. The limiting compute
+  headroom is `77.22%` and the limiting transaction-size headroom is `13.14%`,
+  both above the required thresholds. Outer log/status SHA-256 values are
+  `92a5f94ee7ab0e835ce1663785b4538c88c0054c53f4d50e57840d507b421ae5`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+  Cargo metadata, raw metrics, and metrics-summary SHA-256 values are
+  `9c8d491959744cf2003ba08b1475f2313a21d50270b4878111557c4151211b4b`,
+  `534ad584593e3e4744fa426f0d2ed9bce8a91d33d54e0711e1d8b14c5bd2366f`,
+  and
+  `86133142a1b47e0c16344220faf3539aadeb8f042c38622f43021eb3f1a337e6`.
+  Generated ELF and both generated IDL copies have SHA-256 values
+  `e29fc1cbeb5ad0fe8ff881c333200dff9393a3cc887cd30ad800ffe2fa8767fc`
+  and
+  `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+- The first status-only evidence-record check exited `2`. Classification:
+  evidence helper pattern. Narrow root cause: its exact-seven `rg` expression
+  contained two literal backslashes inside a single-quoted shell pattern, so
+  the count was empty and the integer comparison stopped the helper. The
+  failed log/status SHA-256 values are
+  `25b26d6a367a7cc6717b7ed46c4bd3eb1879721bfc75efc1d6916812c955015d`
+  /
+  `53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3`.
+  The correction uses one regex escape for each literal bracket.
+- The corrected status-only evidence-record command
+  `bash .codex-logs/run-v3-phase8-canonical-evidence-record.sh >
+  .codex-logs/v3-phase8-canonical-evidence-record.log 2>&1` ran in
+  `alignment-liquidity-v3:phase8-evidence-record`, exited `0`, and printed
+  `PHASE8_CANONICAL_EVIDENCE_RECORD_OK`. It confirmed exact
+  commit/tree/identity, one-file `STATUS.md` scope, no staged file, a clean
+  diff check, all 23 required status headings, exactly seven broad tests,
+  exact `300/0/300` acceptance counts, terminal canonical markers, 14 metric
+  rows, and every recorded artifact hash. Helper, log, and status SHA-256
+  values are
+  `58ae348e3f82aca6c33be911deaa4b023011bf973e50495e8ae5502a39f9d89d`,
+  `49dfa259138a9fd6ed8024f556136dc1ca9598477ff76e3b3e8466740321df5b`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
 
 ## In progress
 
-- Verify the corrected test-manifest evidence pin, amend the local correction
-  commit with the directly affected verifier and upstream record, rerun the
-  complete canonical verifier, then push and monitor the replacement hosted
-  run.
+- Commit this exact successful local evidence record, push the corrected
+  branch, and monitor the replacement hosted run to a terminal result.
 
 ## Remaining
 
@@ -1371,9 +1454,10 @@ No current product-definition blocker. The former conflict is resolved by the
 explicit Option 1 directive.
 
 The first hosted Phase 8 run exposed one Linux-only test-dependency feature
-selection issue. Its narrow manifest correction passes the complete focused
-local proof and now requires review, commit, push, and hosted confirmation.
-Phase 9 does not begin before the Phase 8 exit condition is met.
+selection issue. Its narrow manifest and evidence-pin correction is reviewed,
+committed, and passes the complete local canonical verifier. Hosted
+confirmation remains required. Phase 9 does not begin before the Phase 8 exit
+condition is met.
 
 Let `P` be the WSOL-vault prefund, `R = 2,039,280` be the pinned runtime's
 165-byte native-account rent reserve, and `D` be the initial WSOL amount
@@ -1428,29 +1512,38 @@ the literal transfer ordering.
 ## Last verified command
 
 ```text
-bash .codex-logs/run-v3-phase8-linux-link-correction.sh >
-.codex-logs/v3-phase8-linux-link-correction.log 2>&1
+env -u RUSTUP_TOOLCHAIN -u PYTHONOPTIMIZE \
+  AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin \
+  ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor \
+  bash scripts/verify-meteora-wsol.sh
 ```
 
 ## Last verified result
 
-Exit `0` on local head
-`268ba041947abe93a54de986ad8157243947307b`, tree
-`d2bf4dd7c3cff0fbda886754c8c988c5bb7eb25c`, with the narrow
-`tests/Cargo.toml` correction present. The command printed
-`PHASE8_LINUX_LINK_CORRECTION_LOCAL_OK`. It proved all three direct SPL test
-dependencies select `no-entrypoint` while retaining Token-2022 default
-features and `zk-ops`; formatting, locked metadata, locked workspace check,
-locked all-target build, strict all-target Clippy, `11/11` focused support
-tests, the exact-seven declaration check, diff check, and byte-unchanged
-`Cargo.lock` check all passed.
+Exit `0` on exact clean commit
+`2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`, tree
+`7cc9fdac467b01e43ffdafda0e8b453469e6a3a9`, with exact author and
+committer `gr777dt <302641503+gr777dt@users.noreply.github.com>`. All 23
+canonical gates passed. The same exact seven broad tests passed against both
+fixture profiles, every validator port was released, all 14 required
+transaction records passed, and the command printed
+`FINAL_GATE_23_ALL_REQUIRED_GATES_OK` and
+`METEORA_WSOL_CANONICAL_VERIFICATION_OK`.
 
-Helper SHA-256:
-`287d40d207de9e16f9e43e2ee351a58d2db485cd9e93f26a056fd2b32d48e44c`.
-Log SHA-256:
-`f67bc780a6955694b0a0dd97dbb5c28059bc9f0ecab1626ff66ec82d1f551ba9`.
+Runtime directory:
+`.codex-logs/v3-final-verification.VYYyZt`.
+Outer log SHA-256:
+`92a5f94ee7ab0e835ce1663785b4538c88c0054c53f4d50e57840d507b421ae5`.
 Status SHA-256:
 `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+Cargo metadata SHA-256:
+`9c8d491959744cf2003ba08b1475f2313a21d50270b4878111557c4151211b4b`.
+Raw metrics SHA-256:
+`534ad584593e3e4744fa426f0d2ed9bce8a91d33d54e0711e1d8b14c5bd2366f`.
+Metrics-summary SHA-256:
+`86133142a1b47e0c16344220faf3539aadeb8f042c38622f43021eb3f1a337e6`.
+The limiting compute headroom is `77.22%`; the limiting transaction-size
+headroom is `13.14%`.
 
 The immediately preceding hosted run `30207776364` failed at canonical gate 6
 with the exact Linux linker result recorded under `Completed`. Its checkout
@@ -2075,14 +2168,14 @@ Phase 3 canonical-verifier authority-funding correction record:
 ## Current repository state
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
-- Current local HEAD:
-  `268ba041947abe93a54de986ad8157243947307b`
-- Current HEAD tree:
-  `d2bf4dd7c3cff0fbda886754c8c988c5bb7eb25c`
+- Locally verified Phase 8 correction commit:
+  `2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`
+- Locally verified correction tree:
+  `7cc9fdac467b01e43ffdafda0e8b453469e6a3a9`
 - Current upstream:
-  `origin/agent/meteora-wsol-production-closure-v3`, resolving to the same
-  exact commit with zero ahead/behind difference before this two-file
-  correction.
+  `origin/agent/meteora-wsol-production-closure-v3`, currently resolving to
+  `268ba041947abe93a54de986ad8157243947307b`; the local branch is one commit
+  ahead before this status-only evidence record.
 - Phase 8 locally passing workflow commit:
   `96336c611cbf6639dd744663fe0e3f3ad34d86ba`
 - Phase 8 local evidence-record and first hosted-run commit:
@@ -2119,11 +2212,11 @@ Phase 3 canonical-verifier authority-funding correction record:
 - The Phase 5 closure was committed with exact author and committer
   `gr777dt <302641503+gr777dt@users.noreply.github.com>`, and the worktree was
   clean before and after its complete verifier.
-- Relative to local correction commit `96224ff9cc715e7607adfd51797542b8d2e342c6`,
-  the current worktree modifies only `STATUS.md`, `UPSTREAM.md`, and
-  `scripts/verify-phase2-evidence.sh` for the exact manifest-evidence pin. No
-  production program, fixture, workflow, IDL, lockfile, dependency version,
-  or release file is modified.
+- Relative to locally verified correction commit
+  `2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`, the current worktree modifies
+  only `STATUS.md` to record the successful complete verifier. No production
+  program, fixture, workflow, IDL, lockfile, dependency version, or release
+  file is modified.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -2379,6 +2472,15 @@ addresses for all 28 development/clone records are preserved in the
 development and clone raw JSONL files and reproduced in
 `.codex-logs/v3-phase7-closure-audit.log`, SHA-256
 `799bb15c7a07626f4a27c0c3373f57b3d8ede5dc998771b994bc8833b8b77323`.
+The complete correction run at
+`2d3cf254a6292a77c0eb0ba98b7bf46914abaf20` reproduced the same stable values
+in 14 additional source/deployed records. Its raw and summary files are
+`.codex-logs/v3-final-verification.VYYyZt/transaction-metrics.jsonl` and
+`.codex-logs/v3-final-verification.VYYyZt/transaction-metrics-summary.json`,
+with SHA-256 values
+`534ad584593e3e4744fa426f0d2ed9bce8a91d33d54e0711e1d8b14c5bd2366f`
+and
+`86133142a1b47e0c16344220faf3539aadeb8f042c38622f43021eb3f1a337e6`.
 The development canonical source-fixture signature and subject pairs are:
 
 - secure Config bootstrap, slot `3`:
@@ -3362,7 +3464,10 @@ Phase 4 implementation and verifier review:
   replace the single literal hash in
   `scripts/verify-phase2-evidence.sh` and the matching exact fact in
   `UPSTREAM.md`; retain the unchanged lockfile hash and all exact versions.
-  The complete canonical verifier remains required after this correction.
+  The complete canonical verifier after this correction passed all 23 gates,
+  both exact seven-test fixture suites, and all required metric assertions.
+  This closes the local part of the finding; the hosted rerun remains
+  required.
 
 ## Open implementation risks
 
@@ -3372,15 +3477,14 @@ Phase 4 implementation and verifier review:
   pass.
 - The single Phase 8 workflow is published and its exact bytes match commit
   `268ba041947abe93a54de986ad8157243947307b`. Its first hosted run identified
-  one Linux-only direct test-dependency feature correction. The correction is
-  locally passing but does not close Phase 8 until the replacement hosted run
-  is green.
+  one Linux-only direct test-dependency feature correction. The correction
+  passes the complete local canonical verifier but does not close Phase 8
+  until the replacement hosted run is green.
 - The separate Phase 9 final review and Phase 10 local release/canary package
   do not yet exist.
 
 ## Exact next action
 
-Complete the independent read-only review of the two-file hosted-link
-correction, commit it with the required author and committer identity, push it
-to the authorized v3 branch, monitor the replacement hosted job, and begin
-Phase 9 only if the Phase 8 exit condition is satisfied.
+Commit this exact status-only local evidence record with the required author
+and committer identity, push the corrected v3 branch, monitor the replacement
+hosted job, and begin Phase 9 only if the Phase 8 exit condition is satisfied.
