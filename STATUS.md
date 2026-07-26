@@ -21,29 +21,32 @@ The starting commit is local and unpushed. Public `main` remains at
 
 ## Current working commit
 
-Current published Phase 8 evidence-record commit before this correction:
+Exact locally verified Phase 8 explicit-wallet correction commit:
+`7ad99c28a8a6347a186a9172d97c95be7f97213f`, tree
+`0cffa935da14123edd2f14d6913cdc3e5877b00f`, parent
+`141787ce8609569c77efbe6dcef252c56b107584`.
+
+Current published Phase 8 evidence-record commit:
 `141787ce8609569c77efbe6dcef252c56b107584`, tree
 `09ca853df9bd021ec07b1c9d05293690cf95ed8b`, parent
 `a47c9516e3042e3847a49a67c7dbdbc83e0e03d9`. The remote v3 branch resolves
 to this exact commit.
 
-This correction adds one explicit `--keypair` argument to the Phase 3
-immutable-program `solana program show` command and updates this status record.
-The focused complete Phase 3 verifier passes. No production program, fixture,
-workflow, IDL, lockfile, dependency version, or release file is modified.
+The correction commit adds one explicit `--keypair` argument to the Phase 3
+immutable-program `solana program show` command and updates `STATUS.md`. Its
+complete canonical verifier passes all 23 gates and both exact seven-test
+fixture suites. No production program, fixture, workflow, IDL, lockfile,
+dependency version, or release file is modified.
 
 ## Phase
 
-Phase 8 — hosted run `30209566482` on exact published commit
-`141787ce8609569c77efbe6dcef252c56b107584` passed the locked fetch, Linux
-all-target link, program and support tests, Phase 2, offline Anchor IDL build,
-SBF build, and the first Phase 3 runtime proof. It then stopped in the
-immutable-program proof because the read-only `solana program show` command
-did not receive the already-created local wallet and the clean runner has no
-configured default signer. The one-line explicit-wallet correction passes the
-complete focused Phase 3 verifier. A complete local canonical rerun, commit,
-push, and green hosted confirmation remain required. Phase 9 has not begun.
-Phase 7 is closed at `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`.
+Phase 8 — hosted run `30209566482` identified one missing explicit-wallet
+argument in the Phase 3 immutable-program proof. Exact correction commit
+`7ad99c28a8a6347a186a9172d97c95be7f97213f` passes the complete local
+canonical verifier: all 23 gates, both exact seven-test fixture suites, all 14
+metric records, and all headroom assertions. Its status evidence record, push,
+and green hosted confirmation remain required. Phase 9 has not begun. Phase 7
+is closed at `36e463bffc815bc61128ce8c1d95dd2a5dfaf719`.
 
 ## Frozen product definition
 
@@ -1713,11 +1716,87 @@ lamport surplus.
   and the passing-helper description now names only the evidence it checks.
   The follow-up found no unresolved finding. Preserved review-log SHA-256:
   `e83df14a6c9abcf4c4543b4bb072d657d75e28793b677343853b0fc73fb2a969`.
+- Committed the exact two-file correction as
+  `7ad99c28a8a6347a186a9172d97c95be7f97213f`, tree
+  `0cffa935da14123edd2f14d6913cdc3e5877b00f`, parent
+  `141787ce8609569c77efbe6dcef252c56b107584`, subject
+  `Use explicit Phase 3 verifier wallet`, with exact author and committer
+  `gr777dt <302641503+gr777dt@users.noreply.github.com>`. It changes only
+  `STATUS.md` and `scripts/verify-phase3-bootstrap-wsol.sh`.
+- The complete canonical command
+  `env -u RUSTUP_TOOLCHAIN -u PYTHONOPTIMIZE
+  AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin
+  ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor
+  bash scripts/verify-meteora-wsol.sh` ran in
+  `alignment-liquidity-v3:phase8-keypair-canonical` on that exact clean commit
+  and exited `0`. All 23 gates passed, including the locked fetch, Linux
+  all-target build, `48/48` program tests, `11/11` focused support tests,
+  complete Phase 2, both Phase 3 runtime proofs, and the corrected immutable
+  `solana program show` command.
+- The same exact seven broad test functions passed against source runtime
+  `.codex-logs/v3-phase5-source.wtzsE5` and deployed runtime
+  `.codex-logs/v3-phase6-deployed.u7sCRy`. Every one of the 14 per-test status
+  files contains `0`; both fixture port ranges were released. Source and
+  deployed validator-log SHA-256 values are
+  `f18019eebf8c175ff6380fc305592bdb406a0101585bbd344126549251ef1c51`
+  and
+  `685ebc8f4be65cf1ca6c8c5a8c3bd2b879f71490219950d30aeb52e917887ba1`.
+- The Phase 2, Phase 3 runtime, and Phase 3 immutable validator-log SHA-256
+  values are
+  `a217ee3f98e71e7617b22a604e411b36a43886720f2a98531c50173a1e3f8f07`,
+  `3a964466596f705d23f407e2ea4e01e231aa0e975f123ba2af334d087ebc86c5`,
+  and
+  `93ab5af5a39c85402b4d824034ca28c1d58121c701fc0493bfa82a59a2f431c2`.
+- The 14 transaction records in runtime
+  `.codex-logs/v3-final-verification.iVY9Z1` passed every metric assertion.
+  The limiting compute headroom is `7,722` basis points (`77.22%`) and the
+  limiting transaction-size headroom is `1,314` basis points (`13.14%`).
+  Outer canonical log/status, Cargo metadata, raw metrics, and metrics-summary
+  SHA-256 values are
+  `ec3656ba6af7579e3da1e157874fd34fc09f97b1bb61aef23b3ac6a7e788885e`
+  /
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`,
+  `9c8d491959744cf2003ba08b1475f2313a21d50270b4878111557c4151211b4b`,
+  `197f74ebf8145fdf153aecfb7660e8c48a32e2b54dc333fddd964899f2f255dd`,
+  and
+  `ae8ac6dc5233f22e2b991e0449ebb3eb634ad30cfe02ac412a039777cef68405`.
+  Generated ELF and both IDL copies retain SHA-256 values
+  `e29fc1cbeb5ad0fe8ff881c333200dff9393a3cc887cd30ad800ffe2fa8767fc`
+  and
+  `ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+  The verifier printed `FINAL_GATE_23_ALL_REQUIRED_GATES_OK` and
+  `METEORA_WSOL_CANONICAL_VERIFICATION_OK`.
+- A read-only post-run query correctly printed the commit, tree, identity, and
+  artifact hashes, but its attempted summary-object lookup failed because the
+  metrics summary is a seven-element JSON array, and its first `find`
+  redirection form was invalid under zsh. The composite shell command
+  continued to a final successful marker query and therefore returned `0`;
+  no persistent log or status file was created. Classification: local
+  evidence-inspection command construction. Correction: calculate the minima
+  with `map(... ) | min` over the array and read each test status in an
+  explicit loop. The corrected queries returned seven scenarios, limiting
+  headroom values `7,722` and `1,314`, and exactly seven zero statuses for
+  each fixture.
+- The status-only evidence command
+  `bash .codex-logs/run-v3-phase8-keypair-canonical-evidence.sh >
+  .codex-logs/v3-phase8-keypair-canonical-evidence.log 2>&1` exited `0` and
+  printed `PHASE8_KEYPAIR_CANONICAL_PORTS_RELEASED` and
+  `PHASE8_KEYPAIR_CANONICAL_EVIDENCE_OK`. It confirmed exact
+  commit/tree/parent/identity, current remote parent, two-file correction
+  scope, one-file status-record scope, no staged file, syntax and diff checks,
+  `23` required headings, exactly seven broad tests, exact `300/0/300`
+  acceptance counts, every recorded canonical and validator hash, both final
+  markers, 14 metric rows, seven summary scenarios, both limiting headroom
+  values, all 14 zero test statuses, and release of every verifier port range.
+  Helper/log/status SHA-256 values are
+  `e9e5c592ed529c2e45f4a5f3dc83af12ba7ebad8384ed594ae70fc6ced930375`,
+  `f2aac06e5ec4705d533d335070d68ae756752a9d7af1362d220e1b19f4804c9b`,
+  and
+  `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
 
 ## In progress
 
-- Run the complete canonical verifier on the explicit-wallet correction,
-  review the exact diff and evidence, commit with the required identity,
+- Commit this successful canonical evidence record with the required identity,
   publish the corrected branch, and monitor its hosted run.
 
 ## Remaining
@@ -1733,9 +1812,9 @@ explicit Option 1 directive.
 
 Hosted run `30209566482` passed both preceding corrections and stopped only
 because one read-only Phase 3 Solana CLI command relied on an absent default
-signer. The exact local wallet now accompanies that command, and the complete
-focused Phase 3 verifier passes. The complete canonical rerun and hosted
-confirmation remain required. Phase 9 does not begin before the Phase 8 exit
+signer. The exact local wallet now accompanies that command, and both the
+focused Phase 3 verifier and complete local canonical verifier pass. Hosted
+confirmation remains required. Phase 9 does not begin before the Phase 8 exit
 condition is met.
 
 Let `P` be the WSOL-vault prefund, `R = 2,039,280` be the pinned runtime's
@@ -1792,31 +1871,34 @@ the literal transfer ordering.
 
 ```text
 env -u RUSTUP_TOOLCHAIN -u PYTHONOPTIMIZE \
-  FINAL_VERIFIER_SKIP_PHASE2=1 \
   AGAVE_BIN_DIR=/Users/statius/Desktop/alignment-liquidity/.tools/agave-3.1.10/bin \
   ANCHOR_BIN=/Users/statius/Desktop/alignment-liquidity/.tools/anchor-1.0.2/bin/anchor \
-  bash scripts/verify-phase3-bootstrap-wsol.sh
+  bash scripts/verify-meteora-wsol.sh
 ```
 
 ## Last verified result
 
-Exit `0` on the current two-file worktree. Both fresh Phase 3 runtime proofs
-passed and the command printed `PHASE3_BOOTSTRAP_WSOL_OK`,
-`PHASE3_IMMUTABLE_BOOTSTRAP_REJECTION_OK`, and
-`PHASE3_BOOTSTRAP_WSOL_VERIFICATION_OK`. Runtime directories are
-`.codex-logs/v3-phase3-runtime.Ih0Jxt` and
-`.codex-logs/v3-phase3-immutable.QgYjxX`. Outer log/status SHA-256 values are
-`66b26b86c9408e332b0a8440bbe0053843fb53301ef80c2962f3fc4584b1bb63`
+Exit `0` on exact clean commit
+`7ad99c28a8a6347a186a9172d97c95be7f97213f`, tree
+`0cffa935da14123edd2f14d6913cdc3e5877b00f`, with exact author and
+committer `gr777dt <302641503+gr777dt@users.noreply.github.com>`. All 23 gates
+passed, including both exact seven-test fixture suites, all 14 transaction
+records, headroom assertions, and the final diff check. Runtime directory:
+`.codex-logs/v3-final-verification.iVY9Z1`.
+
+Outer log/status SHA-256 values:
+`ec3656ba6af7579e3da1e157874fd34fc09f97b1bb61aef23b3ac6a7e788885e`
 /
 `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
-Validator-log SHA-256 values are
-`b2246c7fd20187d82c0178751a6c211f637401a86e2eb613b9dc96feba0fef4b`
+Cargo metadata, raw metrics, and metrics-summary SHA-256 values:
+`9c8d491959744cf2003ba08b1475f2313a21d50270b4878111557c4151211b4b`,
+`197f74ebf8145fdf153aecfb7660e8c48a32e2b54dc333fddd964899f2f255dd`,
 and
-`aa3581163f98eeb1532093a96ddef7f30fe1d0fc5473dffa35acf0ae797e945b`.
-Generated wrapper ELF and both IDL copies retain SHA-256 values
-`e29fc1cbeb5ad0fe8ff881c333200dff9393a3cc887cd30ad800ffe2fa8767fc`
-and
-`ff7d43b2933f7e9d51868c94f9c08fc0191e3f20e7644f044849b404de1c792b`.
+`ae8ac6dc5233f22e2b991e0449ebb3eb634ad30cfe02ac412a039777cef68405`.
+The limiting compute headroom is `77.22%`; the limiting transaction-size
+headroom is `13.14%`. The command printed
+`FINAL_GATE_23_ALL_REQUIRED_GATES_OK` and
+`METEORA_WSOL_CANONICAL_VERIFICATION_OK`.
 
 The immediately preceding hosted run `30209566482` failed only at the
 read-only Phase 3 command recorded under `Completed`. Its exact checkout,
@@ -2438,13 +2520,17 @@ Phase 3 canonical-verifier authority-funding correction record:
 ## Current repository state
 
 - Branch: `agent/meteora-wsol-production-closure-v3`
+- Current locally verified explicit-wallet correction commit:
+  `7ad99c28a8a6347a186a9172d97c95be7f97213f`
+- Current locally verified explicit-wallet correction tree:
+  `0cffa935da14123edd2f14d6913cdc3e5877b00f`
 - Published branch commit before this correction:
   `141787ce8609569c77efbe6dcef252c56b107584`
 - Published branch tree before this correction:
   `09ca853df9bd021ec07b1c9d05293690cf95ed8b`
-- Locally verified Phase 8 correction commit:
+- Locally verified Phase 8 Linux-link correction commit:
   `2d3cf254a6292a77c0eb0ba98b7bf46914abaf20`
-- Locally verified correction tree:
+- Locally verified Linux-link correction tree:
   `7cc9fdac467b01e43ffdafda0e8b453469e6a3a9`
 - Locally verified locked-fetch correction commit:
   `a47c9516e3042e3847a49a67c7dbdbc83e0e03d9`
@@ -2493,11 +2579,11 @@ Phase 3 canonical-verifier authority-funding correction record:
 - The Phase 5 closure was committed with exact author and committer
   `gr777dt <302641503+gr777dt@users.noreply.github.com>`, and the worktree was
   clean before and after its complete verifier.
-- Relative to published commit
-  `141787ce8609569c77efbe6dcef252c56b107584`, this correction modifies only
-  `STATUS.md` and `scripts/verify-phase3-bootstrap-wsol.sh`. No
-  production program, fixture, workflow, IDL, lockfile, dependency version, or
-  release file is modified.
+- Relative to locally verified correction commit
+  `7ad99c28a8a6347a186a9172d97c95be7f97213f`, the current worktree modifies
+  only `STATUS.md` to record the successful complete verifier. No production
+  program, fixture, workflow, IDL, lockfile, dependency version, or release
+  file is modified.
 - `shared_chat_transcript.txt` remains local-only and excluded through
   `.git/info/exclude`.
 - Ignored logs remain under `.codex-logs/`.
@@ -2764,6 +2850,15 @@ with SHA-256 values
 `534ad584593e3e4744fa426f0d2ed9bce8a91d33d54e0711e1d8b14c5bd2366f`
 and
 `86133142a1b47e0c16344220faf3539aadeb8f042c38622f43021eb3f1a337e6`.
+The complete explicit-wallet correction run at
+`7ad99c28a8a6347a186a9172d97c95be7f97213f` again reproduced every stable
+value in 14 source/deployed records. Its raw and summary files are
+`.codex-logs/v3-final-verification.iVY9Z1/transaction-metrics.jsonl` and
+`.codex-logs/v3-final-verification.iVY9Z1/transaction-metrics-summary.json`,
+with SHA-256 values
+`197f74ebf8145fdf153aecfb7660e8c48a32e2b54dc333fddd964899f2f255dd`
+and
+`ae8ac6dc5233f22e2b991e0449ebb3eb634ad30cfe02ac412a039777cef68405`.
 The development canonical source-fixture signature and subject pairs are:
 
 - secure Config bootstrap, slot `3`:
@@ -3769,10 +3864,11 @@ Phase 4 implementation and verifier review:
   `solana program show` invocation relied on a default signer absent from the
   clean runner. The proof already creates and uses a local wallet. Correction:
   pass that wallet through `--keypair` to this command. The smallest complete
-  Phase 3 rerun passed, and two independent traces confirmed the stopped
-  command, the exact Agave signer lookup, and the sufficiency of the one-line
-  correction. No production code, workflow, fixture, IDL, lockfile,
-  dependency version, or release file changes.
+  Phase 3 rerun and complete 23-gate canonical verifier passed, and two
+  independent traces confirmed the stopped command, the exact Agave signer
+  lookup, and the sufficiency of the one-line correction. No production code,
+  workflow, fixture, IDL, lockfile, dependency version, or release file
+  changes.
 
 ## Open implementation risks
 
@@ -3784,15 +3880,15 @@ Phase 4 implementation and verifier review:
   `141787ce8609569c77efbe6dcef252c56b107584`. Hosted run `30209566482`
   confirmed both the Linux dependency correction and locked-fetch correction,
   then identified the one missing explicit-wallet argument in a Phase 3
-  read-only CLI command. The one-line correction passes the complete focused
-  Phase 3 verifier. Phase 8 does not close until the complete local canonical
-  verifier and replacement hosted run are green on the corrected commit.
+  read-only CLI command. The one-line correction now passes both the complete
+  focused Phase 3 verifier and complete local canonical verifier. Phase 8 does
+  not close until the replacement hosted run is green on the corrected
+  commit.
 - The separate Phase 9 final review and Phase 10 local release/canary package
   do not yet exist.
 
 ## Exact next action
 
-Run the complete canonical verifier on the exact two-file explicit-wallet
-correction. If it passes, review and commit the evidence with the required
+Commit the exact status-only canonical evidence record with the required
 identity, publish the corrected v3 branch, and monitor the replacement hosted
 run. Begin Phase 9 only if the Phase 8 exit condition is satisfied.
